@@ -426,6 +426,14 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
 .v3-hint{position:absolute;left:10px;bottom:8px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
 .btn.danger-bg{background:var(--bad);border-color:var(--bad);color:#fff}
 #area-svg{-webkit-touch-callout:none}
+.preg{display:grid;grid-template-columns:36px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.preg:first-child{border-top:0}
+.preg-main{display:flex;flex-direction:column;gap:8px;min-width:0}
+.preg-op{display:flex;flex-wrap:wrap;gap:6px}
+.preg-op .btn{background:color-mix(in srgb,var(--sky) 10%,var(--surface))}
+.push-cta{display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--sky) 10%,var(--surface))}
+.push-cta>div:first-child{display:flex;flex-direction:column;gap:2px;flex:1 1 240px}
+nav.tabs a.tab-mas{color:var(--accent);font-weight:600}
 @media (max-width:520px){.hdr-ico .ico:nth-child(n+5){display:none}}
 @media (max-width:520px){.tl-row{grid-template-columns:92px 1fr}.kpi .val{font-size:1.25rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -452,6 +460,7 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
   <a href="#bitacora" data-v="bitacora" style="--tab:var(--plum)">Bitácora</a>
   <a href="#balance" data-v="balance" style="--tab:var(--sun)">Balance</a>
   <a href="#ajustes" data-v="ajustes" style="--tab:var(--muted)">Ajustes</a>
+  <a href="#" id="tab-mas" class="tab-mas" hidden></a>
 </div></nav>
 
 <main class="wrap">
@@ -541,6 +550,15 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
     <div class="progress lg"><div id="g-prog" style="width:0"></div></div>
     <div class="players" id="g-players"></div>
     <details class="acc mini"><summary><span class="acc-t small">¿Cómo se ganan puntos?</span></summary><div class="acc-body small">Siembra 25 · tarea hecha 25 o más · cosecha 15 · venta 20 · gasto 5 · y 5 por cada hora trabajada.</div></details>
+  </section>
+  <section class="panel push-cta" id="push-cta" hidden>
+    <div><b>Activa los avisos en este teléfono</b><span class="small muted">Cada mañana el clima de Máfil y las tareas del invernadero; en la tarde, si viene helada o calor.</span></div>
+    <div class="filters"><button class="btn primary sm" type="button" data-push="on">Activar avisos</button><button class="btn sm" type="button" data-push="nocta">Ahora no</button></div>
+  </section>
+  <section class="panel" id="preg-wrap" hidden>
+    <div class="sec-head"><h3>Preguntas para afinar</h3><span class="small muted" id="preg-n"></span></div>
+    <p class="small muted" style="margin-bottom:6px">La app estima el estado de cada siembra por fecha y grados-día. Con sus respuestas corrige las fechas y aprende cuánto demora cada cultivo en Máfil.</p>
+    <div id="preg-list"></div>
   </section>
   <section class="panel">
     <div class="sec-head"><h3>Misiones de esta semana</h3><span class="small muted" id="mis-count"></span></div>
@@ -994,6 +1012,16 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
     <p class="small muted" id="exp-msg" style="margin-top:6px"></p>
   </section>
   <section class="panel">
+    <h2 style="margin-bottom:4px">Avisos al teléfono</h2>
+    <p class="small" id="push-estado"></p>
+    <div class="filters" style="margin-top:10px"><button class="btn primary" type="button" id="push-on" data-push="on" hidden>Activar avisos</button><button class="btn" type="button" id="push-off" data-push="off" hidden>Desactivar</button></div>
+  </section>
+  <section class="panel">
+    <h3 style="margin-bottom:6px">Menú</h3>
+    <p class="small muted">Las secciones se van abriendo a medida que avanzan. En este teléfono se puede ver todo de una vez.</p>
+    <div class="filters" style="margin-top:8px"><button class="btn" type="button" id="menu-todo">Ver menú completo</button><button class="btn" type="button" id="menu-niv">Volver a menú por niveles</button></div>
+  </section>
+  <section class="panel">
     <h3 style="margin-bottom:8px">En este teléfono soy</h3>
     <select id="c-yo" style="max-width:320px"></select>
     <p class="muted small" style="margin-top:6px">Se usa para dejar tu nombre ya elegido en cada registro. Solo se guarda en este dispositivo.</p>
@@ -1221,7 +1249,7 @@ function initCalc(){
 function siembraInfo(s){
   const c=CMAP[s.cultivo]; if(!c)return null;
   const f=parse(s.fecha); const k=winterF(f);
-  const d1=addDays(f,Math.round(c.dias[0]*k)), d2=addDays(f,Math.round(c.dias[1]*k)), fin=addDays(d2,c.span);
+  const aj=+s.ajuste||0, d1=addDays(f,Math.round(c.dias[0]*k)+aj), d2=addDays(f,Math.round(c.dias[1]*k)+aj), fin=addDays(d2,c.span);
   const t=today(); let est,cls;
   if(s.terminada){est='Terminada';cls=''}
   else if(t<d1){est='Creciendo';cls='acc'}
@@ -1377,7 +1405,7 @@ function fillPersonas(){
 }
 function renderAll(){
   fillPersonas(); fillMeses($('#fl-mes'),'Todos los meses'); fillMeses($('#bal-mes'),'Toda la temporada');
-  renderInicio(); renderSiembras(); renderBitacora(); renderBalance(); renderFichas(); renderDisenar(); fillPrecios(); renderPlantines(); renderCultivos(); renderCultivo(); renderMetas(); renderGame(); if(!$('#v-clima').hidden)renderClima(); if(!$('#v-area').hidden)renderArea(); if(!$('#v-portada').hidden)renderPortada();
+  renderInicio(); renderSiembras(); renderBitacora(); renderBalance(); renderFichas(); renderDisenar(); fillPrecios(); renderPlantines(); renderCultivos(); renderCultivo(); renderMetas(); renderGame(); if(!$('#v-clima').hidden)renderClima(); renderPreguntas(); syncAgenda(); applyUnlock(); renderPushUI(); if(!$('#v-area').hidden)renderArea(); if(!$('#v-portada').hidden)renderPortada();
   $('#ro').hidden=S.canWrite||!S.db;
   document.querySelectorAll('form#f-siembra button,form#f-reg button,form#f-conf button,form#f-precios button').forEach(b=>b.disabled=!S.canWrite||!S.db);
 }
@@ -2270,6 +2298,7 @@ function levelOf(xp){let i=0;LEVELS.forEach((l,j)=>{if(xp>=l[0])i=j});const cur=
 function xpBy(){const o={},w={};const wk=addDays(today(),-7);S.config.personas.forEach(p=>{o[p]=0;w[p]=0});
   S.registros.forEach(r=>{const p=r.persona;if(!p)return;o[p]=(o[p]||0)+xpReg(r);if(parse(r.fecha)>=wk)w[p]=(w[p]||0)+xpReg(r)});
   S.clima.forEach(c=>{if(c.persona){o[c.persona]=(o[c.persona]||0)+5;if(parse(c.fecha)>=wk)w[c.persona]=(w[c.persona]||0)+5}});
+  S.siembras.forEach(s=>Object.values(s.resp||{}).forEach(x=>{if(x&&x.p){o[x.p]=(o[x.p]||0)+10;if(parse(x.f)>=wk)w[x.p]=(w[x.p]||0)+10}}));
   S.siembras.forEach(s=>{if(s.persona){o[s.persona]=(o[s.persona]||0)+25;if(parse(s.fecha)>=wk)w[s.persona]=(w[s.persona]||0)+25}});
   return {o,w,team:Object.values(o).reduce((a,b)=>a+b,0)+S.siembras.filter(s=>!s.persona).length*25};}
 function badges(){
@@ -2438,8 +2467,9 @@ function tempsOn(d,map){const k=iso(d);const r=map[k];
 const gdDay=(t,id)=>{const g=GD[id]||{b:5,cap:30};const mx=Math.min(t.tmax,g.cap),mn=Math.max(t.tmin,g.b);return Math.max(0,(mx+mn)/2-g.b)};
 function gdOf(s,map){const c=CMAP[s.cultivo];if(!c)return null;map=map||climaMap();const f=parse(s.fecha),t=today();let sum=0,reg=0,n=0;
   for(let d=new Date(f);d<t;d=addDays(d,1)){const x=tempsOn(d,map);sum+=gdDay(x,c.id);n++;if(x.src==='registro')reg++}
-  const g=GD[c.id]||{b:5}; const obj=g.obj||Math.round((c.dias[0]+c.dias[1])/2*(TREF-g.b));
-  return {sum:Math.round(sum),n,reg,obj,b:g.b,pct:Math.min(1,sum/obj),src:g.src}}
+  const g=GD[c.id]||{b:5}; const prop=S.siembras.filter(x=>x.cultivo===c.id&&+x.gdCosecha>0).map(x=>+x.gdCosecha);
+  const obj=prop.length?Math.round(prop.reduce((a,b)=>a+b,0)/prop.length):(g.obj||Math.round((c.dias[0]+c.dias[1])/2*(TREF-g.b)));
+  return {sum:Math.round(sum),n,reg,obj,b:g.b,pct:Math.min(1,sum/obj),src:prop.length?2:g.src}}
 async function loadOM(){
   try{const u='https://api.open-meteo.com/v1/forecast?latitude=-39.66&longitude=-72.95&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,weather_code,precipitation_probability_max,wind_speed_10m_max&timezone=America%2FSantiago&past_days=60&forecast_days=6';
     const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();const o={};j.daily.time.forEach((t,i)=>{o[t]=[j.daily.temperature_2m_max[i],j.daily.temperature_2m_min[i],j.daily.precipitation_sum[i],j.daily.weather_code[i],j.daily.precipitation_probability_max[i],j.daily.wind_speed_10m_max[i]]});OM=o;renderClima();renderArea&&renderArea()}catch(e){OM=null}
@@ -2621,6 +2651,108 @@ function initV3(){
   if(!webglOk()){$('#area-modo').hidden=true}
 }
 
+/* ---------- Preguntas para afinar el estado de cada siembra ---------- */
+const FRUTO3=['tomate','pimenton','aji'], SUBEN=['lechuga','cilantro','rucula','espinaca','eneldo'];
+function preguntasDe(s){
+  const c=CMAP[s.cultivo]; if(!c||s.terminada||c.id==='microgreens'||c.id==='hierbas_ext')return [];
+  const f=parse(s.fecha), d0=c.dias[0], Q=[], plantin=/Plant|Almác|Esqueje/i.test(s.origen||'')||(!s.origen&&!!MARCO[c.id]), n=c.n.toLowerCase(), m=s.modulo||'';
+  if(plantin)Q.push({id:'prendio',d:6,q:`¿Prendieron bien los plantines de ${n} en ${m}?`,o:[{t:'Sí, todos'},{t:'Murieron algunos',nota:'Repongan los que faltan esta semana para no perder espacio.'},{t:'Murieron muchos',nota:'Conviene replantar el sector y revisar riego y babosas.'}]});
+  else Q.push({id:'germino',d:Math.max(4,Math.round(d0*.2)),q:`¿Ya germinó ${n} en ${m}?`,o:[{t:'Sí, parejo'},{t:'Disparejo',aj:2,nota:'Resiembren las fallas.'},{t:'Todavía no',aj:3,re:3}]});
+  if(FRUTO3.includes(c.id))Q.push({id:'flor',d:Math.round(d0*.45),q:`¿Ya tiene flores ${n} en ${m}?`,o:[{t:'Sí, varias',aj:-3},{t:'Recién empiezan'},{t:'Todavía no',aj:5,re:5}]});
+  Q.push({id:'crece',d:Math.round(d0*.5),q:`¿Cómo ven ${n} en ${m} comparado con lo normal?`,o:[{t:'Adelantado',aj:-4},{t:'Normal'},{t:'Atrasado',aj:6,nota:'Revisen riego, abono y si hace mucho frío o calor.'}]});
+  if(SUBEN.includes(c.id))Q.push({id:'sube',d:Math.round(d0*.8),q:`¿Se está subiendo (espigando) ${n} en ${m}?`,o:[{t:'No'},{t:'Algunas plantas',aj:-3,nota:'Cosechen pronto y pongan malla si hace calor.'},{t:'Sí, varias',aj:-6,nota:'Cosechen ya lo que sirva y planten la siguiente tanda.'}]});
+  Q.push({id:'cosecha',d:d0-3,q:`¿${c.n} en ${m} ya está para cosechar?`,o:[{t:'Sí, ya',fix:0},{t:'En unos días',fix:4},{t:'Falta harto',fix:10,re:7}]});
+  const aj=+s.ajuste||0, t=today(), R=s.resp||{};
+  return Q.map(x=>({...x,s,fecha:addDays(f,x.d+(x.id==='cosecha'||x.id==='sube'?aj:0))})).filter(x=>{
+    if(x.fecha>t)return false; const r=R[x.id]; if(!r)return true; const op=x.o[r.r]; return !!(op&&op.re&&diffDays(t,parse(r.f))>=op.re)});
+}
+const preguntasTodas=()=>S.siembras.flatMap(preguntasDe).sort((a,b)=>a.fecha-b.fecha);
+function pregHtml(list){return list.map(x=>`<div class="preg"><span class="preg-ico">${icon(x.s.cultivo,30)}</span><div class="preg-main"><b>${esc(x.q)}</b>
+  <div class="preg-op">${x.o.map((o,i)=>`<button type="button" class="btn sm" data-preg="${esc(x.s.id)}|${x.id}|${i}">${esc(o.t)}</button>`).join('')}</div></div></div>`).join('')}
+function renderPreguntas(){
+  if(!$('#preg-list'))return; const P=preguntasTodas();
+  $('#preg-wrap').hidden=!P.length; $('#preg-n').textContent=P.length?`${P.length} · +10 XP cada una`:'';
+  $('#preg-list').innerHTML=pregHtml(P.slice(0,4))+(P.length>4?`<p class="small muted">Y ${P.length-4} más: vayan respondiendo de a poco.</p>`:'');
+}
+async function responder(sid,qid,i){
+  const s=S.siembras.find(x=>x.id===sid); if(!s)return; const x=preguntasDe(s).find(q=>q.id===qid)||{o:[]}; const op=x.o[+i]; if(!op)return;
+  if(!S.db||!S.canWrite){toast('Sin conexión a los datos: no se guardó');return}
+  const c=CMAP[s.cultivo], f=parse(s.fecha), t=today(); let aj=+s.ajuste||0; const upd={};
+  if(op.fix!=null){aj=diffDays(addDays(t,op.fix),addDays(f,Math.round(c.dias[0]*winterF(f))));if(op.fix===0)upd.gdCosecha=gdOf(s).sum}
+  else if(op.aj)aj+=op.aj;
+  upd.ajuste=aj; upd.resp={...(s.resp||{}),[qid]:{r:+i,f:iso(t),p:yoPersona()}};
+  try{await S.db.doc('siembras/'+sid).update(upd);toast((op.nota?op.nota+' ':'')+`Gracias · +10 XP${aj?` · fechas ajustadas ${aj>0?'+':''}${aj} días`:''}`)}catch(e){toast('No se pudo guardar')}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-preg]');if(!b)return;const [sid,q,i]=b.dataset.preg.split('|');b.closest('.preg').style.opacity=.5;responder(sid,q,i)});
+
+/* ---------- Agenda para las notificaciones (la arma la app, la envía el servidor) ---------- */
+let AG_LAST='';
+function buildAgenda(){
+  const t=today(), lim=addDays(t,14), desde=addDays(t,-7), tareas=[];
+  S.siembras.filter(s=>!s.terminada&&CMAP[s.cultivo]).forEach(s=>tasksOf(s).forEach(tk=>{
+    if(tk.done||tk.auto==='tanda'||(tk.d<0&&parse(s.fecha)<=t)||tk.date<desde||tk.date>lim)return;
+    tareas.push({f:iso(tk.date),t:`${EXTRA[tk.c.id]?.corto||tk.c.n} ${s.modulo||''}: ${tk.t.toLowerCase()}`})}));
+  tareas.sort((a,b)=>a.f<b.f?-1:1);
+  const enPlan=new Set([...planted(LAY).map(([,v])=>v),...S.siembras.map(s=>s.cultivo)]);
+  const siembras=proximasSiembras().filter(p=>enPlan.has(p.c.id)&&p.due<=lim).map(p=>({f:iso(p.due),t:p.c.n.toLowerCase()}));
+  const estados=S.siembras.filter(s=>!s.terminada&&CMAP[s.cultivo]).map(s=>{const i=siembraInfo(s),g=gdOf(s);return {t:`${EXTRA[s.cultivo]?.corto||CMAP[s.cultivo].n} ${s.modulo||''}`,e:i.est,d:diffDays(t,i.f),gd:g.sum,cambio:iso(i.d1)}});
+  return {hoy:iso(t),tareas:tareas.slice(0,40),siembras,estados,preguntas:preguntasTodas().length};
+}
+function syncAgenda(){
+  if(!S.db||!S.canWrite||!(S.loaded.s&&S.loaded.r))return; let a; try{a=buildAgenda()}catch(e){return}
+  const sig=JSON.stringify(a); if(sig===AG_LAST)return; AG_LAST=sig;
+  clearTimeout(syncAgenda._t); syncAgenda._t=setTimeout(()=>{S.db.doc('notif/agenda').set({...a,gen:new Date().toISOString()}).catch(()=>{})},2500);
+}
+
+/* ---------- Avisos al teléfono (versión instalada) ---------- */
+const pushOk=()=>!!(window.INVERNADERO_CONFIG&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window);
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...b].map(c=>c.charCodeAt(0)))};
+const pushId=s=>{let h=5381;for(const ch of s)h=((h<<5)+h+ch.charCodeAt(0))|0;return 'p'+(h>>>0).toString(36)+s.length.toString(36)};
+async function pushEstado(){if(!pushOk())return 'no';try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();return sub&&Notification.permission==='granted'?'si':'nop'}catch(e){return 'nop'}}
+async function pushActivar(){
+  if(!pushOk()){toast('Los avisos funcionan en la app instalada desde carlojaq.github.io/invernadero');return}
+  const perm=await Notification.requestPermission(); if(perm!=='granted'){toast('Sin permiso: actívalo en los ajustes del teléfono para este sitio.');return}
+  try{const reg=await navigator.serviceWorker.ready; const v=await S.db.doc('config/vapid').get(); if(!v.exists)throw new Error('sin llave');
+    let sub=await reg.pushManager.getSubscription(); if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(v.data().pub)});
+    const j=sub.toJSON(); await S.db.doc('push/'+pushId(j.endpoint)).set({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth,persona:yoPersona(),activo:true,creado:iso(today())});
+    reg.showNotification('Invernadero Máfil',{body:'Avisos activados: cada mañana el clima y las tareas, y en la tarde si viene helada o calor.',icon:'icons/icon-192.png',badge:'icons/icon-192.png',tag:'inv-ok'});
+    toast('Avisos activados'); renderPushUI();
+  }catch(e){toast('No se pudieron activar los avisos: '+(e.message||e))}
+}
+async function pushDesactivar(){try{const reg=await navigator.serviceWorker.getRegistration();const sub=reg&&await reg.pushManager.getSubscription();if(sub){const id=pushId(sub.endpoint);await sub.unsubscribe();await S.db.doc('push/'+id).delete().catch(()=>{})}toast('Avisos desactivados');renderPushUI()}catch(e){toast('No se pudo desactivar')}}
+async function renderPushUI(){
+  const st=await pushEstado();
+  if($('#push-estado'))$('#push-estado').textContent=st==='si'?'Activados en este teléfono. Llegan cada mañana (8:15) y en la tarde si viene helada, calor fuerte o viento.':st==='no'?'Los avisos funcionan en la app instalada desde carlojaq.github.io/invernadero (en iPhone, primero "Agregar a inicio" y abrirla desde el ícono).':'Desactivados en este teléfono.';
+  if($('#push-on'))$('#push-on').hidden=st!=='nop'; if($('#push-off'))$('#push-off').hidden=st!=='si';
+  if($('#push-cta'))$('#push-cta').hidden=!(st==='nop'&&lsGet('inv-push-cta')!=='no');
+}
+
+/* ---------- Menú por niveles: se abre de a poco ---------- */
+const NIVELES=[
+ {tabs:['area','clima','inicio','guia','ajustes'],ok:()=>true},
+ {n:'Cultivos, Siembras y Bitácora',tabs:['cultivos','siembras','bitacora'],ok:()=>S.siembras.length>0,como:'Registren la primera siembra: en Invernadero, mantengan presionado un sector y elijan "Plantar aquí".'},
+ {n:'Metas, Mi invernadero y Plantines',tabs:['metas','disenar','plantines'],ok:()=>xpBy().team>=100||S.registros.length>=5,como:'Junten 100 puntos o anoten 5 registros (riegos, abonos, cosechas…).'},
+ {n:'Balance',tabs:['balance'],ok:()=>S.registros.some(r=>r.tipo==='venta'||r.tipo==='gasto'),como:'Anoten el primer gasto o la primera venta.'}];
+function applyUnlock(){
+  const todo=lsGet('inv-todo')==='1', open=new Set(), locked=[];
+  NIVELES.forEach(n=>{if(todo||n.ok())n.tabs.forEach(t=>open.add(t));else locked.push(n)});
+  document.querySelectorAll('#tabs a[data-v]').forEach(a=>a.hidden=!open.has(a.dataset.v));
+  document.querySelectorAll('.cover-links a').forEach(a=>{const v=(a.getAttribute('href')||'').slice(1);if(v)a.hidden=!open.has(v)});
+  const m=$('#tab-mas'); if(m){m.hidden=!locked.length;m.textContent=`+${locked.reduce((a,n)=>a+n.tabs.length,0)} por abrir`}
+  NIV_LOCK=locked;
+  if(!(S.loaded.s&&S.loaded.r)||todo)return;
+  let prev=null;try{prev=JSON.parse(lsGet('inv-abiertas')||'null')}catch(e){}
+  const now=[...open]; lsSet('inv-abiertas',JSON.stringify(now));
+  if(prev){const nuevos=NIVELES.filter(n=>n.n&&n.ok()&&n.tabs.some(t=>!prev.includes(t)));if(nuevos.length)celebrate(`¡Nueva sección abierta! ${nuevos.map(n=>n.n).join(' · ')}`)}
+}
+let NIV_LOCK=[];
+function nivelesSheet(){
+  openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--sun)">${aico('list',30)}</span><div><span class="eyebrow">El menú se abre de a poco</span><h3>Secciones por abrir</h3></div></div>
+    <div class="list">${NIV_LOCK.map(n=>`<div class="row"><div class="main"><b>${esc(n.n)}</b><span class="small muted">${esc(n.como)}</span></div></div>`).join('')||'<p class="small">Ya está todo abierto.</p>'}</div>
+    <div class="form-actions" style="margin-top:12px"><button class="btn" type="button" id="niv-todo">Mostrar todo igual en este teléfono</button></div>`,{focus:false});
+  $('#niv-todo').addEventListener('click',()=>{lsSet('inv-todo','1');applyUnlock();closeSheet();toast('Menú completo en este teléfono (se cambia en Ajustes)')});
+}
+
 /* ---------- Portada y área invernadero ---------- */
 const AICO={drop:'<path d="M12 3C9 7.5 6 10.5 6 14.5a6 6 0 0 0 12 0C18 10.5 15 7.5 12 3z"/>',
  sprout:'<path d="M12 21v-9"/><path d="M12 13C12 9 9 7 5 7c0 4 3 6 7 6z"/><path d="M12 11c0-3.5 2.5-5.5 6.5-5.5 0 3.5-2.5 5.5-6.5 5.5z"/>',
@@ -2746,8 +2878,9 @@ function sectorSheet(sec){
     <p class="small"><b>${STAGE[st.stage]}</b>${st.stage?` · día ${Math.max(0,st.dd)} de ${st.tot} · cosecha ${fDate(st.i.d1)}–${fDate(st.i.d2)}`:' · aún no se registra la siembra'}</p>
     ${st.stage?`<div class="progress sm"><div style="width:${st.stage>=4?100:st.pct*100}%"></div></div>`:''}
     ${st.s?(()=>{const gd=gdOf(st.s);return `<p class="small gd-line"><b>${nf.format(gd.sum)} grados-día</b> de ~${nf.format(gd.obj)} (base ${gd.b} °C${gd.src?'':', referencia'}) · ${gd.reg} de ${gd.n} días con temperatura registrada <a href="#clima" data-close>ver clima</a></p>`})():''}</div></div>`;}
+  const pq=st.s?preguntasDe(st.s):[]; const pqh=pq.length?`<p class="eyebrow" style="margin-top:12px">Para afinar</p>${pregHtml(pq)}`:'';
   const tks=st.tk&&st.tk.length?`<p class="eyebrow" style="margin-top:12px">Para hoy</p><div class="tasks">${st.tk.slice(0,4).map(t=>taskRow(t,{})).join('')}</div>`:'';
-  openSheet(`${head}${tks}<p class="eyebrow" style="margin-top:14px">¿Qué quieren hacer?</p><div class="act-grid">${acts.map(a=>`<button type="button" class="act" data-act="${a}" data-sec="${sec}" style="--ac:${ACTIONS[a].col}"><span>${aico(ACTIONS[a].ico,24)}</span>${a==='malla'?(LAY.malla[sec]?'Sacar malla':'Poner malla'):ACTIONS[a].n}</button>`).join('')}</div>`,{focus:false});
+  openSheet(`${head}${pqh}${tks}<p class="eyebrow" style="margin-top:14px">¿Qué quieren hacer?</p><div class="act-grid">${acts.map(a=>`<button type="button" class="act" data-act="${a}" data-sec="${sec}" style="--ac:${ACTIONS[a].col}"><span>${aico(ACTIONS[a].ico,24)}</span>${a==='malla'?(LAY.malla[sec]?'Sacar malla':'Poner malla'):ACTIONS[a].n}</button>`).join('')}</div>`,{focus:false});
 }
 function radial(sec,x,y){
   const acts=actionsFor(sec), rm=$('#radial'), n=acts.length, R=(window.innerWidth<520?88:96)+(n>8?14:0);
@@ -2854,7 +2987,12 @@ function initArea(){
 }
 
 /* ---------- Inicio ---------- */
-$('#hdr-ico').innerHTML=['tomate','lechuga','rabanito','albahaca','ciboulette','acelga','eneldo'].map(i=>icon(i,34)).join(''); renderPlano(); renderLinea(); renderCal(); initCalc(); initForms(); guideAccordion(); initDisenar(); initPlantines(); initMetas(); initGame(); initArea(); loadOM(); initCharts(); initV3(); renderFertTbl(); renderVarGuide(); renderAll(); route(); connect();
+$('#hdr-ico').innerHTML=['tomate','lechuga','rabanito','albahaca','ciboulette','acelga','eneldo'].map(i=>icon(i,34)).join(''); renderPlano(); renderLinea(); renderCal(); initCalc(); initForms(); guideAccordion(); initDisenar(); initPlantines(); initMetas(); initGame(); initArea(); loadOM(); initCharts(); initV3();
+document.addEventListener('click',e=>{const p=e.target.closest('[data-push]');if(p){const k=p.dataset.push;if(k==='on')pushActivar();if(k==='off')pushDesactivar();if(k==='nocta'){lsSet('inv-push-cta','no');renderPushUI()}}});
+$('#tab-mas').addEventListener('click',e=>{e.preventDefault();nivelesSheet()});
+$('#menu-todo').addEventListener('click',()=>{lsSet('inv-todo','1');applyUnlock();toast('Menú completo')});
+$('#menu-niv').addEventListener('click',()=>{lsSet('inv-todo','0');applyUnlock();toast('Menú por niveles')});
+applyUnlock(); renderFertTbl(); renderVarGuide(); renderAll(); route(); connect();
 </script>
 
 </body>
