@@ -660,7 +660,7 @@ td.neg,td .neg{color:var(--bad)}
   <section>
     <h2>Cultivos</h2>
     <p class="muted small">Toca un cultivo para ver su ficha técnica, tareas, variedades, abono y avances.</p>
-    <div class="filters" style="margin:10px 0"><button class="btn" type="button" data-fprint="*">Imprimir todas las fichas técnicas</button><button class="btn" type="button" data-fdl="*">Descargar todas</button></div>
+    <div class="filters" style="margin:10px 0"><button class="btn" type="button" data-fpdf="*">PDF con todas las fichas técnicas</button></div>
     <div class="crop-grid" id="crop-grid"></div>
   </section>
 </div>
@@ -668,7 +668,7 @@ td.neg,td .neg{color:var(--bad)}
   <a href="#cultivos" class="small">← Todos los cultivos</a>
   <section class="cd-hero panel" id="cd-hero"></section>
   <details class="acc panel-acc" id="cd-ficha-acc"><summary><span class="acc-t"><b>Ficha técnica</b></span><span class="acc-meta" id="cd-ficha-sum"></span></summary><div class="acc-body"><div id="cd-ficha"></div>
-    <div class="form-actions" style="margin-top:10px"><button class="btn primary" type="button" id="cd-fprint">Imprimir / PDF</button><button class="btn" type="button" id="cd-fdl">Descargar</button></div></div></details>
+    <div class="form-actions" style="margin-top:10px"><button class="btn primary" type="button" id="cd-fpdf">PDF · compartir o imprimir</button></div></div></details>
   <div class="seg" id="cd-tandas" hidden></div>
   <div class="grid g2">
     <section class="panel"><div class="sec-head"><h3>Lo que hay que hacer</h3></div><div id="cd-todo"></div></section>
@@ -1276,6 +1276,7 @@ function route(){
   if(h.startsWith('cultivo-')){const id=idHash(h.slice(8));if(CMAP[id]){CUR_CROP=id;CUR_SIEMBRA=null;renderCultivo()}h='cultivo'}
   if(!VIEWS.includes(h))h='portada';
   document.body.classList.toggle('on-portada',h==='portada');
+  if(h==='cultivos'||h==='cultivo')ensurePdf().catch(()=>{});
   if(h==='portada')renderPortada(); if(h==='area'){renderArea(); setAreaModo(AREA_MODO())} if(h==='clima')renderClima();
   VIEWS.forEach(v=>{$('#v-'+v).hidden=v!==h});
   document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===(h==='cultivo'?'cultivos':h)?'page':'false'));
@@ -2215,7 +2216,7 @@ function renderCultivo(){
   const hist=[...regs.map(r=>({f:r.fecha,ca:r.createdAt||0,html:regRow(r,false)})),...act.map(x=>({f:x.fecha,ca:x.createdAt||0,html:`<div class="row"><div class="main"><span><span class="chip acc">Siembra</span> ${esc(x.origen||'')} · sector ${esc(x.modulo||'—')}</span><span class="small muted">${fDateY(x.fecha)}${x.persona?' · '+esc(x.persona):''}${x.cantidad?' · '+nf.format(x.cantidad)+' '+esc(x.unidad||''):''}</span></div></div>`}))]
     .sort((a,b)=>a.f===b.f?b.ca-a.ca:(a.f<b.f?1:-1));
   $('#cd-done').innerHTML=hist.length?`<div class="list">${hist.map(h=>h.html).join('')}</div>`:`<div class="empty">Aún no hay nada registrado de ${esc(c.n.toLowerCase())}. Cada tarea marcada como hecha y cada cosecha o venta aparece aquí.</div>`;
-  $('#cd-ficha').innerHTML=fichaHtml(c.id); $('#cd-fprint').dataset.fprint=c.id; $('#cd-fdl').dataset.fdl=c.id; {const T=TEC[c.id]||{};$('#cd-ficha-sum').textContent=[T.fam,T.t&&T.t[1]].filter(Boolean).join(' · ')}
+  $('#cd-ficha').innerHTML=fichaHtml(c.id); $('#cd-fpdf').dataset.fpdf=c.id; if($('#cd-ficha-acc').open)ensurePdf().catch(()=>{}); {const T=TEC[c.id]||{};$('#cd-ficha-sum').textContent=[T.fam,T.t&&T.t[1]].filter(Boolean).join(' · ')}
   $('#cd-var').innerHTML=varHtml(c.id); $('#cd-var-acc').hidden=!VAR[c.id];
   $('#cd-var-sum').textContent=VAR[c.id]?VAR[c.id].vars[0][0]:'';
   {const f0=FERT[c.id];$('#cd-fert-sum').textContent=f0&&f0.g?`guano ${f0.g} kg/m²${f0.sftPl?' + superfosfato '+f0.sftPl+' g/planta':f0.sft?' + superfosfato '+f0.sft+' g/m²':''}`:'sin abono';}
@@ -2832,10 +2833,56 @@ function fichaImprimir(ids){
   document.body.classList.add('printing');const off=()=>{document.body.classList.remove('printing');pa.innerHTML='';window.removeEventListener('afterprint',off)};
   window.addEventListener('afterprint',off);try{window.print()}catch(e){off();fichaDescargar(ids)}setTimeout(()=>{if(document.body.classList.contains('printing'))off()},60000);
 }
-function fichaSheet(id){openSheet(fichaHtml(id)+`<div class="form-actions" style="margin-top:10px"><button class="btn primary" type="button" data-fprint="${id}">Imprimir / PDF</button><button class="btn" type="button" data-fdl="${id}">Descargar</button></div>`,{focus:false})}
-document.addEventListener('click',e=>{const p=e.target.closest('[data-fprint]');if(p){const v=p.dataset.fprint;fichaImprimir(v==='*'?CULT.map(c=>c.id):[v]);return}
+function fichaSheet(id){openSheet(fichaHtml(id)+`<div class="form-actions" style="margin-top:10px"><button class="btn primary" type="button" data-fpdf="${id}">PDF · compartir o imprimir</button></div>`,{focus:false});ensurePdf().catch(()=>{})}
+document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='cd-ficha-acc'&&e.target.open)ensurePdf().catch(()=>{})},true);
+document.addEventListener('click',e=>{const pf=e.target.closest('[data-fpdf]');if(pf){const v=pf.dataset.fpdf;fichaPdf(v==='*'?CULT.map(c=>c.id):[v]);return}
+  const p=e.target.closest('[data-fprint]');if(p){const v=p.dataset.fprint;fichaImprimir(v==='*'?CULT.map(c=>c.id):[v]);return}
   const d=e.target.closest('[data-fdl]');if(d){const v=d.dataset.fdl;fichaDescargar(v==='*'?CULT.map(c=>c.id):[v]);return}
   const o=e.target.closest('[data-ficha]');if(o){fichaSheet(o.dataset.ficha)}});
+
+/* ---------- Ficha técnica en PDF (se arma en el teléfono y se comparte) ---------- */
+const PDF_SRC=(window.INVERNADERO_V3&&window.INVERNADERO_V3.pdf)||'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+let PDF_P=null; const ensurePdf=()=>PDF_P||(PDF_P=(window.jspdf?Promise.resolve():loadJs(PDF_SRC)).catch(e=>{PDF_P=null;throw e}));
+const pdfTxt=s=>String(s??'').replace(/[–—−]/g,'-').replace(/→/g,'->').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/…/g,'...').replace(/[^\x00-\xff]/g,'');
+const hexRgb=h=>{h=(h||'#3f9a3a').trim().replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16);return [(n>>16)&255,(n>>8)&255,n&255]};
+function fichaPdfDoc(ids){
+  const {jsPDF}=window.jspdf; const doc=new jsPDF({unit:'mm',format:'a4'}); const W=210,M=14,KW=50,VX=M+KW+4,VW=W-M-VX,LH=4.3;
+  let y=M, first=true;
+  const page=()=>{if(!first)doc.addPage();first=false;y=M};
+  const need=h=>{if(y+h>283){doc.addPage();y=M}};
+  const head=(t,sub,col)=>{const [r,g,b]=hexRgb(col);doc.setFillColor(r,g,b);doc.rect(M,y,W-2*M,1.6,'F');y+=7;
+    doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(179,64,31);doc.text(pdfTxt('FICHA TÉCNICA · INVERNADERO MÁFIL'),M,y);y+=7;
+    doc.setFontSize(18);doc.setTextColor(29,42,32);doc.text(pdfTxt(t),M,y);y+=5.5;
+    if(sub){doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(93,107,97);doc.text(pdfTxt(sub),M,y);y+=4}y+=4};
+  const sec=(t,rows,col)=>{need(14);const [r,g,b]=hexRgb(col);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(r,g,b);doc.text(pdfTxt(t),M,y);y+=2.5;
+    rows.forEach(([k,v])=>{doc.setFontSize(9);doc.setFont('helvetica','normal');const kl=doc.splitTextToSize(pdfTxt(k),KW),vl=doc.splitTextToSize(pdfTxt(v),VW);const h=Math.max(kl.length,vl.length)*LH+2.4;
+      need(h);doc.setDrawColor(222,228,221);doc.line(M,y,W-M,y);y+=4;doc.setTextColor(93,107,97);doc.text(kl,M,y);doc.setTextColor(29,42,32);doc.text(vl,VX,y);y+=h-4});y+=5};
+  const css=getComputedStyle(document.documentElement);
+  if(ids.length>1){page();head('Invernadero Máfil','Datos de la instalación','#3f9a3a');
+    const P=planted(LAY);sec('Instalación',[['Ubicación','Máfil, Región de Los Ríos'],['Medidas',`${nf.format(GH_L)} × ${nf.format(GH_W)} m (${nf.format(GH_L*GH_W)} m²)`],['Camas',`3 camas en suelo de ${nf.format(BL)} × ${nf.format(BW)} m (${nf.format(BL*BW*3)} m² de cultivo)`],['Pasillos',`4 pasillos de ${nf.format(Math.round(PAS*100))} cm`],['Cabeceras','1 m libre en la entrada y 1 m al fondo'],['Módulos',`12 módulos de ${nf.format(MOD_A)} m² (4 por cama)`],['Sectores plantados',P.length?P.map(([k,v])=>`${k} ${EXTRA[v]?.corto||cname(v)}`).join(' · '):'Ninguno todavía']],'#3f9a3a')}
+  ids.forEach(id=>{const F=fichaData(id);if(!F)return;const col=css.getPropertyValue('--c-'+F.c.g).trim()||'#3f9a3a';
+    page();head(F.c.n,`${F.T.fam||''} · ${F.c.dias[0]}–${F.c.dias[1]} días a cosecha`,col);
+    F.grupos.forEach(([t,rows])=>sec(t,rows,col));
+    need(10);doc.setFont('helvetica','italic');doc.setFontSize(8);doc.setTextColor(93,107,97);doc.text(doc.splitTextToSize(pdfTxt(`Valores de referencia para invernadero frío en Los Ríos; se ajustan con lo registrado en la app. Generada el ${fDateY(iso(today()))}.`),W-2*M),M,y)});
+  return doc;
+}
+async function fichaPdf(ids){
+  const name=ids.length>1?'Fichas tecnicas Invernadero Mafil.pdf':`Ficha tecnica ${(CMAP[ids[0]]?.n||'').normalize('NFD').replace(/[̀-ͯ]/g,'')}.pdf`;
+  try{if(!window.jspdf){toast('Preparando el PDF…');await ensurePdf()}}catch(e){toast('No se pudo cargar el generador de PDF: revisa internet');return}
+  let blob; try{blob=fichaPdfDoc(ids).output('blob')}catch(e){toast('No se pudo armar el PDF');return}
+  const file=new File([blob],name,{type:'application/pdf'});
+  const web=!!window.INVERNADERO_CONFIG;
+  if(web&&navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:name.replace('.pdf','')});return}
+    catch(e){if(e&&e.name==='AbortError')return;
+      openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--leaf)">${aico('book',30)}</span><div><span class="eyebrow">Ficha técnica</span><h3>PDF listo</h3></div></div><p class="small">Toca el botón para guardarlo en Archivos, mandarlo por WhatsApp o imprimirlo.</p><div class="form-actions" style="margin-top:12px"><button class="btn primary" type="button" id="pdf-share">Compartir / guardar PDF</button><a class="btn" id="pdf-open" target="_blank" rel="noopener">Abrir PDF</a></div>`,{focus:false});
+      const u=URL.createObjectURL(blob);$('#pdf-open').href=u;
+      $('#pdf-share').addEventListener('click',async()=>{try{await navigator.share({files:[file],title:name.replace('.pdf','')});closeSheet()}catch(err){if(!err||err.name!=='AbortError')toast('Usa "Abrir PDF" y compártelo desde ahí')}});return}
+  }
+  const dl=await window.claude?.use?.('downloads').catch(()=>null);
+  if(dl){try{await dl.save({filename:name,data:blob});toast('PDF listo');return}catch(e){if(e&&e.code==='declined'){toast('Descarga cancelada');return}}}
+  const u=URL.createObjectURL(blob);const w=window.open(u,'_blank');if(!w){const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove()}
+}
 
 /* =================== VENTAS Y CLIENTES =================== */
 const CANALES=['Verdulería','Almacén','Feria','Restaurante','Vecino o particular','Otro'];
