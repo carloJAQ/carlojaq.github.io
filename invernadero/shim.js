@@ -86,6 +86,15 @@
     if(error) throw err('unavailable', error.message);
     return new Map(data.map(r => [r.id, r.data]));
   }
+  // Colecciones pesadas (fotos): se lee solo el documento pedido y no se refrescan cada 15 s
+  const SOLO_DOC = new Set(['fotos']);
+  async function loadDoc(col, id){
+    if(cache.get(col)?.has(id)) return;
+    const {data, error} = await sb.from('inv_docs').select('data').eq('col', col).eq('id', id).limit(1);
+    if(error) throw err('unavailable', error.message);
+    if(!cache.has(col)) cache.set(col, new Map());
+    if(data[0]) cache.get(col).set(id, data[0].data);
+  }
   async function loadCol(col, force){
     if(loaded.has(col) && !force) return loaded.get(col);
     const p = fetchCol(col).then(m => { cache.set(col, m) });
@@ -95,7 +104,7 @@
   let busy = false;
   async function refrescar(){
     if(busy || !sb || document.visibilityState==='hidden') return; busy = true;
-    try{ for(const col of [...cache.keys()]){ const m = await fetchCol(col); if(sig(m)!==sig(cache.get(col)||new Map())){ cache.set(col, m); notify(col) } } }catch(_){}
+    try{ for(const col of [...cache.keys()].filter(c => !SOLO_DOC.has(c))){ const m = await fetchCol(col); if(sig(m)!==sig(cache.get(col)||new Map())){ cache.set(col, m); notify(col) } } }catch(_){}
     busy = false;
   }
   setInterval(refrescar, 15000);
@@ -113,7 +122,7 @@
   }
   function docRef(col, id){
     return {id, path: col+'/'+id,
-      async get(){await ready; await loadCol(col); return snapDoc(col,id)},
+      async get(){await ready; if(SOLO_DOC.has(col)) await loadDoc(col, id); else await loadCol(col); return snapDoc(col,id)},
       async set(data){await ready; await write(col, id, JSON.parse(JSON.stringify(data)))},
       async update(data){await ready; await loadCol(col); const cur=cache.get(col).get(id); if(!cur) throw err('invalid_argument','El documento no existe'); await write(col, id, merge(cur, JSON.parse(JSON.stringify(data))))},
       async delete(){await ready; const prev=cache.get(col)?.get(id); cache.get(col)?.delete(id); notify(col);
