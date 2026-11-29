@@ -480,6 +480,12 @@ td.neg,td .neg{color:var(--bad)}
 #print-area{display:none}
 @media print{body.printing>*:not(#print-area){display:none!important}body.printing #print-area{display:block}body.printing{background:#fff}
  #print-area .ficha{break-after:page;color:#111}#print-area .ficha:last-child{break-after:auto}#print-area .fi-sec dl div{border-color:#ddd}}
+.fi-vis{display:flex;flex-direction:column;gap:6px;padding-bottom:8px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.fi-vis h4{margin:0;font-size:.95rem;color:var(--cc)}
+.tl-wrap{overflow-x:auto}.tl-wrap svg{min-width:520px}
+.tl-hitos{margin:4px 0 0;padding-left:22px;display:grid;gap:2px}
+.flujo{display:flex;justify-content:center}.flujo svg{max-width:440px}
+.tl-all{overflow-x:auto}.tl-all svg{min-width:560px}
 @media (max-width:520px){.hdr-ico .ico:nth-child(n+5){display:none}}
 @media (max-width:520px){.tl-row{grid-template-columns:92px 1fr}.kpi .val{font-size:1.25rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -662,6 +668,10 @@ td.neg,td .neg{color:var(--bad)}
     <p class="muted small">Toca un cultivo para ver su ficha técnica, tareas, variedades, abono y avances.</p>
     <div class="filters" style="margin:10px 0"><button class="btn" type="button" data-fpdf="*">PDF con todas las fichas técnicas</button></div>
     <div class="crop-grid" id="crop-grid"></div>
+  </section>
+  <section class="panel">
+    <div class="sec-head"><h3>Línea de tiempo de todos los cultivos</h3><span class="small muted">de plantación a cosecha · en el teléfono, deslizar hacia el lado</span></div>
+    <div class="tl-all" id="tl-all"></div>
   </section>
 </div>
 <div class="view" id="v-cultivo" hidden>
@@ -1277,6 +1287,7 @@ function route(){
   if(!VIEWS.includes(h))h='portada';
   document.body.classList.toggle('on-portada',h==='portada');
   if(h==='cultivos'||h==='cultivo')ensurePdf().catch(()=>{});
+  if(h==='cultivos')setTimeout(renderCultivos,0);
   if(h==='portada')renderPortada(); if(h==='area'){renderArea(); setAreaModo(AREA_MODO())} if(h==='clima')renderClima();
   VIEWS.forEach(v=>{$('#v-'+v).hidden=v!==h});
   document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===(h==='cultivo'?'cultivos':h)?'page':'false'));
@@ -2173,6 +2184,7 @@ function allOpenTasks(days=7){
 let CUR_CROP='tomate', CUR_SIEMBRA=null;
 const hashId=id=>id.replace(/_/g,'-'), idHash=h=>h.replace(/-/g,'_');
 function renderCultivos(){
+  if($('#tl-all')&&!$('#v-cultivos').hidden)$('#tl-all').innerHTML=timelineTodosHtml();
   if(!$('#crop-grid'))return;
   $('#crop-grid').innerHTML=CULT.map(c=>{
     const act=S.siembras.filter(s=>s.cultivo===c.id&&!s.terminada);
@@ -2802,6 +2814,8 @@ function fichaData(id){
 function fichaHtml(id,print){
   const F=fichaData(id); if(!F)return '';
   return `<article class="ficha" style="--cc:${ccol(id)}"><header class="fi-head"><span class="fi-ico">${icon(id,print?56:64)}</span><div><span class="eyebrow">Ficha técnica · Invernadero Máfil</span><h3>${esc(F.c.n)}</h3><p class="small muted">${esc(F.T.fam||'')} · ${F.c.dias[0]}–${F.c.dias[1]} días a cosecha</p></div></header>
+   ${print?'':`<section class="fi-vis"><h4>Línea de tiempo</h4>${timelineHtml(F.c)}</section>
+   <section class="fi-vis"><h4>Paso a paso para principiantes</h4><p class="small muted">Sigan las flechas desde arriba. Los rombos son preguntas: según la respuesta se avanza o se vuelve atrás.</p><div class="flujo">${flujoSvg(F.c,palFlujo())}</div></section>`}
    <div class="fi-grid">${F.grupos.map(([t,rows])=>`<section class="fi-sec"><h4>${t}</h4><dl>${rows.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>`).join('')}</div>
    <p class="small muted fi-foot">Valores de referencia para invernadero frío en Los Ríos; se van ajustando con lo registrado en la app. Generada el ${fDateY(iso(today()))}.</p></article>`;
 }
@@ -2840,12 +2854,112 @@ document.addEventListener('click',e=>{const pf=e.target.closest('[data-fpdf]');i
   const d=e.target.closest('[data-fdl]');if(d){const v=d.dataset.fdl;fichaDescargar(v==='*'?CULT.map(c=>c.id):[v]);return}
   const o=e.target.closest('[data-ficha]');if(o){fichaSheet(o.dataset.ficha)}});
 
+/* ---------- Línea de tiempo y diagrama de flujo (fichas técnicas) ---------- */
+const FASE_N={prep:'Preparar suelo',est:'Prendimiento',ger:'Germinación',crec:'Crecimiento',flor:'Flor y cuaja',cos:'Cosecha'};
+function palFlujo(light){
+  if(light)return {fg:'#1c1f2e',mu:'#5b6074',ln:'#d9dce8',sf:'#ffffff',s2:'#eaecf4',prep:'#9a7b52',est:'#2a77b8',ger:'#2a77b8',crec:'#3f9a3a',flor:'#e0a000',cos:'#d9482b',dec:'#e0a000',font:'Helvetica, Arial, sans-serif'};
+  const v=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+  return {fg:v('--fg'),mu:v('--muted'),ln:v('--line'),sf:v('--surface'),s2:v('--surface-2'),prep:v('--c-suelo'),est:v('--sky'),ger:v('--sky'),crec:v('--leaf'),flor:v('--sun'),cos:v('--ch-warm')||v('--bad'),dec:v('--sun'),font:'Inter, system-ui, sans-serif'};
+}
+const numMax=s=>{const m=String(s||'').match(/(\d+)(?:–(\d+))?\s*d/);return m?+(m[2]||m[1]):0};
+function fasesDe(c){
+  const T=TEC[c.id]||{}, seed=!MARCO[c.id], fr=c.g==='fruto', d0=c.dias[0], fin=c.dias[1]+c.span;
+  const e=Math.min(seed?(numMax(T.ger&&T.ger[1])||7):10, Math.round(d0*.4));
+  const F=[]; if(c.id!=='microgreens')F.push({k:'prep',a:-7,b:0});
+  F.push({k:seed?'ger':'est',a:0,b:e});
+  if(fr){const fl=Math.round(d0*.5);F.push({k:'crec',a:e,b:fl},{k:'flor',a:fl,b:d0})}else F.push({k:'crec',a:e,b:d0});
+  F.push({k:'cos',a:d0,b:fin}); return F;
+}
+const esX=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function wrapT(t,n){const w=String(t).split(/\s+/),L=[];let l='';w.forEach(x=>{if((l+' '+x).trim().length>n&&l){L.push(l);l=x}else l=(l+' '+x).trim()});if(l)L.push(l);return L}
+function hitosDe(c,cap){
+  return taskTemplate(c).filter(t=>t.d<=cap&&t.id!=='tanda').map(t=>({d:t.d,t:t.t+(t.every?` (luego cada ${t.every} días)`:'')}));
+}
+// Línea de tiempo de un cultivo (días desde la plantación)
+function timelineSvg(c,P){
+  const F=fasesDe(c), cap=Math.min(Math.max(...F.map(f=>f.b)),200), a0=Math.min(...F.map(f=>f.a)), W=640, L=12, R=W-14, x=d=>L+(Math.min(d,cap)-a0)/(cap-a0)*(R-L);
+  const H=hitosDe(c,cap); const step=cap-a0>120?30:cap-a0>50?15:cap-a0>20?7:2;
+  let s=`<svg viewBox="0 0 ${W} 150" width="100%" role="img" aria-label="Línea de tiempo de ${esX(c.n)}" font-family="${P.font}" xmlns="http://www.w3.org/2000/svg">`;
+  F.forEach(f=>{const w=x(f.b)-x(f.a);s+=`<rect x="${x(f.a)}" y="22" width="${Math.max(1,w-1.5)}" height="26" rx="5" fill="${P[f.k]}"/>`;
+    if(w>FASE_N[f.k].length*6.6+12)s+=`<text x="${x(f.a)+6}" y="39.5" font-size="11.5" font-weight="600" fill="#fff">${esX(FASE_N[f.k])}</text>`});
+  if(Math.max(...F.map(f=>f.b))>cap)s+=`<text x="${R}" y="16" font-size="10.5" text-anchor="end" fill="${P.mu}">sigue hasta el día ${Math.max(...F.map(f=>f.b))} →</text>`;
+  for(let d=Math.ceil(a0/step)*step;d<=cap;d+=step){s+=`<line x1="${x(d)}" x2="${x(d)}" y1="52" y2="57" stroke="${P.mu}"/><text x="${x(d)}" y="69" font-size="10.5" text-anchor="middle" fill="${P.mu}">${d}</text>`}
+  s+=`<text x="${L}" y="12" font-size="10.5" fill="${P.mu}">días desde que se planta o siembra</text>`;
+  const last=[-99,-99,-99];
+  H.forEach((h,i)=>{const cx=x(h.d);let row=last.findIndex(v=>cx-v>=24);if(row<0)row=last.indexOf(Math.min(...last));last[row]=cx;const cy=88+row*22;
+    s+=`<line x1="${cx}" x2="${cx}" y1="74" y2="${cy-9}" stroke="${P.ln}"/><circle cx="${cx}" cy="${cy}" r="9" fill="${P.sf}" stroke="${P.fg}" stroke-width="1.3"/><text x="${cx}" y="${cy+3.6}" font-size="10" font-weight="700" text-anchor="middle" fill="${P.fg}">${i+1}</text>`});
+  return s+'</svg>';
+}
+function timelineHtml(c){const F=fasesDe(c),cap=Math.min(Math.max(...F.map(f=>f.b)),200),H=hitosDe(c,cap),P=palFlujo();
+  return `<div class="tl-wrap">${timelineSvg(c,P)}<div class="legend small">${F.map(f=>`<span><i class="lg-dot" style="background:${P[f.k]}"></i>${FASE_N[f.k]} <span class="muted">${f.a}–${f.b} d</span></span>`).join('')}</div>
+   <ol class="tl-hitos small">${H.map(h=>`<li><b>Día ${h.d}</b> · ${esc(h.t)}</li>`).join('')}</ol></div>`}
+// Línea de tiempo comparada de todos los cultivos
+function timelineTodosSvg(P,ids){
+  const C=(ids||CULT.map(c=>c.id)).map(id=>CMAP[id]).filter(Boolean), cap=180, a0=-7, LW=118, W=660, R=W-10, RH=24, top=26, x=d=>LW+(Math.min(d,cap)-a0)/(cap-a0)*(R-LW);
+  const Hh=top+C.length*RH+8;
+  let s=`<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img" aria-label="Línea de tiempo de todos los cultivos" font-family="${P.font}" xmlns="http://www.w3.org/2000/svg">`;
+  for(let d=0;d<=cap;d+=30){s+=`<line x1="${x(d)}" x2="${x(d)}" y1="${top-4}" y2="${Hh-6}" stroke="${P.ln}"/><text x="${x(d)}" y="${top-9}" font-size="10.5" text-anchor="middle" fill="${P.mu}">${d===0?'día 0':d}</text>`}
+  C.forEach((c,i)=>{const y=top+i*RH;s+=`<text x="${LW-8}" y="${y+15}" font-size="11.5" text-anchor="end" fill="${P.fg}">${esX(EXTRA[c.id]?.corto||c.n)}</text>`;
+    fasesDe(c).forEach(f=>{const w=x(f.b)-x(f.a);if(w>0)s+=`<rect x="${x(f.a)}" y="${y+4}" width="${Math.max(1,w-1)}" height="${RH-8}" rx="3" fill="${P[f.k]}"><title>${esX(c.n)}: ${FASE_N[f.k]} días ${f.a}–${f.b}</title></rect>`});
+    const fin=c.dias[1]+c.span; if(fin>cap)s+=`<text x="${R}" y="${y+16}" font-size="11" text-anchor="end" fill="#fff" font-weight="700">→</text>`});
+  return s+'</svg>';
+}
+function timelineTodosHtml(){const P=palFlujo();return `${timelineTodosSvg(P)}<div class="legend small">${['prep','est','ger','crec','flor','cos'].filter(k=>k!=='est').map(k=>`<span><i class="lg-dot" style="background:${P[k]}"></i>${k==='ger'?'Germinación o prendimiento':FASE_N[k]}</span>`).join('')}</div><p class="small muted">Días contados desde que se planta o siembra; en invierno todo se alarga. La flecha indica que la cosecha sigue más allá de 180 días.</p>`}
+// Diagrama de flujo para novatos
+function pasosDe(c){
+  const T=TEC[c.id]||{}, seed=!MARCO[c.id], f=FERT[c.id]||{}, tpl=taskTemplate(c);
+  const cuid=tpl.filter(t=>!['prep','basal','plantar','cosecha','tanda','remojo'].includes(t.id)).map(t=>t.t.toLowerCase());
+  const uniq=[...new Set(cuid)].slice(0,3);
+  const N=[];
+  N.push({t:'start',txt:`Época: ${mesesTxt(c.s)}`});
+  if(c.id!=='microgreens')N.push({t:'box',k:'prep',h:'1. Preparar el suelo',txt:`Sacar malezas, mullir 25–30 cm${f.g?` y mezclar guano o compost ${f.g} kg/m²`:''}. Una semana antes.`});
+  N.push({t:'box',k:seed?'ger':'est',h:`${N.length}. ${seed?'Sembrar':'Plantar'}`,txt:`${c.marco}${seed&&T.prof?`. A ${T.prof}${/\d$/.test(T.prof)?' cm':''} de profundidad`:''}.`,id:'plantar'});
+  N.push({t:'box',k:'est',h:`${N.length}. Regar`,txt:`${T.riego&&/^\d/.test(T.riego)?T.riego.replace(/^([\d–]+).*/,'$1 L/m² al día en verano'):'Mantener húmedo'}, temprano y al pie.`,id:'regar'});
+  N.push({t:'dec',txt:seed?`¿Germinó a los ${numMax(T.ger&&T.ger[1])||10} días?`:'¿Prendieron a la semana?',no:'Volver a sembrar o reponer las que fallaron',back:'plantar'});
+  N.push({t:'box',k:'crec',h:`${N.filter(n=>n.t==='box').length+1}. Cuidar cada semana`,txt:uniq.length?uniq.join(' · ')+'.':'Regar, sacar malezas y mirar las hojas.',id:'cuidar'});
+  N.push({t:'dec',txt:'¿Hay plagas, hojas manchadas o comidas?',si:'Anotar con foto en Plagas y tratar',back:'cuidar',yes:true});
+  N.push({t:'dec',txt:`¿Está para cosechar? (${(T.ind||'').split(/[.;]/)[0].toLowerCase()||'tamaño de venta'}). Si no, seguir cuidando`,no:'Seguir cuidando',back:'cuidar',left:true});
+  N.push({t:'box',k:'cos',h:`${N.filter(n=>n.t==='box').length+1}. Cosechar`,txt:`Desde el día ${c.dias[0]}–${c.dias[1]}; temprano en la mañana. Anotar en la app.`});
+  N.push({t:'box',k:'cos',h:`${N.filter(n=>n.t==='box').length+1}. Guardar y vender`,txt:(T.post||'A la sombra y vender pronto.').split('.')[0]+'.'});
+  N.push({t:'end',txt:c.int?`Cada ${c.int} días: nueva tanda (volver al paso de ${seed?'sembrar':'plantar'})`:`Al terminar: sacar restos y rotar el sector`});
+  return N;
+}
+function flujoSvg(c,P){
+  const N=pasosDe(c), W=380, BX=34, BW=226, SX=284, SW=92, CH=6.6, gap=22; let y=8, s='', pos={}; const out=[];
+  const txtLines=(lines,x,y0,size,col,anchor='start',bold)=>lines.map((l,i)=>`<text x="${x}" y="${y0+i*(size+3.5)}" font-size="${size}" ${bold?'font-weight="700"':''} text-anchor="${anchor}" fill="${col}">${esX(l)}</text>`).join('');
+  N.forEach((n,i)=>{
+    if(i)out.push(`<line x1="${BX+BW/2}" x2="${BX+BW/2}" y1="${y-gap+2}" y2="${y-3}" stroke="${P.mu}" stroke-width="1.4" marker-end="url(#ar)"/>`);
+    if(n.t==='start'||n.t==='end'){const L=wrapT(n.txt,34),h=L.length*15+14;out.push(`<rect x="${BX}" y="${y}" width="${BW}" height="${h}" rx="${h/2}" fill="${P.s2}" stroke="${P.ln}"/>`+txtLines(L,BX+BW/2,y+18,11.5,P.fg,'middle',true));y+=h+gap;return}
+    if(n.t==='box'){const L=wrapT(n.txt,36),h=26+L.length*14+6;pos[n.id||('b'+i)]={y,h};
+      out.push(`<rect x="${BX}" y="${y}" width="${BW}" height="${h}" rx="8" fill="${P.sf}" stroke="${P.ln}"/><rect x="${BX}" y="${y}" width="6" height="${h}" rx="3" fill="${P[n.k]}"/>`+txtLines([n.h],BX+14,y+18,12.5,P.fg,'start',true)+txtLines(L,BX+14,y+35,11,P.mu));y+=h+gap;return}
+    // decisión
+    const L=wrapT(n.txt,30),h=L.length*14+26,cx=BX+BW/2;
+    out.push(`<path d="M${BX+14} ${y} H${BX+BW-14} L${BX+BW} ${y+h/2} L${BX+BW-14} ${y+h} H${BX+14} L${BX} ${y+h/2} Z" fill="${P.dec}" fill-opacity=".16" stroke="${P.dec}" stroke-width="1.5"/>`+txtLines(L,cx,y+19,11.5,P.fg,'middle',true));
+    const tgt=pos[n.back];
+    if(n.left){ // "No" vuelve por la izquierda
+      out.push(`<path d="M${BX} ${y+h/2} H12 V${tgt.y+tgt.h/2} H${BX-3}" fill="none" stroke="${P.mu}" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ar)"/><text x="15" y="${y+h/2-5}" font-size="10.5" font-weight="700" fill="${P.mu}">No</text>`);
+      out.push(`<text x="${cx+8}" y="${y+h+14}" font-size="10.5" font-weight="700" fill="${P.mu}">Sí</text>`);
+    } else {
+      const lab=n.yes?'Sí':'No', side=n.yes?n.si:n.no, SL=wrapT(side,14), sh=SL.length*13+12, sy=y+h/2-sh/2;
+      out.push(`<line x1="${BX+BW}" x2="${SX-3}" y1="${y+h/2}" y2="${y+h/2}" stroke="${P.mu}" stroke-width="1.4" marker-end="url(#ar)"/><text x="${BX+BW+5}" y="${y+h/2-5}" font-size="10.5" font-weight="700" fill="${P.mu}">${lab}</text>`);
+      out.push(`<rect x="${SX}" y="${sy}" width="${SW}" height="${sh}" rx="7" fill="${P.sf}" stroke="${n.yes?P.cos:P.est}" stroke-width="1.3"/>`+txtLines(SL,SX+SW/2,sy+16,10,P.fg,'middle'));
+      if(tgt)out.push(`<path d="M${SX+SW/2} ${sy} V${tgt.y+tgt.h/2} H${BX+BW+3}" fill="none" stroke="${P.mu}" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ar)"/>`);
+      out.push(`<text x="${cx+8}" y="${y+h+14}" font-size="10.5" font-weight="700" fill="${P.mu}">${n.yes?'No':'Sí'}</text>`);
+    }
+    y+=h+gap;
+  });
+  return `<svg viewBox="0 0 ${W} ${y-gap+8}" width="100%" style="max-width:${W+60}px" role="img" aria-label="Diagrama paso a paso para ${esX(c.n)}" font-family="${P.font}" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="${P.mu}"/></marker></defs>${out.join('')}</svg>`;
+}
+const svgDims=svg=>{const m=svg.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/);return m?[+m[1],+m[2]]:[600,300]};
+function svgPng(svg,scale=2.5){return new Promise((res,rej)=>{const [w,h]=svgDims(svg);const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=Math.round(w*scale);c.height=Math.round(h*scale);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);res({url:c.toDataURL('image/png'),w,h})};im.onerror=rej;
+  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('width="100%"',`width="${w}" height="${h}"`))})}
+
 /* ---------- Ficha técnica en PDF (se arma en el teléfono y se comparte) ---------- */
 const PDF_SRC=(window.INVERNADERO_V3&&window.INVERNADERO_V3.pdf)||'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 let PDF_P=null; const ensurePdf=()=>PDF_P||(PDF_P=(window.jspdf?Promise.resolve():loadJs(PDF_SRC)).catch(e=>{PDF_P=null;throw e}));
 const pdfTxt=s=>String(s??'').replace(/[–—−]/g,'-').replace(/→/g,'->').replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/…/g,'...').replace(/[^\x00-\xff]/g,'');
 const hexRgb=h=>{h=(h||'#3f9a3a').trim().replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16);return [(n>>16)&255,(n>>8)&255,n&255]};
-function fichaPdfDoc(ids){
+async function fichaPdfDoc(ids){
   const {jsPDF}=window.jspdf; const doc=new jsPDF({unit:'mm',format:'a4'}); const W=210,M=14,KW=50,VX=M+KW+4,VW=W-M-VX,LH=4.3;
   let y=M, first=true;
   const page=()=>{if(!first)doc.addPage();first=false;y=M};
@@ -2857,19 +2971,25 @@ function fichaPdfDoc(ids){
   const sec=(t,rows,col)=>{need(14);const [r,g,b]=hexRgb(col);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(r,g,b);doc.text(pdfTxt(t),M,y);y+=2.5;
     rows.forEach(([k,v])=>{doc.setFontSize(9);doc.setFont('helvetica','normal');const kl=doc.splitTextToSize(pdfTxt(k),KW),vl=doc.splitTextToSize(pdfTxt(v),VW);const h=Math.max(kl.length,vl.length)*LH+2.4;
       need(h);doc.setDrawColor(222,228,221);doc.line(M,y,W-M,y);y+=4;doc.setTextColor(93,107,97);doc.text(kl,M,y);doc.setTextColor(29,42,32);doc.text(vl,VX,y);y+=h-4});y+=5};
-  const css=getComputedStyle(document.documentElement);
+  const css=getComputedStyle(document.documentElement), PL=palFlujo(true);
+  const img=async(svg,wmm,fit)=>{const im=await svgPng(svg);if(fit)wmm=Math.min(wmm,(285-y)*im.w/im.h);const hmm=wmm*im.h/im.w;if(!fit)need(Math.min(hmm,270));doc.addImage(im.url,'PNG',M,y,wmm,hmm);y+=hmm+4};
   if(ids.length>1){page();head('Invernadero Máfil','Datos de la instalación','#3f9a3a');
-    const P=planted(LAY);sec('Instalación',[['Ubicación','Máfil, Región de Los Ríos'],['Medidas',`${nf.format(GH_L)} × ${nf.format(GH_W)} m (${nf.format(GH_L*GH_W)} m²)`],['Camas',`3 camas en suelo de ${nf.format(BL)} × ${nf.format(BW)} m (${nf.format(BL*BW*3)} m² de cultivo)`],['Pasillos',`4 pasillos de ${nf.format(Math.round(PAS*100))} cm`],['Cabeceras','1 m libre en la entrada y 1 m al fondo'],['Módulos',`12 módulos de ${nf.format(MOD_A)} m² (4 por cama)`],['Sectores plantados',P.length?P.map(([k,v])=>`${k} ${EXTRA[v]?.corto||cname(v)}`).join(' · '):'Ninguno todavía']],'#3f9a3a')}
-  ids.forEach(id=>{const F=fichaData(id);if(!F)return;const col=css.getPropertyValue('--c-'+F.c.g).trim()||'#3f9a3a';
+    const P=planted(LAY);sec('Instalación',[['Ubicación','Máfil, Región de Los Ríos'],['Medidas',`${nf.format(GH_L)} × ${nf.format(GH_W)} m (${nf.format(GH_L*GH_W)} m²)`],['Camas',`3 camas en suelo de ${nf.format(BL)} × ${nf.format(BW)} m (${nf.format(BL*BW*3)} m² de cultivo)`],['Pasillos',`4 pasillos de ${nf.format(Math.round(PAS*100))} cm`],['Cabeceras','1 m libre en la entrada y 1 m al fondo'],['Módulos',`12 módulos de ${nf.format(MOD_A)} m² (4 por cama)`],['Sectores plantados',P.length?P.map(([k,v])=>`${k} ${EXTRA[v]?.corto||cname(v)}`).join(' · '):'Ninguno todavía']],'#3f9a3a');
+    page();head('Línea de tiempo de todos los cultivos','Días desde que se planta o siembra · en invierno todo se alarga','#3f9a3a');await img(timelineTodosSvg(PL),W-2*M);
+    doc.setFontSize(9);doc.setFont('helvetica','normal');let lx=M;['prep','ger','crec','flor','cos'].forEach(k=>{const [r,g,b]=hexRgb(PL[k]);doc.setFillColor(r,g,b);doc.rect(lx,y-2.6,3,3,'F');doc.setTextColor(29,42,32);const t=pdfTxt(k==='ger'?'Germinación o prendimiento':FASE_N[k]);doc.text(t,lx+4.5,y);lx+=doc.getTextWidth(t)+11});y+=6}
+  for(const id of ids){const F=fichaData(id);if(!F)continue;const col=css.getPropertyValue('--c-'+F.c.g).trim()||'#3f9a3a';
     page();head(F.c.n,`${F.T.fam||''} · ${F.c.dias[0]}–${F.c.dias[1]} días a cosecha`,col);
+    {const cap=Math.min(Math.max(...fasesDe(F.c).map(f=>f.b)),200);need(12);doc.setFont('helvetica','bold');doc.setFontSize(11);const [r,g,b]=hexRgb(col);doc.setTextColor(r,g,b);doc.text(pdfTxt('Línea de tiempo'),M,y);y+=3;
+     await img(timelineSvg(F.c,PL),W-2*M);sec('Hitos (número en la línea)',hitosDe(F.c,cap).map((h,i)=>[`${i+1}. Día ${h.d}`,h.t]),col)}
     F.grupos.forEach(([t,rows])=>sec(t,rows,col));
-    need(10);doc.setFont('helvetica','italic');doc.setFontSize(8);doc.setTextColor(93,107,97);doc.text(doc.splitTextToSize(pdfTxt(`Valores de referencia para invernadero frío en Los Ríos; se ajustan con lo registrado en la app. Generada el ${fDateY(iso(today()))}.`),W-2*M),M,y)});
+    need(10);doc.setFont('helvetica','italic');doc.setFontSize(8);doc.setTextColor(93,107,97);doc.text(doc.splitTextToSize(pdfTxt(`Valores de referencia para invernadero frío en Los Ríos; se ajustan con lo registrado en la app. Generada el ${fDateY(iso(today()))}.`),W-2*M),M,y)
+    doc.addPage();y=M;head(F.c.n,'Paso a paso para principiantes: seguir las flechas; los rombos son preguntas',col);await img(flujoSvg(F.c,PL),130,true)}
   return doc;
 }
 async function fichaPdf(ids){
   const name=ids.length>1?'Fichas tecnicas Invernadero Mafil.pdf':`Ficha tecnica ${(CMAP[ids[0]]?.n||'').normalize('NFD').replace(/[̀-ͯ]/g,'')}.pdf`;
   try{if(!window.jspdf){toast('Preparando el PDF…');await ensurePdf()}}catch(e){toast('No se pudo cargar el generador de PDF: revisa internet');return}
-  let blob; try{blob=fichaPdfDoc(ids).output('blob')}catch(e){toast('No se pudo armar el PDF');return}
+  let blob; try{blob=(await fichaPdfDoc(ids)).output('blob')}catch(e){toast('No se pudo armar el PDF');return}
   const file=new File([blob],name,{type:'application/pdf'});
   const web=!!window.INVERNADERO_CONFIG;
   if(web&&navigator.canShare&&navigator.canShare({files:[file]})){
