@@ -486,6 +486,13 @@ td.neg,td .neg{color:var(--bad)}
 .tl-hitos{margin:4px 0 0;padding-left:22px;display:grid;gap:2px}
 .flujo{display:flex;justify-content:center}.flujo svg{max-width:440px}
 .tl-all{overflow-x:auto}.tl-all svg{min-width:560px}
+.pl-cnt{display:flex;flex-direction:column;gap:6px}
+.pl-row{display:grid;grid-template-columns:30px 1fr auto auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.pl-row:first-child{border-top:0}.pl-row>span{display:flex;flex-direction:column;min-width:0}
+.camas-res{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.cama-res{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.cr-items{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:4px}.cr-it{display:inline-flex;align-items:center;gap:4px;font-size:.88rem}
+svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 @media (max-width:520px){.hdr-ico .ico:nth-child(n+5){display:none}}
 @media (max-width:520px){.tl-row{grid-template-columns:92px 1fr}.kpi .val{font-size:1.25rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -557,6 +564,7 @@ td.neg,td .neg{color:var(--bad)}
     </div>
   </div>
   <div class="legend small" id="area-leg"></div>
+  <div id="area-camas" style="margin-top:12px"></div>
   <section class="panel">
     <div class="sec-head"><h3>Línea de cosechas</h3><span class="small muted">próximas 12 semanas</span></div>
     <div class="gantt" id="gantt"></div>
@@ -1641,7 +1649,7 @@ const STEPS=[
  {m:'sombra',n:'Sombra',col:'var(--plum)',txt:'Toca un sector para ponerle o sacarle malla raschel 35 %. Sirve en diciembre a febrero sobre lechuga, cilantro y rúcula. No sobre tomate: necesita sol.'},
  {m:'elementos',n:'Elementos',col:'var(--sun)',txt:'Elige un elemento y toca el lugar donde va. Toca un elemento ya puesto para sacarlo.'}];
 const D={mode:'camas',crop:'tomate',elem:'trampa',mes:new Date().getMonth(),tip:null};
-const emptyLayout=()=>({camas:[false,false,false],cintas:[0,0,0],split:{},mods:{},malla:{},elems:[]});
+const emptyLayout=()=>({camas:[false,false,false],cintas:[0,0,0],split:{},mods:{},malla:{},asoc:{},elems:[]});
 let LAY=emptyLayout();
 const modId=(b,i)=>(b+1)+'.'+(i+1);
 const sectorsOf=L=>MOD_IDS.flatMap(m=>L.split[m]?[m+'a',m+'b']:[m]);
@@ -1666,6 +1674,7 @@ function sanitizeLayout(d){
   const ids=sectorsOf(L);
   if(d.mods&&typeof d.mods==='object')ids.forEach(k=>{const v=d.mods[k];if(typeof v==='string'&&EXTRA[v]?.corto)L.mods[k]=v});
   if(d.malla&&typeof d.malla==='object')ids.forEach(k=>{if(d.malla[k]===true)L.malla[k]=true});
+  if(d.asoc&&typeof d.asoc==='object')ids.forEach(k=>{const v=d.asoc[k];if(Array.isArray(v)&&L.mods[k]){const a=[...new Set(v.filter(x=>typeof x==='string'&&EXTRA[x]?.corto&&x!==L.mods[k]))].slice(0,2);if(a.length)L.asoc[k]=a}});
   if(Array.isArray(d.elems))L.elems=d.elems.filter(e=>e&&ELEM[e.t]&&isFinite(e.x)&&isFinite(e.y)).slice(0,40).map(e=>({id:String(e.id).slice(0,20),t:e.t,x:+e.x,y:+e.y}));
   return L;
 }
@@ -1861,7 +1870,7 @@ function applyRemoteLayout(d){if(layDirty||layBusy||layTimer)return;LAY=sanitize
 function toggleSplit(mid){
   const L=LAY;
   if(L.split[mid]){const c=L.mods[mid+'a']||L.mods[mid+'b'];const ml=L.malla[mid+'a']||L.malla[mid+'b'];
-    ['a','b'].forEach(s=>{delete L.mods[mid+s];delete L.malla[mid+s]});delete L.split[mid];if(c)L.mods[mid]=c;if(ml)L.malla[mid]=true;
+    ['a','b'].forEach(s=>{delete L.mods[mid+s];delete L.malla[mid+s];delete L.asoc[mid+s]});delete L.split[mid];if(c)L.mods[mid]=c;if(ml)L.malla[mid]=true;
     D.tip={title:`Módulo ${mid} unido`,lines:[{t:'Vuelve a ser un módulo entero de 1,10 × 2,3 m (2,5 m²).'}]};}
   else{const c=L.mods[mid],ml=L.malla[mid];delete L.mods[mid];delete L.malla[mid];L.split[mid]=true;
     ['a','b'].forEach(s=>{if(c)L.mods[mid+s]=c;if(ml)L.malla[mid+s]=true});
@@ -2727,9 +2736,10 @@ async function v3Init(){
         const k=[.55,.4,.62,.85,1,1][st.stage], base=c.id==='tomate'?1.25:fruto?.8:.42, sz=base*k;
         const mat=new T.SpriteMaterial({map:tex(c.id),transparent:true,opacity:st.stage===0?.38:1,alphaTest:.05});
         for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){const sp=new T.Sprite(mat);sp.center.set(.5,0);sp.scale.set(sz,sz,1);sp.position.set(x-BW/2+(q+.5)*BW/cols,.12,L0+(r+.5)*dL/rows);dyn.add(sp)}
+        {const A=asocDe(id);if(A.length){const az=.38*Math.max(.6,k);let n=0;for(let r=0;r<rows;r++)for(let q=0;q<=cols;q++){const aid=A[n++%A.length];const sp=new T.Sprite(new T.SpriteMaterial({map:tex(aid),transparent:true,alphaTest:.05}));sp.center.set(.5,0);sp.scale.set(az,az,1);sp.position.set(x-BW/2+.08+q*(BW-.16)/cols,.12,L0+(r+.5)*dL/rows+dL/rows*.28);dyn.add(sp)}}}
         if(fruto&&st.stage>0)for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){const stk=new T.Mesh(new T.CylinderGeometry(.008,.008,2.0,4),M(0xd8d2c2));stk.position.set(x-BW/2+(q+.5)*BW/cols,1.0,L0+(r+.5)*dL/rows);dyn.add(stk)}
         if(st.stage===4){const ring=new T.Mesh(new T.RingGeometry(.72,.8,48),ringM);ring.rotation.x=-Math.PI/2;ring.scale.z=1;ring.scale.set(BW/1.3,dL/1.3,1);ring.position.set(x,.13,zc);dyn.add(ring)}
-        const tag=`${id} · ${EXTRA[c.id]?.corto||c.n}${st.stage?` · día ${Math.max(0,st.dd)}`:''}`;const lb=textSprite(tag,'rgba(255,255,255,.88)','#1c1f2e');lb.position.set(x,(fruto?.2:.12)+sz+.18,zc);dyn.add(lb);
+        const tag=`${id} · ${EXTRA[c.id]?.corto||c.n}${asocDe(id).map(x=>' + '+(EXTRA[x]?.corto||'').toLowerCase()).join('')}${st.stage?` · día ${Math.max(0,st.dd)}`:''}`;const lb=textSprite(tag,'rgba(255,255,255,.88)','#1c1f2e');lb.position.set(x,(fruto?.2:.12)+sz+.18,zc);dyn.add(lb);
         if(st.tk&&st.tk.length){const bd=textSprite(String(st.tk.length),st.late?'#c43a2c':'#b86e00','#ffffff',.7);bd.position.set(x+.5,(fruto?.2:.12)+sz+.5,zc);dyn.add(bd)}
         if(LAY.malla[id]){const sh=new T.Mesh(new T.PlaneGeometry(BW+.1,dL),new T.MeshBasicMaterial({color:0x223322,transparent:true,opacity:.28,side:T.DoubleSide,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(x,1.85,zc);dyn.add(sh)}
       })}
@@ -2853,6 +2863,66 @@ document.addEventListener('click',e=>{const pf=e.target.closest('[data-fpdf]');i
   const p=e.target.closest('[data-fprint]');if(p){const v=p.dataset.fprint;fichaImprimir(v==='*'?CULT.map(c=>c.id):[v]);return}
   const d=e.target.closest('[data-fdl]');if(d){const v=d.dataset.fdl;fichaDescargar(v==='*'?CULT.map(c=>c.id):[v]);return}
   const o=e.target.closest('[data-ficha]');if(o){fichaSheet(o.dataset.ficha)}});
+
+/* ---------- Cultivos asociados (ej: tomate con albahaca en el mismo sector) ---------- */
+// [valoración 1 buena · 0 se puede · -1 no conviene, acompañantes por planta principal, explicación]
+const ASOC={
+ 'albahaca|tomate':[1,1,'Asociación clásica: la albahaca ayuda a alejar mosquita blanca y pulgón y usa el mismo calor y riego. Una albahaca al pie de cada tomate o en el borde de la cama.'],
+ 'albahaca|pimenton':[1,.5,'La albahaca ayuda contra pulgón y trips; los dos quieren calor. En el borde de la cama.'],
+ 'aji|albahaca':[1,.5,'La albahaca ayuda contra pulgón; los dos quieren calor. En el borde de la cama.'],
+ 'perejil|tomate':[1,.5,'El perejil atrae insectos que comen plagas. En el borde, donde no le tape el sol el tomate.'],
+ 'ciboulette|tomate':[1,.5,'El olor de la ciboulette confunde a pulgones. En el borde de la cama.'],
+ 'lechuga|tomate':[1,1,'La lechuga aprovecha el espacio mientras el tomate es chico. Cosecharla antes de los 40 días, cuando el tomate empieza a dar sombra.'],
+ 'rabanito|tomate':[1,1,'El rabanito sale en 30 días, antes de que el tomate cierre la cama.'],
+ 'rucula|tomate':[0,.5,'Se puede: la sombra del tomate en verano ayuda a que la rúcula no se suba.'],
+ 'cilantro|tomate':[0,.5,'Se puede: al florecer atrae insectos útiles. No dejar que tape a los tomates chicos.'],
+ 'eneldo|tomate':[-1,0,'No conviene: el eneldo grande frena el crecimiento del tomate. Mejor en otro sector.'],
+ 'pimenton|tomate':[0,.5,'Misma familia: comparten plagas y enfermedades. Mejor en sectores separados.'],
+ 'aji|tomate':[0,.5,'Misma familia: comparten plagas y enfermedades. Mejor en sectores separados.'],
+ 'aji|pimenton':[0,1,'Misma familia, se pueden juntar porque piden lo mismo, pero comparten plagas.'],
+ 'lechuga|rabanito':[1,.5,'Rabanito entre las lechugas: sale en 30 días, antes de que las lechugas se cierren.'],
+ 'lechuga|rucula':[1,.5,'Mismo riego y ciclo corto; la rúcula en las orillas.'],
+ 'ciboulette|lechuga':[1,.25,'La ciboulette en las esquinas ayuda a alejar pulgón.'],
+ 'cilantro|lechuga':[1,.25,'El cilantro atrae sírfidos, que comen pulgón.'],
+ 'acelga|ciboulette':[1,.25,'La ciboulette en las esquinas ayuda contra pulgón.'],
+ 'acelga|lechuga':[0,.5,'Se puede: la acelga crece más alta, poner la lechuga al lado del sol.'],
+ 'espinaca|rabanito':[1,.5,'Rabanito entre la espinaca: sale antes y suelta la tierra.'],
+ 'rabanito|rucula':[0,.5,'Misma familia: comparten pulguilla. Se puede por ser cortos.'],
+ 'albahaca|lechuga':[0,.5,'Se puede en verano; la albahaca no aguanta el frío.'],
+ 'albahaca|perejil':[0,.5,'Se puede; el perejil aguanta más el frío.']};
+const asocInfo=(a,b)=>ASOC[[a,b].sort().join('|')]||[0,.5,'Se puede si hay espacio: que el más alto no le dé sombra al más bajo y que pidan riego parecido.'];
+const ASOC_TXT={'1':'Buena pareja','0':'Se puede','-1':'No conviene'};
+const asocDe=sec=>(LAY.asoc&&LAY.asoc[sec])||[];
+function plantasEn(sec,cid){const mid=sec.slice(0,3);return S.siembras.filter(s=>!s.terminada&&s.cultivo===cid&&(s.modulo===sec||(s.modulo===mid&&sec!==mid&&!LAY.split[mid]))).reduce((a,s)=>a+(s.unidad==='metros de hilera'?0:(+s.cantidad||0)),0)}
+function siembraEn(sec,cid){const mid=sec.slice(0,3);return S.siembras.filter(s=>!s.terminada&&s.cultivo===cid&&(s.modulo===sec||(s.modulo===mid&&sec!==mid&&!LAY.split[mid]))).sort((a,b)=>a.fecha<b.fecha?1:-1)[0]}
+function plantasSheetHtml(sec,st){
+  const ids=[st.c.id,...asocDe(sec)];
+  return `<p class="eyebrow" style="margin-top:12px">Plantas en este sector</p><div class="pl-cnt">${ids.map((id,i)=>{const n=plantasEn(sec,id),s=siembraEn(sec,id);
+    return `<div class="pl-row">${icon(id,28)}<span><span><b>${esc(CMAP[id].n)}</b>${i?` <span class="chip ${['bad','','ok'][asocInfo(st.c.id,id)[0]+1]}">asociado</span>`:''}</span><span class="small muted">${n?nf.format(n)+' plantas':s?(s.unidad==='metros de hilera'?nf.format(+s.cantidad||0)+' m de hilera':'sin número anotado'):'aún sin siembra registrada'}${s?' · desde '+fDate(parse(s.fecha)):''}</span></span>
+      ${s&&S.canWrite?`<button class="btn sm" type="button" data-cant="${esc(s.id)}">Cambiar n°</button>`:''}${i&&S.canWrite?`<button class="btn sm" type="button" data-asoc-del="${sec}|${id}" aria-label="Quitar ${esc(CMAP[id].n)}">Quitar</button>`:''}</div>`}).join('')}</div>
+    ${asocDe(sec).map(id=>`<p class="small note">${esc(CMAP[st.c.id].n)} + ${esc(CMAP[id].n.toLowerCase())}: ${esc(asocInfo(st.c.id,id)[2])}</p>`).join('')}`;
+}
+function cantSheet(sid){const s=S.siembras.find(x=>x.id===sid);if(!s)return;const m=s.unidad==='metros de hilera';
+  openSheet(`<div class="sh-head"><span class="sh-ico">${icon(s.cultivo,40)}</span><div><span class="eyebrow">Sector ${esc(s.modulo)}</span><h3>${esc(CMAP[s.cultivo]?.n||'')}</h3></div></div>
+   <form class="f sheet-form" id="cant-f"><label class="fld">${m?'Metros de hilera':'N° de plantas'}<input name="n" type="number" min="0" step="${m?'any':'1'}" inputmode="${m?'decimal':'numeric'}" value="${+s.cantidad||''}" required></label>
+   <p class="small muted full">Si se murieron algunas o se agregaron más, anoten el número que hay ahora.</p>
+   <div class="form-actions"><button class="btn primary" type="submit">Guardar</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`);
+  $('#cant-f').addEventListener('submit',async e=>{e.preventDefault();if(!S.db||!S.canWrite){toast('Sin conexión a los datos: no se guardó');return}
+    try{await S.db.doc('siembras/'+sid).update({cantidad:+e.target.n.value||0});closeSheet();toast('Número de plantas actualizado')}catch(err){toast('No se pudo guardar')}});
+}
+async function quitarAsoc(sec,id){
+  const ss=S.siembras.filter(s=>!s.terminada&&s.cultivo===id&&(s.modulo===sec||s.modulo===sec.slice(0,3)));
+  if(ss.length&&(!S.db||!S.canWrite)){toast('Sin conexión a los datos: no se guardó');return}
+  try{for(const s of ss)await S.db.doc('siembras/'+s.id).update({terminada:true});LAY.asoc[sec]=asocDe(sec).filter(x=>x!==id);if(!LAY.asoc[sec].length)delete LAY.asoc[sec];saveLayout();renderDisenar();renderArea();closeSheet();toast(`${CMAP[id].n} quitado de ${sec}`)}catch(e){toast('No se pudo quitar')}
+}
+function camasResumen(){
+  return [0,1,2].filter(b=>LAY.camas[b]).map(b=>{const tot={};sectorsOf(LAY).filter(k=>bedOf(k)===b).forEach(k=>{const m=LAY.mods[k];if(!m)return;[m,...asocDe(k)].forEach(id=>{const n=plantasEn(k,id);tot[id]=(tot[id]||0)+n})});
+    const items=Object.entries(tot);return {b,items,n:items.reduce((a,[,v])=>a+v,0)}});
+}
+function renderCamasResumen(){const el=$('#area-camas');if(!el)return;const R=camasResumen();
+  el.innerHTML=R.length?`<div class="sec-head"><h3>Plantas por cama</h3><span class="small muted">según las siembras anotadas</span></div><div class="camas-res">${R.map(r=>`<div class="cama-res"><b>Cama ${r.b+1}</b><span class="small muted">${nf.format(r.n)} plantas</span><div class="cr-items">${r.items.length?r.items.map(([id,n])=>`<span class="cr-it">${icon(id,22)}${esc(EXTRA[id]?.corto||CMAP[id].n)} <b>${n?nf.format(n):'—'}</b></span>`).join(''):'<span class="small muted">Vacía</span>'}</div></div>`).join('')}</div>`:'';}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-cant]');if(c){cantSheet(c.dataset.cant);return}
+  const d=e.target.closest('[data-asoc-del]');if(d){const [sec,id]=d.dataset.asocDel.split('|');quitarAsoc(sec,id)}});
 
 /* ---------- Línea de tiempo y diagrama de flujo (fichas técnicas) ---------- */
 const FASE_N={prep:'Preparar suelo',est:'Prendimiento',ger:'Germinación',crec:'Crecimiento',flor:'Flor y cuaja',cos:'Cosecha'};
@@ -3373,13 +3443,16 @@ function renderArea(){
       if(L.malla[id])s+=R(box,'rx="7" fill="var(--shade)" pointer-events="none"');
       for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){const cx=box.x+cw*(q+.5), cy=box.y+ch*(r+.5)+2;
         s+=`<svg class="pl ${st.stage===0?'ghost':''}" x="${cx-isz/2}" y="${cy-isz/2}" width="${isz}" height="${isz}" viewBox="0 0 64 64" style="--d:${((r*cols+q)%5)*.4}s">${ICON[c.id]}</svg>`;}
-      const gd=st.s?gdOf(st.s,cmap):null; const lbl=`${esc(EXTRA[c.id]?.corto||c.n)}${st.stage?(half?` · ${gd.sum} GD`:` · día ${Math.max(0,st.dd)} · ${gd.sum} GD`):(half?'':' · por plantar')}`;
+      {const A=asocDe(id),az=Math.min(cw,ch)*.5;if(A.length){let k=0;for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){const ax=box.x+cw*(q+1)-(q===cols-1?cw*.18:0),ay=box.y+ch*(r+.5)+ch*.22;const aid=A[k++%A.length];s+=`<svg class="pl asoc" x="${ax-az/2}" y="${ay-az/2}" width="${az}" height="${az}" viewBox="0 0 64 64" style="--d:${(k%5)*.3}s">${ICON[aid]}</svg>`}}}
+      const gd=st.s?gdOf(st.s,cmap):null; const nm=`${EXTRA[c.id]?.corto||c.n}${asocDe(id).map(x=>' + '+(EXTRA[x]?.corto||'').toLowerCase()).join('')}`;
+      const opts=st.stage?[`${nm} · día ${Math.max(0,st.dd)} · ${gd.sum} GD`,`${nm} · día ${Math.max(0,st.dd)}`,nm,EXTRA[c.id]?.corto||c.n]:[`${nm} · por plantar`,nm,EXTRA[c.id]?.corto||c.n];
+      const fs=half?8.5:9.5, lbl=esc(opts.find(t=>t.length*fs*.56<box.w-14)||opts[opts.length-1]);
       over+=`<g pointer-events="none"><rect x="${box.x+4}" y="${box.y+box.h-17}" width="${box.w-8}" height="14" rx="7" fill="var(--surface)" opacity=".88"/><text x="${box.x+box.w/2}" y="${box.y+box.h-7}" text-anchor="middle" font-size="${half?8.5:9.5}" font-weight="600" fill="var(--fg)">${lbl}</text></g>`;
       if(st.stage>0){const p=st.pct; over+=`<rect x="${box.x+6}" y="${box.y+4}" width="${(box.w-12)}" height="4" rx="2" fill="var(--surface)" opacity=".7" pointer-events="none"/><rect x="${box.x+6}" y="${box.y+4}" width="${(box.w-12)*(st.stage>=4?1:p)}" height="4" rx="2" fill="${st.stage>=4?'var(--sun)':'var(--leaf)'}" pointer-events="none"/>`}
       let bx=box.x+box.w-12;
       if(st.tk&&st.tk.length){over+=`<g pointer-events="none"><circle cx="${bx}" cy="${box.y+18}" r="9" fill="${st.late?'var(--bad)':'var(--warn)'}"/><text x="${bx}" y="${box.y+21.5}" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">${st.tk.length}</text></g>`;bx-=21}
       if(st.stage===4)over+=`<g pointer-events="none" transform="translate(${bx-9} ${box.y+9})"><circle cx="9" cy="9" r="10" fill="var(--sun)"/><g transform="translate(2.5 2.5) scale(.55)" stroke="#fff" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${AICO.basket}</g></g>`;
-      over+=R(box,`rx="7" fill="transparent" class="sec-hit" data-sec="${id}" tabindex="0" aria-label="Sector ${id}, ${esc(c.n)}, ${STAGE[st.stage]}"`);
+      over+=R(box,`rx="7" fill="transparent" class="sec-hit" data-sec="${id}" tabindex="0" aria-label="Sector ${id}, ${esc(c.n)}${asocDe(id).map(x=>' con '+esc(CMAP[x].n)).join('')}, ${STAGE[st.stage]}"`);
     })}
   }
   s+=over;
@@ -3391,7 +3464,7 @@ function renderArea(){
   {const tt=tempsOn(today(),cmap);var clChip=`<a class="chip clchip ${tt.tmax>=30?'warn':''}" href="#clima">${tt.src==='registro'?'Hoy':'Hoy aprox.'} ${Math.round(tt.tmax)}° / ${Math.round(tt.tmin)}°</a>`}
   $('#area-chips').innerHTML=clChip+`<span class="chip ${hoy?'warn':'ok'}">${hoy?hoy+' tareas hoy':'Al día'}</span>${listos?`<span class="chip sunchip">${listos} para cosechar</span>`:''}${vac?`<span class="chip">${vac} por plantar</span>`:''}`;
   $('#dk-hoy').textContent=hoy||''; $('#dk-cosechar').textContent=listos||''; $('#dk-plantar').textContent=vac||'';
-  renderGantt(); if(V3.ready&&!$('#area3d').hidden)V3.build();
+  renderGantt(); renderCamasResumen(); if(V3.ready&&!$('#area3d').hidden)V3.build();
   $('#area-leg').innerHTML=`<span><i class="lg-bar"></i>Avance hasta la cosecha</span><span><i class="lg-dot" style="background:var(--warn)"></i>Tareas pendientes</span><span><i class="lg-dot" style="background:var(--sun)"></i>Listo para cosechar</span><span><i class="lg-dot" style="background:var(--shade-solid)"></i>Con malla</span>`;
 }
 /* --- Portada --- */
@@ -3432,22 +3505,59 @@ const persSel=()=>`<label class="fld">Persona<select name="persona">${S.config.p
 const ACTIONS={
  regar:{n:'Regar',ico:'drop',col:'var(--c-agua)'}, abonar:{n:'Abonar',ico:'sack',col:'var(--c-suelo)'}, cosechar:{n:'Cosechar',ico:'basket',col:'var(--sun)'},
  plagas:{n:'Revisar plagas',ico:'bug',col:'var(--bad)'}, plantar:{n:'Plantar aquí',ico:'sprout',col:'var(--leaf)'}, cambiar:{n:'Cambiar cultivo',ico:'swap',col:'var(--plum)'},
- malla:{n:'Malla',ico:'shade',col:'var(--muted)'}, ficha:{n:'Ver ficha',ico:'book',col:'var(--sky)'}, preparar:{n:'Preparar suelo',ico:'spade',col:'var(--c-suelo)'}, quitar:{n:'Quitar cultivo',ico:'trash',col:'var(--bad)'}, vender:{n:'Vender',ico:'coin',col:'var(--ok)'}};
+ malla:{n:'Malla',ico:'shade',col:'var(--muted)'}, ficha:{n:'Ver ficha',ico:'book',col:'var(--sky)'}, preparar:{n:'Preparar suelo',ico:'spade',col:'var(--c-suelo)'}, quitar:{n:'Quitar cultivo',ico:'trash',col:'var(--bad)'}, asociar:{n:'Asociar cultivo',ico:'sprout',col:'var(--ok)'}, vender:{n:'Vender',ico:'coin',col:'var(--ok)'}};
+function plantarForm(sec,asocMode){
+  const main=LAY.mods[sec]||'', cand=CULT.filter(x=>EXTRA[x.id]?.corto);
+  const opts=asocMode?cand.filter(x=>x.id!==main).sort((a,b)=>asocInfo(main,b.id)[0]-asocInfo(main,a.id)[0]):cand;
+  const def=asocMode?opts[0].id:(main||'lechuga');
+  const rate=id=>{const r=asocInfo(main,id)[0];return r===1?' · ✓ buena pareja':r===-1?' · no conviene':''};
+  openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--leaf)">${aico('sprout',30)}</span><div><span class="eyebrow">Sector ${sec}${main?' · '+esc(CMAP[main].n):''}</span><h3>${asocMode?'Asociar otro cultivo':'Plantar o sembrar'}</h3></div></div>
+    <form class="f sheet-form" id="sh-form"><label class="fld full">${asocMode?`¿Qué van a poner junto a ${esc(CMAP[main].n.toLowerCase())}?`:'Cultivo'}<select name="cult" id="sh-cult">${opts.map(x=>`<option value="${x.id}" ${x.id===def?'selected':''}>${esc(x.n)}${main&&x.id!==main?rate(x.id):''}${inSeason(x,new Date().getMonth())?'':' (fuera de temporada)'}</option>`).join('')}</select></label>
+    <div class="fld full" id="sh-modo" hidden><span>En este sector ya hay ${esc(main?CMAP[main].n.toLowerCase():'')}</span><div class="seg"><button type="button" data-m="asoc" aria-pressed="true">Asociar (los dos juntos)</button><button type="button" data-m="cambio" aria-pressed="false">Reemplazar</button></div></div>
+    <p class="small note full" id="sh-asoc" hidden></p>
+    ${persSel()}<label class="fld">Fecha<input type="date" name="fecha" value="${iso(today())}"></label><label class="fld"><span id="sh-cant-l">N° de plantas</span><input name="cant" type="number" min="0" step="any" inputmode="decimal" id="sh-cant"></label>
+    <label class="fld">Origen<select name="orig"><option>Plantín comprado</option><option>Siembra directa</option><option>Almácigo propio</option><option>Esqueje o división</option></select></label>
+    <p class="small muted full" id="sh-plan"></p><div class="form-actions"><button class="btn primary" type="submit">Guardar siembra · +25 XP</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`);
+  let modo=asocMode?'asoc':'';
+  const upd=()=>{const id=$('#sh-cult').value, cc=CMAP[id];
+    if(!asocMode){const show=!!main&&id!==main;$('#sh-modo').hidden=!show;if(show&&!modo){modo=asocInfo(main,id)[0]<0?'cambio':'asoc'}if(!show)modo='';
+      $('#sh-modo').querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===modo))}
+    const esAsoc=main&&id!==main&&(asocMode||modo==='asoc');
+    const info=main&&id!==main?asocInfo(main,id):null;
+    $('#sh-asoc').hidden=!(info&&(asocMode||modo==='asoc'));if(info)$('#sh-asoc').innerHTML=`<b>${ASOC_TXT[info[0]]}.</b> ${esc(info[2])}`;
+    const pl=!!MARCO[id]; $('#sh-cant-l').textContent=pl?'N° de plantas':'Metros de hilera';
+    let n; if(esAsoc){const base=plantasEn(sec,main)||(MARCO[main]?plantsSector(main,sec):0);n=pl?Math.max(1,Math.ceil(base*(info[1]||.5))):''} else n=pl?plantsSector(id,sec):'';
+    $('#sh-cant').value=n||'';$('#sh-cant').placeholder=pl?'':'m de hilera';$('#sh-form').orig.value=pl?'Plantín comprado':'Siembra directa';
+    $('#sh-plan').textContent=esAsoc?`Sugerido: ${n?n+' plantas':'una hilera en el borde'} junto a ${CMAP[main].n.toLowerCase()} (pueden cambiar el número). Cosecha a los ${cc.dias[0]}–${cc.dias[1]} días.`
+      :`${pl?`${n} plantas en este sector (${cc.marco.split('·')[0].trim()}).`:'Siembra directa en hileras a 15 cm.'} Cosecha a los ${cc.dias[0]}–${cc.dias[1]} días.`};
+  $('#sh-cult').addEventListener('change',()=>{if(!asocMode)modo='';upd()});
+  $('#sh-modo').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;modo=b.dataset.m;upd()});
+  upd();
+  $('#sh-form').addEventListener('submit',async e=>{e.preventDefault();const fd=Object.fromEntries(new FormData(e.target));
+    if(!S.db||!S.canWrite){toast('Sin conexión a los datos: no se guardó');return}
+    const esAsoc=main&&fd.cult!==main&&(asocMode||modo==='asoc');
+    if(esAsoc&&!asocDe(sec).includes(fd.cult)&&asocDe(sec).length>=2){toast('Máximo 2 cultivos asociados por sector');return}
+    const MAR=MARCO[fd.cult];
+    try{await S.db.collection('siembras').add({persona:fd.persona,cultivo:fd.cult,modulo:sec,fecha:fd.fecha||iso(today()),cantidad:+fd.cant||0,unidad:MAR?'plantas':'metros de hilera',origen:fd.orig,nota:esAsoc?`Asociado con ${CMAP[main].n.toLowerCase()}`:'',asociado:esAsoc?main:'',terminada:false,createdAt:Date.now()});
+      if(esAsoc){LAY.asoc[sec]=[...new Set([...asocDe(sec),fd.cult])];saveLayout();renderDisenar()}
+      else if(LAY.mods[sec]!==fd.cult){LAY.mods[sec]=fd.cult;delete LAY.asoc[sec];saveLayout();renderDisenar()}
+      closeSheet();toast(esAsoc?`${CMAP[fd.cult].n} asociado con ${CMAP[main].n.toLowerCase()} en ${sec} · +25 XP`:`${CMAP[fd.cult].n} plantado en ${sec} · +25 XP`);renderArea()}catch(err){toast('No se pudo guardar')}});
+}
 function actionsFor(sec){const st=sectorState(sec);
   if(st.empty)return ['plantar','cambiar','preparar','malla'];
-  return ['plantar','regar','abonar','cosechar','plagas','malla','cambiar','ficha','quitar'];}
+  return ['plantar','asociar','regar','abonar','cosechar','plagas','malla','cambiar','ficha','quitar'];}
 function sectorSheet(sec){
   const st=sectorState(sec), acts=actionsFor(sec);
   let head;
   if(st.empty)head=`<div class="sh-head"><span class="sh-ico empty">${aico('spade',30)}</span><div><span class="eyebrow">Sector ${sec}</span><h3>Vacío</h3><p class="small muted">Elijan un cultivo o planten directo.</p></div></div>`;
-  else{const c=st.c;head=`<div class="sh-head" style="--cc:${ccol(c.id)}"><span class="sh-ico">${icon(c.id,52)}</span><div><span class="eyebrow">Sector ${sec}${LAY.malla[sec]?' · con malla':''}</span><h3>${esc(c.n)}</h3>
+  else{const c=st.c;head=`<div class="sh-head" style="--cc:${ccol(c.id)}"><span class="sh-ico">${icon(c.id,52)}</span><div><span class="eyebrow">Sector ${sec}${LAY.malla[sec]?' · con malla':''}</span><h3>${esc(c.n)}${asocDe(sec).map(x=>' + '+esc((EXTRA[x]?.corto||CMAP[x].n).toLowerCase())).join('')}</h3>
     <p class="small"><b>${STAGE[st.stage]}</b>${st.stage?` · día ${Math.max(0,st.dd)} de ${st.tot} · cosecha ${fDate(st.i.d1)}–${fDate(st.i.d2)}`:' · aún no se registra la siembra'}</p>
     ${st.stage?`<div class="progress sm"><div style="width:${st.stage>=4?100:st.pct*100}%"></div></div>`:''}
     ${st.s?(()=>{const gd=gdOf(st.s);return `<p class="small gd-line"><b>${nf.format(gd.sum)} grados-día</b> de ~${nf.format(gd.obj)} (base ${gd.b} °C${gd.src?'':', referencia'}) · ${gd.reg} de ${gd.n} días con temperatura registrada <a href="#clima" data-close>ver clima</a></p>`})():''}</div></div>`;}
   const ab=abiertosDe(sec), cr=carenciaDe(sec); const sanh=(cr?`<p class="warn-box small" style="margin-top:10px">No cosechar hasta el <b>${fDate(cr.hasta)}</b> (${esc(PROD_SAN[cr.x.prod]?.n||'producto')}).</p>`:'')+(ab.length?`<p class="eyebrow" style="margin-top:12px">Problemas abiertos</p><div class="list">${ab.map(x=>sanRow(x,false)).join('')}</div><a class="small" href="#plagas" data-close>Ver en Plagas</a>`:'');
   const pq=st.s?preguntasDe(st.s):[]; const pqh=pq.length?`<p class="eyebrow" style="margin-top:12px">Para afinar</p>${pregHtml(pq)}`:'';
   const tks=st.tk&&st.tk.length?`<p class="eyebrow" style="margin-top:12px">Para hoy</p><div class="tasks">${st.tk.slice(0,4).map(t=>taskRow(t,{})).join('')}</div>`:'';
-  openSheet(`${head}${sanh}${pqh}${tks}<p class="eyebrow" style="margin-top:14px">¿Qué quieren hacer?</p><div class="act-grid">${acts.map(a=>`<button type="button" class="act" data-act="${a}" data-sec="${sec}" style="--ac:${ACTIONS[a].col}"><span>${aico(ACTIONS[a].ico,24)}</span>${a==='malla'?(LAY.malla[sec]?'Sacar malla':'Poner malla'):ACTIONS[a].n}</button>`).join('')}</div>`,{focus:false});
+  openSheet(`${head}${st.empty?'':plantasSheetHtml(sec,st)}${sanh}${pqh}${tks}<p class="eyebrow" style="margin-top:14px">¿Qué quieren hacer?</p><div class="act-grid">${acts.map(a=>`<button type="button" class="act" data-act="${a}" data-sec="${sec}" style="--ac:${ACTIONS[a].col}"><span>${aico(ACTIONS[a].ico,24)}</span>${a==='malla'?(LAY.malla[sec]?'Sacar malla':'Poner malla'):ACTIONS[a].n}</button>`).join('')}</div>`,{focus:false});
 }
 function radial(sec,x,y){
   const acts=actionsFor(sec), rm=$('#radial'), n=acts.length, R=(window.innerWidth<520?88:96)+(n>8?14:0);
@@ -3471,15 +3581,15 @@ function doAction(a,sec){
       <p class="small">${act?`Se termina la siembra del ${fDateY(act.fecha)} y el sector queda vacío. Lo ya anotado (trabajos, cosechas, ventas) se mantiene en la bitácora.`:'El sector queda vacío en el diseño.'}</p>
       <div class="form-actions" style="margin-top:12px"><button class="btn primary danger-bg" type="button" id="sh-quitar">Sí, quitar</button><button class="btn" type="button" data-close>Cancelar</button></div>`,{focus:false});
     $('#sh-quitar').addEventListener('click',async()=>{
-      const todas=S.siembras.filter(x=>!x.terminada&&x.cultivo===cid&&(x.modulo===sec||x.modulo===sec.slice(0,3)));
+      const todas=S.siembras.filter(x=>!x.terminada&&[cid,...asocDe(sec)].includes(x.cultivo)&&(x.modulo===sec||x.modulo===sec.slice(0,3)));
       if(todas.length&&(!S.db||!S.canWrite)){toast('Sin conexión a los datos: no se guardó');return}
       try{for(const x of todas)await S.db.doc('siembras/'+x.id).update({terminada:true});
-        delete LAY.mods[sec];delete LAY.malla[sec];saveLayout();renderDisenar();renderArea();closeSheet();toast(`${c.n} quitado de ${sec}`)}catch(e){toast('No se pudo quitar')}});
+        delete LAY.mods[sec];delete LAY.malla[sec];delete LAY.asoc[sec];saveLayout();renderDisenar();renderArea();closeSheet();toast(`${c.n} quitado de ${sec}`)}catch(e){toast('No se pudo quitar')}});
     return}
   if(a==='malla'){if(LAY.malla[sec])delete LAY.malla[sec];else LAY.malla[sec]=true;saveLayout();renderDisenar();renderArea();toast(LAY.malla[sec]?`Malla puesta en ${sec}`:`Malla sacada de ${sec}`);closeSheet();return}
   if(a==='cambiar'){openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--plum)">${aico('swap',30)}</span><div><span class="eyebrow">Sector ${sec}</span><h3>¿Qué va en este sector?</h3></div></div>
       <div class="crop-pick">${CULT.filter(x=>EXTRA[x.id]?.corto).map(x=>`<button type="button" data-pick="${x.id}" class="${x.id===cid?'on':''}">${icon(x.id,40)}<span>${esc(EXTRA[x.id].corto)}</span>${inSeason(x,new Date().getMonth())?'':'<small>fuera de temporada</small>'}</button>`).join('')}<button type="button" data-pick="">${aico('spade',34)}<span>Dejar vacío</span></button></div>`,{focus:false});
-    $('#sheet-body').querySelectorAll('[data-pick]').forEach(bt=>bt.addEventListener('click',()=>{const v=bt.dataset.pick;if(v)LAY.mods[sec]=v;else delete LAY.mods[sec];saveLayout();renderDisenar();renderArea();closeSheet();toast(v?`${CMAP[v].n} en ${sec}`:`${sec} quedó vacío`)}));return}
+    $('#sheet-body').querySelectorAll('[data-pick]').forEach(bt=>bt.addEventListener('click',()=>{const v=bt.dataset.pick;if(v)LAY.mods[sec]=v;else delete LAY.mods[sec];if(LAY.asoc[sec]){LAY.asoc[sec]=LAY.asoc[sec].filter(x=>v&&x!==v);if(!LAY.asoc[sec].length)delete LAY.asoc[sec]}saveLayout();renderDisenar();renderArea();closeSheet();toast(v?`${CMAP[v].n} en ${sec}`:`${sec} quedó vacío`)}));return}
   if(a==='regar')return form('Anotar riego',`${persSel()}${horasSel('0.25')}<label class="fld full">Nota<input name="nota" placeholder="Ej: riego corto, suelo seco"></label>`,'Guardar riego',fd=>addReg({tipo:'trabajo',persona:fd.persona,cultivo:cid,actividad:'Riego',horas:+fd.horas,nota:`Sector ${sec}${fd.nota?' · '+fd.nota:''}`},'Riego anotado'));
   if(a==='preparar')return form('Preparar el suelo',`<p class="small full">Sacar malezas, mullir 25–30 cm y mezclar guano o compost 3–4 kg/m² (un balde de 10 L por cada 1,5 m²).</p>${persSel()}${horasSel('1')}`,'Guardar',fd=>addReg({tipo:'trabajo',persona:fd.persona,cultivo:cid,actividad:'Preparación de camas',horas:+fd.horas,nota:`Sector ${sec}`},'Suelo preparado'));
   if(a==='plagas')return sanidadForm(sec);
@@ -3492,22 +3602,8 @@ function doAction(a,sec){
       'Guardar',async fd=>{const q=+fd.cant||0;if(!q){toast('Falta la cantidad');return false}
         const ok=await addReg({tipo:'cosecha',persona:fd.persona,cultivo:cid,cantidad:q,unidad:fd.unid,nota:`Sector ${sec}`},'Cosecha anotada');
         if(ok&&fd.vend){const m=+fd.monto||Math.round(q*pr);await addReg({tipo:'venta',persona:fd.persona,cultivo:cid,cantidad:q,unidad:fd.unid,monto:m,canal:fd.canal,nota:`Sector ${sec}`},'Venta anotada')}})}
-  if(a==='plantar'){const def=cid||'lechuga';
-    openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--leaf)">${aico('sprout',30)}</span><div><span class="eyebrow">Sector ${sec}</span><h3>Plantar o sembrar</h3></div></div>
-      <form class="f sheet-form" id="sh-form"><label class="fld full">Cultivo<select name="cult" id="sh-cult">${CULT.filter(x=>EXTRA[x.id]?.corto).map(x=>`<option value="${x.id}" ${x.id===def?'selected':''}>${esc(x.n)}${inSeason(x,new Date().getMonth())?'':' (fuera de temporada)'}</option>`).join('')}</select></label>
-      ${persSel()}<label class="fld">Fecha<input type="date" name="fecha" value="${iso(today())}"></label><label class="fld">Cantidad<input name="cant" type="number" min="0" step="any" id="sh-cant"></label>
-      <label class="fld">Origen<select name="orig"><option>Plantín comprado</option><option>Siembra directa</option><option>Almácigo propio</option><option>Esqueje o división</option></select></label>
-      <p class="small muted full" id="sh-plan"></p><div class="form-actions"><button class="btn primary" type="submit">Guardar siembra · +25 XP</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`);
-    const upd=()=>{const id=$('#sh-cult').value, n=MARCO[id]?plantsSector(id,sec):0;$('#sh-cant').value=n||'';$('#sh-cant').placeholder=n?'':'m de hilera';$('#sh-form').orig.value=MARCO[id]?'Plantín comprado':'Siembra directa';
-      const cc=CMAP[id];$('#sh-plan').textContent=`${MARCO[id]?`${n} plantas en este sector (${cc.marco.split('·')[0].trim()}).`:'Siembra directa en hileras a 15 cm.'} Cosecha a los ${cc.dias[0]}–${cc.dias[1]} días.`};
-    $('#sh-cult').addEventListener('change',upd);upd();
-    $('#sh-form').addEventListener('submit',async e=>{e.preventDefault();const fd=Object.fromEntries(new FormData(e.target));
-      if(!S.db||!S.canWrite){toast('Sin conexión a los datos: no se guardó');return}
-      const MAR=MARCO[fd.cult];
-      try{await S.db.collection('siembras').add({persona:fd.persona,cultivo:fd.cult,modulo:sec,fecha:fd.fecha||iso(today()),cantidad:+fd.cant||0,unidad:MAR?'plantas':'metros de hilera',origen:fd.orig,nota:'',terminada:false,createdAt:Date.now()});
-        if(LAY.mods[sec]!==fd.cult){LAY.mods[sec]=fd.cult;saveLayout();renderDisenar()}
-        closeSheet();toast(`${CMAP[fd.cult].n} plantado en ${sec} · +25 XP`)}catch(err){toast('No se pudo guardar')}});
-    return}
+  if(a==='asociar'&&cid){return plantarForm(sec,true)}
+  if(a==='plantar'){return plantarForm(sec,false)}
 }
 function dockSheet(k){
   const t=today();
