@@ -424,6 +424,8 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
 .v3-ctrl button:hover{background:#fff}
 .v3-load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.4)}
 .v3-hint{position:absolute;left:10px;bottom:8px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
+.btn.danger-bg{background:var(--bad);border-color:var(--bad);color:#fff}
+#area-svg{-webkit-touch-callout:none}
 @media (max-width:520px){.hdr-ico .ico:nth-child(n+5){display:none}}
 @media (max-width:520px){.tl-row{grid-template-columns:92px 1fr}.kpi .val{font-size:1.25rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -2631,7 +2633,8 @@ const AICO={drop:'<path d="M12 3C9 7.5 6 10.5 6 14.5a6 6 0 0 0 12 0C18 10.5 15 7
  shade:'<path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v7a2 2 0 0 1-4 0"/>',
  coin:'<circle cx="12" cy="12" r="8.5"/><path d="M14.5 9h-3.3a1.7 1.7 0 0 0 0 3.4h1.6a1.7 1.7 0 0 1 0 3.4H9.5M12 7.5v1.5M12 15.8v1.7"/>',
  spade:'<path d="M12 3v11"/><path d="M8 14h8l-1 4a3 3 0 0 1-6 0z"/><path d="M9.5 3h5"/>',
- list:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>'};
+ list:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
+ trash:'<path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v6M14 11v6"/>'};
 const aico=(k,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AICO[k]||''}</svg>`;
 const STAGE=['Por plantar','Recién plantado','Creciendo','Casi listo','En cosecha','Terminar o replantar'];
 function sectorState(sec){
@@ -2731,10 +2734,10 @@ const persSel=()=>`<label class="fld">Persona<select name="persona">${S.config.p
 const ACTIONS={
  regar:{n:'Regar',ico:'drop',col:'var(--c-agua)'}, abonar:{n:'Abonar',ico:'sack',col:'var(--c-suelo)'}, cosechar:{n:'Cosechar',ico:'basket',col:'var(--sun)'},
  plagas:{n:'Revisar plagas',ico:'bug',col:'var(--bad)'}, plantar:{n:'Plantar aquí',ico:'sprout',col:'var(--leaf)'}, cambiar:{n:'Cambiar cultivo',ico:'swap',col:'var(--plum)'},
- malla:{n:'Malla',ico:'shade',col:'var(--muted)'}, ficha:{n:'Ver ficha',ico:'book',col:'var(--sky)'}, preparar:{n:'Preparar suelo',ico:'spade',col:'var(--c-suelo)'}, vender:{n:'Vender',ico:'coin',col:'var(--ok)'}};
+ malla:{n:'Malla',ico:'shade',col:'var(--muted)'}, ficha:{n:'Ver ficha',ico:'book',col:'var(--sky)'}, preparar:{n:'Preparar suelo',ico:'spade',col:'var(--c-suelo)'}, quitar:{n:'Quitar cultivo',ico:'trash',col:'var(--bad)'}, vender:{n:'Vender',ico:'coin',col:'var(--ok)'}};
 function actionsFor(sec){const st=sectorState(sec);
   if(st.empty)return ['plantar','cambiar','preparar','malla'];
-  return ['regar','abonar','cosechar','plagas','plantar','malla','cambiar','ficha'];}
+  return ['plantar','regar','abonar','cosechar','plagas','malla','cambiar','ficha','quitar'];}
 function sectorSheet(sec){
   const st=sectorState(sec), acts=actionsFor(sec);
   let head;
@@ -2747,7 +2750,7 @@ function sectorSheet(sec){
   openSheet(`${head}${tks}<p class="eyebrow" style="margin-top:14px">¿Qué quieren hacer?</p><div class="act-grid">${acts.map(a=>`<button type="button" class="act" data-act="${a}" data-sec="${sec}" style="--ac:${ACTIONS[a].col}"><span>${aico(ACTIONS[a].ico,24)}</span>${a==='malla'?(LAY.malla[sec]?'Sacar malla':'Poner malla'):ACTIONS[a].n}</button>`).join('')}</div>`,{focus:false});
 }
 function radial(sec,x,y){
-  const acts=actionsFor(sec), rm=$('#radial'), n=acts.length, R=window.innerWidth<520?88:96;
+  const acts=actionsFor(sec), rm=$('#radial'), n=acts.length, R=(window.innerWidth<520?88:96)+(n>8?14:0);
   const cx=Math.min(Math.max(x,R+40),window.innerWidth-R-40), cy=Math.min(Math.max(y,R+40),window.innerHeight-R-40);
   rm.innerHTML=`<div class="rd-center" style="left:${cx}px;top:${cy}px">${sec}</div>`+acts.map((a,i)=>{const ang=-Math.PI/2+i*2*Math.PI/n;return `<button type="button" class="rd-btn" data-act="${a}" data-sec="${sec}" style="left:${cx+R*Math.cos(ang)}px;top:${cy+R*Math.sin(ang)}px;--ac:${ACTIONS[a].col};--i:${i}">${aico(ACTIONS[a].ico,22)}<span>${a==='malla'?(LAY.malla[sec]?'Sacar malla':'Malla'):ACTIONS[a].n}</span></button>`}).join('');
   rm.hidden=false; requestAnimationFrame(()=>rm.classList.add('on')); if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}
@@ -2763,6 +2766,16 @@ function doAction(a,sec){
     $('#sh-form').addEventListener('submit',async e=>{e.preventDefault();const fd=Object.fromEntries(new FormData(e.target));if(await onsub(fd)!==false)closeSheet()})};
   const horasSel=(def)=>`<label class="fld">Tiempo<select name="horas">${[['0.25','15 min'],['0.5','30 min'],['1','1 hora'],['2','2 horas'],['3','3 horas']].map(([v,l])=>`<option value="${v}" ${v===def?'selected':''}>${l}</option>`).join('')}</select></label>`;
   if(a==='ficha'){if(cid)location.hash='#cultivo-'+hashId(cid);return}
+  if(a==='quitar'){if(!cid)return;const act=st.s;
+    openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--bad)">${aico('trash',30)}</span><div><span class="eyebrow">Sector ${sec}</span><h3>¿Quitar ${esc(c.n.toLowerCase())}?</h3></div></div>
+      <p class="small">${act?`Se termina la siembra del ${fDateY(act.fecha)} y el sector queda vacío. Lo ya anotado (trabajos, cosechas, ventas) se mantiene en la bitácora.`:'El sector queda vacío en el diseño.'}</p>
+      <div class="form-actions" style="margin-top:12px"><button class="btn primary danger-bg" type="button" id="sh-quitar">Sí, quitar</button><button class="btn" type="button" data-close>Cancelar</button></div>`,{focus:false});
+    $('#sh-quitar').addEventListener('click',async()=>{
+      const todas=S.siembras.filter(x=>!x.terminada&&x.cultivo===cid&&(x.modulo===sec||x.modulo===sec.slice(0,3)));
+      if(todas.length&&(!S.db||!S.canWrite)){toast('Sin conexión a los datos: no se guardó');return}
+      try{for(const x of todas)await S.db.doc('siembras/'+x.id).update({terminada:true});
+        delete LAY.mods[sec];delete LAY.malla[sec];saveLayout();renderDisenar();renderArea();closeSheet();toast(`${c.n} quitado de ${sec}`)}catch(e){toast('No se pudo quitar')}});
+    return}
   if(a==='malla'){if(LAY.malla[sec])delete LAY.malla[sec];else LAY.malla[sec]=true;saveLayout();renderDisenar();renderArea();toast(LAY.malla[sec]?`Malla puesta en ${sec}`:`Malla sacada de ${sec}`);closeSheet();return}
   if(a==='cambiar'){openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--plum)">${aico('swap',30)}</span><div><span class="eyebrow">Sector ${sec}</span><h3>¿Qué va en este sector?</h3></div></div>
       <div class="crop-pick">${CULT.filter(x=>EXTRA[x.id]?.corto).map(x=>`<button type="button" data-pick="${x.id}" class="${x.id===cid?'on':''}">${icon(x.id,40)}<span>${esc(EXTRA[x.id].corto)}</span>${inSeason(x,new Date().getMonth())?'':'<small>fuera de temporada</small>'}</button>`).join('')}<button type="button" data-pick="">${aico('spade',34)}<span>Dejar vacío</span></button></div>`,{focus:false});
@@ -2817,13 +2830,19 @@ function initArea(){
   document.querySelectorAll('[data-ico]').forEach(el=>el.innerHTML=aico(el.dataset.ico,22));
   const svg=$('#area-svg'); let timer=null, start=null, long=false;
   const secAt=e=>e.target.closest&&e.target.closest('[data-sec]');
-  svg.addEventListener('pointerdown',e=>{const t=secAt(e);if(!t)return;start={x:e.clientX,y:e.clientY,sec:t.dataset.sec};long=false;t.classList.add('press');
+  const pressStart=(t,x,y)=>{start={x,y,sec:t.dataset.sec};long=false;t.classList.add('press');
+    timer=setTimeout(()=>{long=true;t.classList.remove('press');radial(start.sec,start.x,start.y);try{lsSet('inv-hint','1');$('#area-hint').hidden=true}catch(_){} },480)};
+  svg.addEventListener('touchstart',e=>{if(e.touches.length!==1){cancel();start=null;return}const t=secAt(e);if(!t)return;const p=e.touches[0];pressStart(t,p.clientX,p.clientY)},{passive:true});
+  svg.addEventListener('touchmove',e=>{if(!start||!timer)return;const p=e.touches[0];if(Math.hypot(p.clientX-start.x,p.clientY-start.y)>14){cancel();start=null}},{passive:true});
+  svg.addEventListener('touchend',e=>{if(!start)return;const was=!!timer;cancel();if(was&&!long){e.preventDefault();sectorSheet(start.sec)}if(long)e.preventDefault();start=null});
+  svg.addEventListener('touchcancel',()=>{cancel();start=null});
+  svg.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;const t=secAt(e);if(!t)return;start={x:e.clientX,y:e.clientY,sec:t.dataset.sec};long=false;t.classList.add('press');
     timer=setTimeout(()=>{long=true;t.classList.remove('press');radial(start.sec,start.x,start.y);try{lsSet('inv-hint','1');$('#area-hint').hidden=true}catch(_){} },480)});
   const cancel=()=>{clearTimeout(timer);timer=null;svg.querySelectorAll('.press').forEach(x=>x.classList.remove('press'))};
-  svg.addEventListener('pointermove',e=>{if(start&&timer&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>10){cancel();start=null}});
-  svg.addEventListener('pointerup',e=>{if(!start)return;const was=!!timer;cancel();if(was&&!long)sectorSheet(start.sec);start=null});
-  svg.addEventListener('pointercancel',()=>{cancel();start=null});
-  svg.addEventListener('contextmenu',e=>{e.preventDefault();const t=secAt(e);if(t&&!long)radial(t.dataset.sec,e.clientX,e.clientY)});
+  svg.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;if(start&&timer&&Math.hypot(e.clientX-start.x,e.clientY-start.y)>10){cancel();start=null}});
+  svg.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'||!start)return;const was=!!timer;cancel();if(was&&!long)sectorSheet(start.sec);start=null});
+  svg.addEventListener('pointercancel',e=>{if(e.pointerType!=='mouse')return;cancel();start=null});
+  svg.addEventListener('contextmenu',e=>{e.preventDefault();const t=secAt(e);if(t&&!long&&!start)radial(t.dataset.sec,e.clientX,e.clientY)});
   svg.addEventListener('keydown',e=>{const t=secAt(e);if(!t)return;if(e.key==='Enter'){e.preventDefault();sectorSheet(t.dataset.sec)}if(e.key===' '||e.key==='ContextMenu'){e.preventDefault();const r=t.getBoundingClientRect();radial(t.dataset.sec,r.x+r.width/2,r.y+r.height/2)}});
   $('#radial').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b){doAction(b.dataset.act,b.dataset.sec);return}closeRadial()});
   $('#sheet-bg').addEventListener('click',e=>{if(e.target.id==='sheet-bg'||e.target.closest('[data-close]')){closeSheet();return}const b=e.target.closest('[data-act]');if(b){doAction(b.dataset.act,b.dataset.sec)}});
