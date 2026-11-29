@@ -506,6 +506,11 @@ svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 .tr-row .fld span{font-size:.72rem}.tr-row select{min-width:0}
 .tr-n{width:22px;height:22px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-size:.75rem;font-weight:700;margin-bottom:10px}
 @media (max-width:520px){.tr-row{grid-template-columns:22px 1fr auto}.tr-row label:nth-of-type(2),.tr-row label:nth-of-type(3){grid-column:2/4}.tr-row>button,.tr-row>span:last-child{grid-column:3;grid-row:1;align-self:end}.tr-row label:nth-of-type(1){grid-column:2}}
+.zonas{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.zona{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.zona-bar{display:flex;gap:2px;height:26px;border-radius:7px;overflow:hidden;background:var(--surface-2)}
+.zona-bar>span{display:grid;place-items:center;background:color-mix(in srgb,var(--cc) 25%,var(--surface));min-width:4px}
+.zona-bar>span.libre{background:repeating-linear-gradient(45deg,var(--surface-2) 0 4px,transparent 4px 8px)}
 @media (max-width:520px){.hdr-ico .ico:nth-child(n+5){display:none}}
 @media (max-width:520px){.tl-row{grid-template-columns:92px 1fr}.kpi .val{font-size:1.25rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -579,6 +584,7 @@ svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
   </div>
   <div class="legend small" id="area-leg"></div>
   <div id="area-camas" style="margin-top:12px"></div>
+  <div id="area-ext" style="margin-top:12px"></div>
   <section class="panel">
     <div class="sec-head"><h3>Línea de cosechas</h3><span class="small muted">próximas 12 semanas</span></div>
     <div class="gantt" id="gantt"></div>
@@ -1225,6 +1231,18 @@ const CULT=[
  {id:'hierbas_ext',n:'Hierbas exteriores',g:'hierba',ext:true,dias:[45,60],span:200,int:0,marco:'15 m² alrededor del invernadero',orig:'Esqueje propio',
   prod:'Venta en verde y deshidratado',venta:'atado o bolsa',s:[10,11,0],c:[11,0,1,2,3,4,9,10],
   tips:['Hierba buena, melisa, orégano, tomillo, romero y salvia.','Costo cero con esquejes del patio.']},
+ {id:'cebollin',n:'Cebollín',g:'hoja',ext:true,dias:[60,75],span:60,int:30,marco:'Hilera simple, 10 cm entre plantas',orig:'Plantín o almácigo',
+  prod:'Atados de 5–6 plantas',venta:'atado',s:[7,8,9,10,11,0,1,2],c:[0,1,2,3,4,5,9,10,11],
+  tips:['Plantar a 3–4 cm de profundidad, firme y regar.','Se cosecha entero (cebolla de verdeo) o cortando las hojas: rebrota.','Mantener sin malezas: compite poco.']},
+ {id:'cebolla',n:'Cebolla morada',g:'raiz',ext:true,dias:[120,150],span:20,int:0,marco:'Hileras a 30 cm, 10 cm entre plantas',orig:'Plantín (almácigo)',
+  prod:'1 cebolla de 150–250 g por planta',venta:'kg o unidad',s:[6,7,8,9],c:[11,0,1,2],
+  tips:['Plantar superficial: la mitad del bulbito sobre el suelo.','Cortar el riego cuando se doblan las hojas (2–3 semanas antes de cosechar).','Secar al sol 1 semana antes de guardar.']},
+ {id:'col',n:'Col o repollo',g:'hoja',ext:true,dias:[80,110],span:20,int:0,marco:'50 cm entre plantas',orig:'Plantín',
+  prod:'1 cabeza de 1,5–3 kg por planta',venta:'unidad',s:[0,1,2,7,8,9,10],c:ALL,
+  tips:['Plantar hasta las primeras hojas.','Urea a los 20 y 40 días.','Revisar mariposa de la col (huevos amarillos bajo la hoja) y pulgón.']},
+ {id:'coliflor',n:'Coliflor',g:'hoja',ext:true,dias:[80,100],span:15,int:0,marco:'50–60 cm entre plantas',orig:'Plantín',
+  prod:'1 pella de 0,8–1,5 kg por planta',venta:'unidad',s:[0,1,2,7,8,9,10],c:ALL,
+  tips:['Hay variedades de color: naranja y morada.','Cuando asoma la pella, cubrirla con sus hojas para que no se manche (las de color no lo necesitan).','No dejar que le falte agua: se abre la pella.']},
 ];
 const CMAP=Object.fromEntries(CULT.map(c=>[c.id,c]));
 const AREA={}; MODULOS.forEach(m=>{AREA[m.cult]=(AREA[m.cult]||0)+MOD_A*(/[ab]$/.test(m.id)?.5:1)});
@@ -1248,7 +1266,7 @@ const PLAN_MESES=[
 ];
 
 /* ---------- Dibujos de cultivos (SVG 64×64) ---------- */
-const CCOL={pimenton:'#e09a12',aji:'#a8201a',tomate:'#e0452b',acelga:'#b8325c',albahaca:'#2e9e4f',ciboulette:'#8e5cc4',perejil:'#4f9e24',lechuga:'#6a9f1a',rucula:'#5b7f2a',rabanito:'#d6336c',cilantro:'#14917f',eneldo:'#c08f10',espinaca:'#1f6f43',microgreens:'#e67e22',hierbas_ext:'#5d63d1'};
+const CCOL={pimenton:'#e09a12',aji:'#a8201a',tomate:'#e0452b',acelga:'#b8325c',albahaca:'#2e9e4f',ciboulette:'#8e5cc4',perejil:'#4f9e24',lechuga:'#6a9f1a',rucula:'#5b7f2a',rabanito:'#d6336c',cilantro:'#14917f',eneldo:'#c08f10',espinaca:'#1f6f43',microgreens:'#e67e22',hierbas_ext:'#5d63d1',cebollin:'#3c9a52',cebolla:'#8e2a6e',col:'#4f8a5c',coliflor:'#e08a1e'};
 const ccol=id=>CCOL[id]||'var(--muted)';
 const LF=(x,y,len,w,ang,fill,rib)=>`<g transform="translate(${x} ${y}) rotate(${ang})"><path d="M0 0Q${w} ${-len*.45} 0 ${-len}Q${-w} ${-len*.45} 0 0Z" fill="${fill}"/>${rib?`<path d="M0 -2L0 ${-len*.82}" stroke="${rib}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`:''}</g>`;
 const STAR=(x,y,r,f)=>{let p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;p.push((x+rr*Math.cos(a)).toFixed(1)+','+(y+rr*Math.sin(a)).toFixed(1))}return `<polygon points="${p.join(' ')}" fill="${f}"/>`};
@@ -1270,6 +1288,10 @@ const ICON={
  eneldo:LN(32,62,32,22,'#5f9a3c',2.2)+CU('M32 48C26 42 22 38 16 36M32 40C38 34 42 32 48 30','#5f9a3c',1.6)+[[26,44],[22,40],[18,37],[37,36],[42,33],[46,31],[32,52],[32,44],[32,32]].map(([x,y])=>LN(x-4,y-4,x,y,'#79b852',1.2)+LN(x+4,y-4,x,y,'#79b852',1.2)).join('')+[-60,-40,-20,0,20,40,60].map(a=>{const r=Math.PI*a/180;const x=32+14*Math.sin(r),y=20-10*Math.cos(r);return LN(32,22,x,y,'#8aa83a',1)+CI(x,y,2.8,'#f2c12e')}).join(''),
  espinaca:LF(32,60,36,40,-46,'#1f7a45','#7cc796')+LF(32,60,36,40,46,'#1f7a45','#7cc796')+LF(32,60,42,42,0,'#258c50','#7cc796')+LF(32,60,22,22,-20,'#2f9c5c')+`<ellipse cx="27" cy="34" rx="3" ry="1.8" fill="#fff" opacity=".3"/>`,
  microgreens:`<rect x="7" y="44" width="50" height="15" rx="3" fill="#a06f40"/><rect x="9" y="42" width="46" height="6" rx="2" fill="#5c3d22"/>`+[[12,30],[18,27],[24,31],[30,26],[36,30],[42,27],[48,31],[53,28],[15,34],[27,34],[39,34],[51,35]].map(([x,y])=>LN(x,43,x+1,y,'#a7d97a',1.6)+`<ellipse cx="${x-2.5}" cy="${y}" rx="3.2" ry="1.8" fill="#6dbb3a" transform="rotate(-20 ${x-2.5} ${y})"/><ellipse cx="${x+4}" cy="${y}" rx="3.2" ry="1.8" fill="#82cc4a" transform="rotate(20 ${x+4} ${y})"/>`).join(''),
+ cebollin:[[22,58,14,10],[26,58,22,6],[30,58,30,4],[34,58,38,5],[38,58,44,8],[42,58,50,12],[28,58,20,14],[36,58,44,16]].map(([a,b,c,d])=>LN(a,b,c,d,'#3f9a46',3)).join('')+`<ellipse cx="32" cy="58" rx="13" ry="5" fill="#f3f1e4"/><ellipse cx="32" cy="57" rx="13" ry="2" fill="#d9e7c8"/>`,
+ cebolla:[[28,30,22,6],[32,30,32,4],[36,30,42,7]].map(([a,b,c,d])=>LN(a,b,c,d,'#4f9a3c',3)).join('')+`<path d="M32 26C18 32 14 44 20 53C24 59 40 59 44 53C50 44 46 32 32 26Z" fill="#8e2a6e"/><path d="M32 28C27 36 26 48 30 57M32 28C37 36 38 48 34 57" stroke="#b0488c" stroke-width="1.6" fill="none"/><ellipse cx="25" cy="40" rx="3" ry="5" fill="#fff" opacity=".25"/>`,
+ col:LF(32,58,30,34,-55,'#3f7d4a','#a7cfa0')+LF(32,58,30,34,55,'#3f7d4a','#a7cfa0')+CI(32,40,17,'#6fae5f')+CI(32,40,12.5,'#8cc47a')+CI(32,40,8,'#b4dc9c')+CU('M22 40C26 34 32 32 38 34','#5c9a4e',1.6)+CU('M26 47C30 43 36 42 41 44','#5c9a4e',1.4),
+ coliflor:LF(32,60,30,30,-60,'#3f7d4a','#a7cfa0')+LF(32,60,30,30,60,'#3f7d4a','#a7cfa0')+LF(32,60,26,26,-25,'#4f8f58')+LF(32,60,26,26,25,'#4f8f58')+[[24,38],[32,34],[40,38],[28,44],[36,44],[32,40]].map(([x,y])=>CI(x,y,7,'#f0a23a')).join('')+[[24,36],[32,32],[40,36]].map(([x,y])=>CI(x-2,y-2,2,'#fff',.4)).join(''),
  hierbas_ext:LN(32,62,32,8,'#2f7d4a',2.6)+[[52,20,-58],[40,17,-52],[28,14,-46],[17,11,-38]].map(([y,l,a])=>LF(32,y,l,l*1.05,a,'#3fae6a','#2a8a50')+LF(32,y,l,l*1.05,-a,'#3fae6a','#2a8a50')).join('')+LF(32,10,10,9,0,'#5cc584'),
 };
 const icon=(id,sz)=>ICON[id]?`<svg class="ico" width="${sz}" height="${sz}" viewBox="0 0 64 64" aria-hidden="true">${ICON[id]}</svg>`:`<span class="dot" style="background:${ccol(id)}"></span>`;
@@ -1644,6 +1666,7 @@ const EXTRA={
  espinaca:{corto:'Espinaca',yld:15,u:'atado',p:1000},
  microgreens:{u:'bandeja',p:2500},
  hierbas_ext:{u:'atado',p:800},
+ cebollin:{u:'atado',p:700},cebolla:{u:'kg',p:1200},col:{u:'unidad',p:1500},coliflor:{u:'unidad',p:2000},
 };
 const LEAFY=['lechuga','cilantro','rucula','espinaca'];
 const BED_W=[0,1,2].map(b=>PAS+b*(BW+PAS)); const MOD_L=i=>B0+i*(MOD_W+GAP);
@@ -1749,7 +1772,7 @@ function plantTip(c,id,b){
 }
 const isVert=()=>window.innerWidth<700;
 function geo(){
-  const k=60,pad=26,v=isVert();
+  const k=60,pad=48,v=isVert();
   return {k,pad,v,
     P:(Lm,Wm)=>v?[pad+Wm*k,pad+Lm*k]:[pad+Lm*k,pad+Wm*k],
     R:(L0,W0,dL,dW)=>v?{x:pad+W0*k,y:pad+L0*k,w:dW*k,h:dL*k}:{x:pad+L0*k,y:pad+W0*k,w:dL*k,h:dW*k},
@@ -1955,7 +1978,7 @@ function initDisenar(){
 function fillPrecios(){CULT.filter(c=>EXTRA[c.id]).forEach(c=>{const el=$('#pr-'+c.id);if(el&&document.activeElement!==el)el.value=S.precios[c.id]||''})}
 
 /* ---------- Plantines y costos ---------- */
-const MARCO={tomate:{dh:.6,dp:.5,hil:2},pimenton:{dh:.6,dp:.45,hil:2},aji:{dh:.6,dp:.4,hil:2},acelga:{dh:.3,dp:.3},albahaca:{dh:.25,dp:.25},ciboulette:{dh:.25,dp:.2},perejil:{dh:.25,dp:.2},lechuga:{dh:.25,dp:.25}};
+const MARCO={cebollin:{dh:.25,dp:.1},cebolla:{dh:.3,dp:.1},col:{dh:.5,dp:.5},coliflor:{dh:.6,dp:.55},tomate:{dh:.6,dp:.5,hil:2},pimenton:{dh:.6,dp:.45,hil:2},aji:{dh:.6,dp:.4,hil:2},acelga:{dh:.3,dp:.3},albahaca:{dh:.25,dp:.25},ciboulette:{dh:.25,dp:.2},perejil:{dh:.25,dp:.2},lechuga:{dh:.25,dp:.25}};
 const PL_PRECIO={pimenton:300,aji:250,tomate:350,acelga:100,albahaca:200,ciboulette:250,perejil:120,lechuga:100};
 const PL_VECES={pimenton:1,aji:1,tomate:1,acelga:2,albahaca:1,ciboulette:1,perejil:2}; // plantaciones en 12 meses (lechuga: por tandas)
 const SEM={rucula:{gm2:1.5,gs:5},rabanito:{gm2:3,gs:10},cilantro:{gm2:4,gs:10},eneldo:{gm2:1.5,gs:5},espinaca:{gm2:4,gs:10}};
@@ -2087,6 +2110,10 @@ const FERT={
  espinaca:{g:3,sft:20,cal:1,cob:[['urea',10,'m2',20,0,20]],nota:'La espinaca sufre con suelo ácido: usar cal si el pH es menor a 6,2.'},
  microgreens:{g:0,sft:0,cob:[],nota:'No se abonan: crecen con la reserva de la semilla en sustrato.'},
  hierbas_ext:{g:2,sft:0,cob:[['urea',15,'m2',45,42,200]]},
+ cebollin:{g:3,sft:20,cob:[['urea',10,'m2',30]]},
+ cebolla:{g:3,sft:30,cal:1,cob:[['urea',10,'m2',30],['sk',15,'m2',60]]},
+ col:{g:4,sftPl:12,cal:1,cob:[['urea',5,'planta',20,20,40]]},
+ coliflor:{g:4,sftPl:12,cal:1,cob:[['urea',5,'planta',20,20,40]]},
 };
 const cobApps=c=>c[4]?Math.floor((c[5]-c[3])/c[4])+1:1;
 function medG(g){if(g<=0)return '';if(g<=7)return 'una cucharadita';if(g<=22)return 'una cucharada sopera colmada';if(g<=140){const n=Math.round(g/15);return `${n} cucharadas soperas`}const t=Math.round(g/150*2)/2;return `${nf.format(t)} tarro${t>1?'s':''} de atún lleno${t>1?'s':''}`}
@@ -2594,7 +2621,7 @@ function initCharts(){
 
 /* ---------- Clima y grados-día ---------- */
 const GD={tomate:{b:10,cap:32,src:1},pimenton:{b:10,cap:32},aji:{b:10,cap:32},lechuga:{b:6,cap:30,src:1,obj:700},albahaca:{b:10,cap:32},acelga:{b:5,cap:30},espinaca:{b:4,cap:28},cilantro:{b:5,cap:28},eneldo:{b:5,cap:30},
- rucula:{b:5,cap:28},rabanito:{b:5,cap:28},perejil:{b:5,cap:30},ciboulette:{b:5,cap:30},microgreens:{b:8,cap:30},hierbas_ext:{b:5,cap:30}};
+ rucula:{b:5,cap:28},rabanito:{b:5,cap:28},perejil:{b:5,cap:30},ciboulette:{b:5,cap:30},microgreens:{b:8,cap:30},hierbas_ext:{b:5,cap:30},cebollin:{b:5,cap:28},cebolla:{b:6,cap:30},col:{b:5,cap:28},coliflor:{b:5,cap:28}};
 // Estimación aproximada afuera (Valdivia, sin verificar) [máx, mín] por mes; dentro del invernadero se suma +7 a la máxima y +1 a la mínima
 const NORMAL=[[23,10],[23,10],[20,8],[16,6],[13,5],[10.5,4],[10,3],[11.5,3],[13.5,4],[16,5.5],[18.5,7.5],[21,9]];
 const IN_MAX=7, IN_MIN=1, TREF=17;
@@ -2759,6 +2786,15 @@ async function v3Init(){
         if(LAY.malla[id]){const sh=new T.Mesh(new T.PlaneGeometry(BW+.1,dL),new T.MeshBasicMaterial({color:0x223322,transparent:true,opacity:.28,side:T.DoubleSide,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(x,1.85,zc);dyn.add(sh)}
       })}
     }
+    {const D=.45;Object.keys(ZONAS).forEach(z=>{const H=hilerasDe(z),Z=ZONAS[z];if(!H.length)return;let off=0;
+      const along=z==='frente'||z==='fondo';
+      H.forEach(h=>{const seg=Z.len*Math.min(1,(+h.metros||0)/Z.len),n=Math.max(1,Math.min(40,Math.round(seg/.35)));const big=['col','coliflor'].includes(h.cultivo),sz=big?.5:.38;
+        const strip=new T.Mesh(new T.BoxGeometry(along?seg:.4,.06,along?.4:seg),soilM);
+        const pos=t=>along?[t-GH_W/2,z==='frente'?-D:GH_L+D]:[z==='c1'?-GH_W/2-D:GH_W/2+D,t];
+        const [sx,sz2]=pos(off+seg/2);strip.position.set(sx,.03,sz2);dyn.add(strip);
+        const mat=new T.SpriteMaterial({map:tex(h.cultivo),transparent:true,alphaTest:.05});
+        for(let i=0;i<n;i++){const [px,pz]=pos(off+(i+.5)*seg/n);const sp=new T.Sprite(mat);sp.center.set(.5,0);sp.scale.set(sz,sz,1);sp.position.set(px,.06,pz);dyn.add(sp)}
+        off+=seg})})}
     v3Render();
   };
   const views={afuera:[[-8.5,4.6,-7.5],[0,1.2,5]],adentro:[[0,1.65,.4],[0,.7,8]],arriba:[[0,17,6.01],[0,0,6]],lado:[[11,3.5,6],[0,1,6]]};
@@ -2810,6 +2846,10 @@ const TEC={
  eneldo:{fam:'Apiáceas',t:['5 °C','15–22 °C','28 °C'],hel:'Aguanta frío suave',ger:['15–20 °C','7–14 días'],prof:'0,5–1',ph:'6,0–7,0',riego:'2–3',ind:'Hojas a los 40–50 días, antes de la flor.',post:'0–2 °C, 1 semana.',rot:'No repetir Apiáceas.'},
  espinaca:{fam:'Amarantáceas',t:['4 °C','10–18 °C','22–24 °C (se sube)'],hel:'Aguanta hasta −5 °C',ger:['10–20 °C (sobre 25 °C germina mal)','7–10 días'],prof:'1,5–2',ph:'6,5–7,5',riego:'2–3',ind:'Roseta de 5–6 hojas grandes; o cosechar hojas sueltas.',post:'0 °C, 1–2 semanas.',rot:'Mejor en otoño-invierno; no repetir con acelga.'},
  microgreens:{fam:'Varias (rabanito, rúcula, arveja, betarraga)',t:['15 °C','18–22 °C','26 °C'],hel:'Se hacen en bandeja, bajo techo',ger:['18–22 °C','2–4 días'],prof:'Sobre el sustrato',ph:'6,0–7,0',riego:'Por debajo, todos los días',ind:'8–14 días, con los cotiledones abiertos o la primera hoja verdadera.',post:'2–4 °C, 5–7 días.',rot:'Sustrato nuevo en cada bandeja.'},
+ cebollin:{fam:'Amarilidáceas (cebollas)',t:['4 °C','13–24 °C','30 °C'],hel:'Muy resistente al frío',ger:['15–25 °C','7–12 días'],prof:'1 (plantín: 3–4 cm)',ph:'6,0–7,0',riego:'2–3',ind:'Tallo del grosor de un lápiz o más, 25–35 cm de alto.',post:'0–2 °C, 1–2 semanas, en atados.',rot:'No repetir cebollas, ajos ni puerros en el mismo lugar por 3 años.'},
+ cebolla:{fam:'Amarilidáceas (cebollas)',t:['5 °C','13–24 °C','30 °C'],hel:'Aguanta heladas',ger:['15–25 °C','8–12 días'],prof:'1 (plantín: superficial)',ph:'6,0–7,0',riego:'2–3; cortar al doblarse las hojas',ind:'Cuando la mayoría de las hojas se doblan y secan.',post:'Seca y aireada, 3–6 meses (las moradas duran algo menos).',rot:'No repetir cebollas, ajos ni puerros por 3 años.'},
+ col:{fam:'Brasicáceas (coles)',t:['5 °C','15–20 °C','27 °C'],hel:'Aguanta hasta −5 °C',ger:['20–25 °C','5–8 días'],prof:'1',ph:'6,5–7,5',riego:'3–4',ind:'Cabeza firme y apretada al apretarla con la mano.',post:'0 °C, 1–3 meses.',rot:'No repetir coles, rabanito ni rúcula seguidos (hernia de las crucíferas).'},
+ coliflor:{fam:'Brasicáceas (coles)',t:['5 °C','15–20 °C','25 °C'],hel:'Aguanta heladas suaves',ger:['20–25 °C','5–8 días'],prof:'1',ph:'6,5–7,5',riego:'3–4, parejo',ind:'Pella compacta, antes de que se abran los granitos.',post:'0 °C, 2–3 semanas.',rot:'No repetir coles, rabanito ni rúcula seguidos.'},
  hierbas_ext:{fam:'Varias (orégano, romero, menta, tomillo)',t:['0 °C','15–25 °C','32 °C'],hel:'Perennes, resistentes',ger:['—','Se propagan por esqueje o división'],prof:'—',ph:'6,0–8,0',riego:'Bajo; la menta más',ind:'Puntas tiernas antes de la flor.',post:'0–5 °C, 1 semana; o secar.',rot:'Perennes, fuera del invernadero.'}};
 const MESF=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const mesesTxt=a=>a&&a.length?(a.length===12?'Todo el año':a.map(m=>MESF[m]).join(', ')):'—';
@@ -3000,6 +3040,58 @@ async function guardarTramos(b,T){
   saveLayout();renderDisenar();renderArea();closeSheet();
   toast(`Cama ${b+1} guardada: ${T.filter(t=>t.c).map(t=>(EXTRA[t.c]?.corto||'')+(t.a?' + '+(EXTRA[t.a]?.corto||'').toLowerCase():'')).join(', ')||'vacía'}`);
 }
+
+/* ---------- Hileras alrededor del invernadero (frente, costados y fondo) ---------- */
+const ZONAS={frente:{n:'Frente (lado de la puerta)',c:'frente',len:GH_W},c1:{n:'Costado junto a la cama 1',c:'costado cama 1',len:GH_L},c3:{n:'Costado junto a la cama 3',c:'costado cama 3',len:GH_L},fondo:{n:'Fondo',c:'fondo',len:GH_W}};
+const EXT_PRIM=['cebollin','cebolla','col','coliflor','hierbas_ext','acelga','perejil','ciboulette','lechuga','espinaca','rabanito','cilantro'];
+const hilerasDe=z=>S.siembras.filter(s=>!s.terminada&&s.zona===z).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+const metrosUsados=z=>hilerasDe(z).reduce((a,s)=>a+(+s.metros||0),0);
+const plDist=id=>MARCO[id]?.dp||.1;
+function hileraForm(z,cid0){
+  const Z=ZONAS[z], libre=Math.max(.5,Math.round((Z.len-metrosUsados(z))*10)/10);
+  const lista=[...EXT_PRIM.map(id=>CMAP[id]).filter(Boolean),...CULT.filter(c=>!EXT_PRIM.includes(c.id)&&c.id!=='microgreens')];
+  openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--leaf)">${aico('sprout',30)}</span><div><span class="eyebrow">Afuera · ${esc(Z.n)}</span><h3>Nueva hilera</h3></div></div>
+   <form class="f sheet-form" id="hi-f"><label class="fld full">Cultivo<select name="cult" id="hi-c">${lista.map(c=>`<option value="${c.id}" ${c.id===(cid0||'cebollin')?'selected':''}>${esc(c.n)}${c.ext?' · para afuera':''}</option>`).join('')}</select></label>
+   <label class="fld">Largo de la hilera (m)<input name="m" id="hi-m" type="number" min="0.2" max="${Z.len}" step="0.1" inputmode="decimal" value="${libre}"></label>
+   <label class="fld">N° de plantas<input name="n" id="hi-n" type="number" min="0" step="1" inputmode="numeric"></label>
+   ${persSel()}<label class="fld">Fecha<input type="date" name="fecha" value="${iso(today())}"></label>
+   <label class="fld">Origen<select name="orig"><option>Plantín comprado</option><option>Almácigo propio</option><option>Siembra directa</option><option>Esqueje o división</option></select></label>
+   <label class="fld">Variedad o nota<input name="nota" maxlength="80" placeholder="Ej: naranja, morada, de verdeo"></label>
+   <p class="small muted full" id="hi-tip"></p>
+   <div class="form-actions"><button class="btn primary" type="submit">Guardar hilera · +25 XP</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`,{focus:false});
+  let tocado=false;
+  const upd=()=>{const id=$('#hi-c').value,c=CMAP[id],m=+$('#hi-m').value||0,d=plDist(id);if(!tocado)$('#hi-n').value=m?Math.floor(m/d)+1:'';
+    $('#hi-tip').textContent=`${c.n}: una planta cada ${Math.round(d*100)} cm${MARCO[id]?.dh?` (si hacen 2 hileras, separarlas ${Math.round(MARCO[id].dh*100)} cm)`:''}. Quedan ${nf.format(libre)} m libres en este lado de ${nf.format(Z.len)} m. Cosecha a los ${c.dias[0]}–${c.dias[1]} días.`};
+  $('#hi-c').addEventListener('change',()=>{tocado=false;upd()});$('#hi-m').addEventListener('input',upd);$('#hi-n').addEventListener('input',()=>tocado=true);upd();
+  $('#hi-f').addEventListener('submit',async e=>{e.preventDefault();if(!S.db||!S.canWrite){toast('Sin conexión a los datos: no se guardó');return}
+    const f=e.target,id=f.cult.value,m=Math.min(Z.len,Math.max(.2,+f.m.value||0));
+    try{await S.db.collection('siembras').add({persona:f.persona.value,cultivo:id,modulo:'Afuera · '+Z.c,zona:z,metros:m,fecha:f.fecha.value||iso(today()),cantidad:+f.n.value||0,unidad:'plantas',origen:f.orig.value,nota:f.nota.value.trim().slice(0,80),terminada:false,createdAt:Date.now()});
+      closeSheet();toast(`Hilera de ${CMAP[id].n.toLowerCase()} en ${Z.c} · +25 XP`);renderArea()}catch(err){toast('No se pudo guardar')}});
+}
+function zonaHtml(z){const Z=ZONAS[z],H=hilerasDe(z),u=metrosUsados(z);
+  return `<div class="zona"><div class="cr-top"><b>${esc(Z.n)}</b><button class="btn sm" type="button" data-hilera="${z}">+ Hilera</button></div>
+   <span class="small muted">${nf.format(Math.round(u*10)/10)} de ${nf.format(Z.len)} m usados · ${nf.format(H.reduce((a,s)=>a+(+s.cantidad||0),0))} plantas</span>
+   <div class="zona-bar">${H.map(s=>`<span style="flex:${+s.metros||1};--cc:${ccol(s.cultivo)}" title="${esc(CMAP[s.cultivo]?.n||'')}">${icon(s.cultivo,18)}</span>`).join('')}${u<Z.len?`<span class="libre" style="flex:${Z.len-u}"></span>`:''}</div>
+   ${H.map(s=>{const i=siembraInfo(s);return `<div class="pl-row">${icon(s.cultivo,28)}<span><span><b>${esc(CMAP[s.cultivo]?.n||'')}</b>${s.nota?` <span class="small muted">${esc(s.nota)}</span>`:''}</span><span class="small muted">${nf.format(+s.cantidad||0)} plantas · ${nf.format(+s.metros||0)} m · desde ${fDate(parse(s.fecha))}${i?` · <span class="chip ${i.cls}">${esc(i.est)}</span>`:''}</span></span>${S.canWrite?`<button class="btn sm" type="button" data-cant="${esc(s.id)}">Cambiar n°</button><button class="btn sm" type="button" data-hquitar="${esc(s.id)}">Quitar</button>`:''}</div>`}).join('')}</div>`}
+function renderExterior(){const el=$('#area-ext');if(!el)return;
+  el.innerHTML=`<div class="sec-head"><h3>Alrededor del invernadero</h3><span class="small muted">hileras afuera: frente, costados y fondo</span></div><div class="zonas">${Object.keys(ZONAS).map(zonaHtml).join('')}</div>`}
+function zonaSheet(z){openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--leaf)">${aico('sprout',30)}</span><div><span class="eyebrow">Afuera del invernadero</span><h3>${esc(ZONAS[z].n)}</h3></div></div>${zonaHtml(z)}`,{focus:false})}
+// Franjas de afuera en el plano 2D
+function extStrips(g){
+  let s='';const D=.18,T=.44;
+  const box={frente:g.R(-D-T,0,T,GH_W),fondo:g.R(GH_L+D,0,T,GH_W),c1:g.R(0,-D-T,GH_L,T),c3:g.R(0,GH_W+D,GH_L,T)};
+  Object.entries(box).forEach(([z,b])=>{const H=hilerasDe(z),Z=ZONAS[z],horiz=b.w>b.h,len=horiz?b.w:b.h;
+    s+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="6" fill="${H.length?'var(--soil)':'transparent'}" stroke="var(--soil)" stroke-width="1.5" ${H.length?'':'stroke-dasharray="5 5"'} opacity="${H.length?.85:.8}"/>`;
+    let off=0;H.forEach(h=>{const seg=len*Math.min(1,(+h.metros||0)/Z.len),sz=Math.min(horiz?b.h:b.w,22)*.9,n=Math.max(1,Math.floor(seg/(sz*1.05)));
+      for(let i=0;i<n;i++){const p=off+(i+.5)*seg/n,cx=horiz?b.x+p:b.x+b.w/2,cy=horiz?b.y+b.h/2:b.y+p;s+=`<svg class="pl" x="${cx-sz/2}" y="${cy-sz/2}" width="${sz}" height="${sz}" viewBox="0 0 64 64" pointer-events="none">${ICON[h.cultivo]||''}</svg>`}off+=seg});
+    if(!H.length){const cx=b.x+b.w/2,cy=b.y+b.h/2;s+=`<text x="${cx}" y="${cy+3.5}" font-size="10" text-anchor="middle" fill="var(--muted)" pointer-events="none" ${horiz?'':`transform="rotate(-90 ${cx} ${cy})"`}>+ hilera afuera</text>`}
+    s+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="transparent" data-zona="${z}" tabindex="0" role="button" aria-label="Afuera: ${esc(Z.n)}" style="cursor:pointer"/>`});
+  return s;
+}
+document.addEventListener('click',async e=>{const h=e.target.closest('[data-hilera]');if(h){hileraForm(h.dataset.hilera);return}
+  const z=e.target.closest('[data-zona]');if(z){zonaSheet(z.dataset.zona);return}
+  const q=e.target.closest('[data-hquitar]');if(q){const s=S.siembras.find(x=>x.id===q.dataset.hquitar);if(!s||!S.db||!S.canWrite)return;
+    try{await S.db.doc('siembras/'+s.id).update({terminada:true});closeSheet();toast(`Hilera de ${(CMAP[s.cultivo]?.n||'').toLowerCase()} terminada`);renderArea()}catch(err){toast('No se pudo guardar')}}});
 
 /* ---------- Línea de tiempo y diagrama de flujo (fichas técnicas) ---------- */
 const FASE_N={prep:'Preparar suelo',est:'Prendimiento',ger:'Germinación',crec:'Crecimiento',flor:'Flor y cuaja',cos:'Cosecha'};
@@ -3532,7 +3624,7 @@ function renderArea(){
       over+=R(box,`rx="7" fill="transparent" class="sec-hit" data-sec="${id}" tabindex="0" aria-label="Sector ${id}, ${esc(c.n)}${asocDe(id).map(x=>' con '+esc(CMAP[x].n)).join('')}, ${STAGE[st.stage]}"`);
     })}
   }
-  s+=over;
+  s+=extStrips(g)+over;
   const svg=$('#area-svg'); svg.setAttribute('viewBox',g.vb); svg.innerHTML=s;
   const anyBed=LAY.camas.some(Boolean)&&Object.keys(LAY.mods).length; $('#area-empty').hidden=!!anyBed;
   const secs=allSectors().map(k=>({k,st:sectorState(k)}));
@@ -3541,7 +3633,7 @@ function renderArea(){
   {const tt=tempsOn(today(),cmap);var clChip=`<a class="chip clchip ${tt.tmax>=30?'warn':''}" href="#clima">${tt.src==='registro'?'Hoy':'Hoy aprox.'} ${Math.round(tt.tmax)}° / ${Math.round(tt.tmin)}°</a>`}
   $('#area-chips').innerHTML=clChip+`<span class="chip ${hoy?'warn':'ok'}">${hoy?hoy+' tareas hoy':'Al día'}</span>${listos?`<span class="chip sunchip">${listos} para cosechar</span>`:''}${vac?`<span class="chip">${vac} por plantar</span>`:''}`;
   $('#dk-hoy').textContent=hoy||''; $('#dk-cosechar').textContent=listos||''; $('#dk-plantar').textContent=vac||'';
-  renderGantt(); renderCamasResumen(); if(V3.ready&&!$('#area3d').hidden)V3.build();
+  renderGantt(); renderCamasResumen(); renderExterior(); if(V3.ready&&!$('#area3d').hidden)V3.build();
   $('#area-leg').innerHTML=`<span><i class="lg-bar"></i>Avance hasta la cosecha</span><span><i class="lg-dot" style="background:var(--warn)"></i>Tareas pendientes</span><span><i class="lg-dot" style="background:var(--sun)"></i>Listo para cosechar</span><span><i class="lg-dot" style="background:var(--shade-solid)"></i>Con malla</span>`;
 }
 /* --- Portada --- */
