@@ -3055,7 +3055,7 @@ async function guardarTramos(b,T){
 
 /* ---------- Hileras alrededor del invernadero (frente, costados y fondo) ---------- */
 const ZONAS={frente:{n:'Frente (lado de la puerta)',c:'frente',len:GH_W},c1:{n:'Costado junto a la cama 1',c:'costado cama 1',len:GH_L},c3:{n:'Costado junto a la cama 3',c:'costado cama 3',len:GH_L},fondo:{n:'Fondo',c:'fondo',len:GH_W}};
-const EXT_PRIM=['zapallo','zapallo_it','cebollin','cebolla','col','coliflor','hierbas_ext','acelga','perejil','ciboulette','lechuga','espinaca','rabanito','cilantro'];
+const EXT_PRIM=['cebolla','col','coliflor','zapallo','zapallo_it','cebollin','hierbas_ext','acelga','perejil','ciboulette','lechuga','espinaca','rabanito','cilantro'];
 const hilerasDe=z=>S.siembras.filter(s=>!s.terminada&&s.zona===z).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
 const metrosUsados=z=>hilerasDe(z).reduce((a,s)=>a+(+s.metros||0),0);
 const plDist=id=>MARCO[id]?.dp||.1;
@@ -3064,7 +3064,7 @@ function hileraForm(z,cid0){
   const Z=ZONAS[z], libre=Math.max(.5,Math.round((Z.len-metrosUsados(z))*10)/10);
   const lista=[...EXT_PRIM.map(id=>CMAP[id]).filter(Boolean),...CULT.filter(c=>!EXT_PRIM.includes(c.id)&&c.id!=='microgreens')];
   openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--leaf)">${aico('sprout',30)}</span><div><span class="eyebrow">Afuera · ${esc(Z.n)}</span><h3>Nueva hilera</h3></div></div>
-   <form class="f sheet-form" id="hi-f"><label class="fld full">Cultivo<select name="cult" id="hi-c">${lista.map(c=>`<option value="${c.id}" ${c.id===(cid0||'cebollin')?'selected':''}>${esc(c.n)}${c.ext?' · para afuera':''}</option>`).join('')}</select></label>
+   <form class="f sheet-form" id="hi-f"><label class="fld full">Cultivo<select name="cult" id="hi-c">${lista.map(c=>`<option value="${c.id}" ${c.id===(cid0||'cebolla')?'selected':''}>${esc(c.n)}${c.ext?' · para afuera':''}</option>`).join('')}</select></label>
    <label class="fld">Largo de la hilera (m)<input name="m" id="hi-m" type="number" min="0.2" max="${Z.len}" step="0.1" inputmode="decimal" value="${libre}"></label>
    <label class="fld">N° de plantas<input name="n" id="hi-n" type="number" min="0" step="1" inputmode="numeric"></label>
    ${persSel()}<label class="fld">Fecha<input type="date" name="fecha" value="${iso(today())}"></label>
