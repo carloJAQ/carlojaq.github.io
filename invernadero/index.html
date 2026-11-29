@@ -509,8 +509,9 @@ svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 .zonas{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
 .zona{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .zona-bar{display:flex;gap:2px;height:26px;border-radius:7px;overflow:hidden;background:var(--surface-2)}
-.zona-bar>span{display:grid;place-items:center;background:color-mix(in srgb,var(--cc) 25%,var(--surface));min-width:4px}
+.zona-bar>span{display:flex;align-items:center;justify-content:center;gap:2px;overflow:hidden;background:color-mix(in srgb,var(--cc) 25%,var(--surface));min-width:4px}
 .zona-bar>span.libre{background:repeating-linear-gradient(45deg,var(--surface-2) 0 4px,transparent 4px 8px)}
+.pl-row.pl-int{padding-left:18px;border-top:1px dashed var(--line)}
 @media (max-width:520px){.hdr-ico .ico:nth-child(n+5){display:none}}
 @media (max-width:520px){.tl-row{grid-template-columns:92px 1fr}.kpi .val{font-size:1.25rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -2798,12 +2799,12 @@ async function v3Init(){
     }
     {const D=.45;Object.keys(ZONAS).forEach(z=>{const H=hilerasDe(z),Z=ZONAS[z];if(!H.length)return;let off=0;
       const along=z==='frente'||z==='fondo';
-      H.forEach(h=>{const big=['col','coliflor','zapallo','zapallo_it'].includes(h.cultivo),seg=Z.len*Math.min(1,(+h.metros||0)/Z.len),n=Math.max(1,Math.min(40,big&&+h.cantidad?+h.cantidad:Math.round(seg/.35)));const sz=h.cultivo==='zapallo'?.7:big?.5:.38;
+      H.forEach(h=>{const P=parejaDe(h),big=['col','coliflor','zapallo','zapallo_it'].includes(h.cultivo)||(!!P&&['col','coliflor'].includes(P.cultivo)),seg=Z.len*Math.min(1,(+h.metros||0)/Z.len),n=Math.max(1,Math.min(40,big&&+h.cantidad?(+h.cantidad)+(P?+P.cantidad||0:0):Math.round(seg/.35)));const sz=h.cultivo==='zapallo'?.7:big?.5:.38;
         const strip=new T.Mesh(new T.BoxGeometry(along?seg:.4,.06,along?.4:seg),soilM);
         const pos=t=>along?[t-GH_W/2,z==='frente'?-D:GH_L+D]:[z==='c1'?-GH_W/2-D:GH_W/2+D,t];
         const [sx,sz2]=pos(off+seg/2);strip.position.set(sx,.03,sz2);dyn.add(strip);
-        const mat=new T.SpriteMaterial({map:tex(h.cultivo),transparent:true,alphaTest:.05});
-        for(let i=0;i<n;i++){const [px,pz]=pos(off+(i+.5)*seg/n);const sp=new T.Sprite(mat);sp.center.set(.5,0);sp.scale.set(sz,sz,1);sp.position.set(px,.06,pz);dyn.add(sp)}
+        const mat=new T.SpriteMaterial({map:tex(h.cultivo),transparent:true,alphaTest:.05}),mat2=P?new T.SpriteMaterial({map:tex(P.cultivo),transparent:true,alphaTest:.05}):mat;
+        for(let i=0;i<n;i++){const [px,pz]=pos(off+(i+.5)*seg/n);const sp=new T.Sprite(i%2?mat2:mat);sp.center.set(.5,0);sp.scale.set(sz,sz,1);sp.position.set(px,.06,pz);dyn.add(sp)}
         off+=seg})})}
     v3Render();
   };
@@ -2956,7 +2957,13 @@ const ASOC={
  'espinaca|rabanito':[1,.5,'Rabanito entre la espinaca: sale antes y suelta la tierra.'],
  'rabanito|rucula':[0,.5,'Misma familia: comparten pulguilla. Se puede por ser cortos.'],
  'albahaca|lechuga':[0,.5,'Se puede en verano; la albahaca no aguanta el frío.'],
- 'albahaca|perejil':[0,.5,'Se puede; el perejil aguanta más el frío.']};
+ 'albahaca|perejil':[0,.5,'Se puede; el perejil aguanta más el frío.'],
+ 'cebolla|col':[1,1,'Buen cultivo doble: el olor de la cebolla confunde a la mariposa de la col y al pulgón, y la cebolla ocupa poco espacio entre las coles.'],
+ 'cebolla|coliflor':[1,1,'Buen cultivo doble: el olor de la cebolla confunde a la mariposa de la col y al pulgón, y la cebolla ocupa poco espacio entre las coliflores.'],
+ 'cebollin|col':[1,1,'Buen cultivo doble: el cebollín ayuda a alejar plagas de la col.'],
+ 'cebollin|coliflor':[1,1,'Buen cultivo doble: el cebollín ayuda a alejar plagas de la coliflor.'],
+ 'cebolla|lechuga':[1,1,'Se intercalan bien: la lechuga sale antes y la cebolla sigue.'],
+ 'col|lechuga':[0,1,'Se puede: cosechar la lechuga antes de que la col la tape.']};
 const asocInfo=(a,b)=>ASOC[[a,b].sort().join('|')]||[0,.5,'Se puede si hay espacio: que el más alto no le dé sombra al más bajo y que pidan riego parecido.'];
 const ASOC_TXT={'1':'Buena pareja','0':'Se puede','-1':'No conviene'};
 const asocDe=sec=>(LAY.asoc&&LAY.asoc[sec])||[];
@@ -3056,36 +3063,47 @@ async function guardarTramos(b,T){
 /* ---------- Hileras alrededor del invernadero (frente, costados y fondo) ---------- */
 const ZONAS={frente:{n:'Frente (lado de la puerta)',c:'frente',len:GH_W},c1:{n:'Costado junto a la cama 1',c:'costado cama 1',len:GH_L},c3:{n:'Costado junto a la cama 3',c:'costado cama 3',len:GH_L},fondo:{n:'Fondo',c:'fondo',len:GH_W}};
 const EXT_PRIM=['cebolla','col','coliflor','zapallo','zapallo_it','cebollin','hierbas_ext','acelga','perejil','ciboulette','lechuga','espinaca','rabanito','cilantro'];
-const hilerasDe=z=>S.siembras.filter(s=>!s.terminada&&s.zona===z).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+const hilerasDe=z=>S.siembras.filter(s=>!s.terminada&&s.zona===z&&!s.intercalado).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+const parejaDe=s=>s&&s.hil?S.siembras.find(x=>!x.terminada&&x.intercalado&&x.hil===s.hil)||null:null;
 const metrosUsados=z=>hilerasDe(z).reduce((a,s)=>a+(+s.metros||0),0);
 const plDist=id=>MARCO[id]?.dp||.1;
 function hileraForm(z,cid0){
   if(!cid0&&(z==='frente'||z==='fondo'))cid0='zapallo';
   const Z=ZONAS[z], libre=Math.max(.5,Math.round((Z.len-metrosUsados(z))*10)/10);
+  const c2def=(!cid0||cid0==='cebolla')&&z!=='frente'&&z!=='fondo'?'coliflor':'';
   const lista=[...EXT_PRIM.map(id=>CMAP[id]).filter(Boolean),...CULT.filter(c=>!EXT_PRIM.includes(c.id)&&c.id!=='microgreens')];
   openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--leaf)">${aico('sprout',30)}</span><div><span class="eyebrow">Afuera · ${esc(Z.n)}</span><h3>Nueva hilera</h3></div></div>
    <form class="f sheet-form" id="hi-f"><label class="fld full">Cultivo<select name="cult" id="hi-c">${lista.map(c=>`<option value="${c.id}" ${c.id===(cid0||'cebolla')?'selected':''}>${esc(c.n)}${c.ext?' · para afuera':''}</option>`).join('')}</select></label>
    <label class="fld">Largo de la hilera (m)<input name="m" id="hi-m" type="number" min="0.2" max="${Z.len}" step="0.1" inputmode="decimal" value="${libre}"></label>
    <label class="fld">N° de plantas<input name="n" id="hi-n" type="number" min="0" step="1" inputmode="numeric"></label>
+   <label class="fld">Cultivo doble (intercalado, uno tras otro)<select name="c2" id="hi-c2"><option value="">Sin intercalar</option>${lista.map(c=>`<option value="${c.id}" ${c.id===c2def?'selected':''}>${esc(c.n)}</option>`).join('')}</select></label>
+   <label class="fld" id="hi-n2-l">N° de plantas del segundo<input name="n2" id="hi-n2" type="number" min="0" step="1" inputmode="numeric"></label>
+   <label class="fld" id="hi-v2-l">Variedad del segundo<input name="v2" maxlength="60" placeholder="Ej: naranja"></label>
+   <p class="small note full" id="hi-asoc" hidden></p>
    ${persSel()}<label class="fld">Fecha<input type="date" name="fecha" value="${iso(today())}"></label>
    <label class="fld">Origen<select name="orig"><option>Plantín comprado</option><option>Almácigo propio</option><option>Siembra directa</option><option>Esqueje o división</option></select></label>
-   <label class="fld">Variedad o nota<input name="nota" maxlength="80" placeholder="Ej: naranja, morada, de verdeo"></label>
+   <label class="fld">Variedad o nota del primero<input name="nota" maxlength="80" placeholder="Ej: morada, de guarda"></label>
    <p class="small muted full" id="hi-tip"></p>
    <div class="form-actions"><button class="btn primary" type="submit">Guardar hilera · +25 XP</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`,{focus:false});
-  let tocado=false;
-  const upd=()=>{const id=$('#hi-c').value,c=CMAP[id],m=+$('#hi-m').value||0,d=plDist(id);if(!tocado)$('#hi-n').value=m?Math.floor(m/d)+1:'';
+  let tocado=false,tocado2=false;
+  const upd=()=>{const id=$('#hi-c').value,c=CMAP[id],m=+$('#hi-m').value||0,id2=$('#hi-c2').value===id?'':$('#hi-c2').value,d=id2?plDist(id)/2+plDist(id2)/2:plDist(id);
+    const k=m?Math.floor(m/(id2?d*2:d))+1:'';if(!tocado)$('#hi-n').value=k;$('#hi-n2-l').hidden=!id2;$('#hi-v2-l').hidden=!id2;if(id2&&!tocado2)$('#hi-n2').value=k;
+    const inf=id2?asocInfo(id,id2):null;$('#hi-asoc').hidden=!inf;if(inf)$('#hi-asoc').innerHTML=`<b>${ASOC_TXT[inf[0]]}.</b> ${esc(inf[2])} Se plantan alternados: ${esc(CMAP[id].n.toLowerCase())}, ${esc(CMAP[id2].n.toLowerCase())}, ${esc(CMAP[id].n.toLowerCase())}…`;
     $('#hi-tip').textContent=`${c.n}: una planta cada ${Math.round(d*100)} cm${MARCO[id]?.dh?` (si hacen 2 hileras, separarlas ${Math.round(MARCO[id].dh*100)} cm)`:''}. Quedan ${nf.format(libre)} m libres en este lado de ${nf.format(Z.len)} m. Cosecha a los ${c.dias[0]}–${c.dias[1]} días.${id.startsWith('zapallo')?' Las guías se extienden: diríjanlas hacia afuera, lejos de la puerta y del plástico.':''}`};
-  $('#hi-c').addEventListener('change',()=>{tocado=false;upd()});$('#hi-m').addEventListener('input',upd);$('#hi-n').addEventListener('input',()=>tocado=true);upd();
+  $('#hi-c').addEventListener('change',()=>{tocado=false;tocado2=false;upd()});$('#hi-c2').addEventListener('change',()=>{tocado=false;tocado2=false;upd()});$('#hi-n2').addEventListener('input',()=>tocado2=true);$('#hi-m').addEventListener('input',upd);$('#hi-n').addEventListener('input',()=>tocado=true);upd();
   $('#hi-f').addEventListener('submit',async e=>{e.preventDefault();if(!S.db||!S.canWrite){toast('Sin conexión a los datos: no se guardó');return}
     const f=e.target,id=f.cult.value,m=Math.min(Z.len,Math.max(.2,+f.m.value||0));
-    try{await S.db.collection('siembras').add({persona:f.persona.value,cultivo:id,modulo:'Afuera · '+Z.c,zona:z,metros:m,fecha:f.fecha.value||iso(today()),cantidad:+f.n.value||0,unidad:'plantas',origen:f.orig.value,nota:f.nota.value.trim().slice(0,80),terminada:false,createdAt:Date.now()});
-      closeSheet();toast(`Hilera de ${CMAP[id].n.toLowerCase()} en ${Z.c} · +25 XP`);renderArea()}catch(err){toast('No se pudo guardar')}});
+    const id2=f.c2.value&&f.c2.value!==id?f.c2.value:'', hil=id2?'h'+Date.now().toString(36):'';
+    const base={persona:f.persona.value,modulo:'Afuera · '+Z.c,zona:z,fecha:f.fecha.value||iso(today()),unidad:'plantas',origen:f.orig.value,terminada:false};
+    try{await S.db.collection('siembras').add({...base,cultivo:id,metros:m,cantidad:+f.n.value||0,nota:f.nota.value.trim().slice(0,80),...(id2?{hil,doble:id2}:{}),createdAt:Date.now()});
+      if(id2)await S.db.collection('siembras').add({...base,cultivo:id2,metros:0,cantidad:+f.n2.value||0,nota:(f.v2.value.trim()?f.v2.value.trim().slice(0,60)+' · ':'')+`intercalada con ${CMAP[id].n.toLowerCase()}`,hil,intercalado:true,asociado:id,createdAt:Date.now()+1});
+      closeSheet();toast(`Hilera de ${CMAP[id].n.toLowerCase()}${id2?' + '+CMAP[id2].n.toLowerCase():''} en ${Z.c} · +25 XP`);renderArea()}catch(err){toast('No se pudo guardar')}});
 }
 function zonaHtml(z){const Z=ZONAS[z],H=hilerasDe(z),u=metrosUsados(z);
   return `<div class="zona"><div class="cr-top"><b>${esc(Z.n)}</b><button class="btn sm" type="button" data-hilera="${z}">+ Hilera</button></div>
-   <span class="small muted">${nf.format(Math.round(u*10)/10)} de ${nf.format(Z.len)} m usados · ${nf.format(H.reduce((a,s)=>a+(+s.cantidad||0),0))} plantas</span>
-   <div class="zona-bar">${H.map(s=>`<span style="flex:${+s.metros||1};--cc:${ccol(s.cultivo)}" title="${esc(CMAP[s.cultivo]?.n||'')}">${icon(s.cultivo,18)}</span>`).join('')}${u<Z.len?`<span class="libre" style="flex:${Z.len-u}"></span>`:''}</div>
-   ${H.map(s=>{const i=siembraInfo(s);return `<div class="pl-row">${icon(s.cultivo,28)}<span><span><b>${esc(CMAP[s.cultivo]?.n||'')}</b>${s.nota?` <span class="small muted">${esc(s.nota)}</span>`:''}</span><span class="small muted">${nf.format(+s.cantidad||0)} plantas · ${nf.format(+s.metros||0)} m · desde ${fDate(parse(s.fecha))}${i?` · <span class="chip ${i.cls}">${esc(i.est)}</span>`:''}</span></span>${S.canWrite?`<button class="btn sm" type="button" data-cant="${esc(s.id)}">Cambiar n°</button><button class="btn sm" type="button" data-hquitar="${esc(s.id)}">Quitar</button>`:''}</div>`}).join('')}</div>`}
+   <span class="small muted">${nf.format(Math.round(u*10)/10)} de ${nf.format(Z.len)} m usados · ${nf.format(H.reduce((a,s)=>a+(+s.cantidad||0)+(+(parejaDe(s)||{}).cantidad||0),0))} plantas</span>
+   <div class="zona-bar">${H.map(s=>{const P=parejaDe(s);return `<span style="flex:${+s.metros||1};--cc:${ccol(s.cultivo)}" title="${esc(CMAP[s.cultivo]?.n||'')}${P?' + '+esc(CMAP[P.cultivo]?.n||''):''}">${P?[0,1,2,3].map(i=>icon(i%2?P.cultivo:s.cultivo,16)).join(''):icon(s.cultivo,18)}</span>`}).join('')}${u<Z.len?`<span class="libre" style="flex:${Z.len-u}"></span>`:''}</div>
+   ${H.flatMap(s=>{const P=parejaDe(s);return P?[s,P]:[s]}).map(s=>{const i=siembraInfo(s);return `<div class="pl-row ${s.intercalado?'pl-int':''}">${icon(s.cultivo,28)}<span><span><b>${esc(CMAP[s.cultivo]?.n||'')}</b>${s.doble?' <span class="chip ok">cultivo doble</span>':''}${s.nota?` <span class="small muted">${esc(s.nota)}</span>`:''}</span><span class="small muted">${nf.format(+s.cantidad||0)} plantas · ${s.intercalado?'intercalada':nf.format(+s.metros||0)+' m'} · desde ${fDate(parse(s.fecha))}${i?` · <span class="chip ${i.cls}">${esc(i.est)}</span>`:''}</span></span>${S.canWrite?`<button class="btn sm" type="button" data-cant="${esc(s.id)}">Cambiar n°</button>${s.intercalado?'':`<button class="btn sm" type="button" data-hquitar="${esc(s.id)}">Quitar</button>`}`:''}</div>`}).join('')}</div>`}
 function renderExterior(){const el=$('#area-ext');if(!el)return;
   el.innerHTML=`<div class="sec-head"><h3>Alrededor del invernadero</h3><span class="small muted">hileras afuera: frente, costados y fondo</span></div><div class="zonas">${Object.keys(ZONAS).map(zonaHtml).join('')}</div>`}
 function zonaSheet(z){openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--leaf)">${aico('sprout',30)}</span><div><span class="eyebrow">Afuera del invernadero</span><h3>${esc(ZONAS[z].n)}</h3></div></div>${zonaHtml(z)}`,{focus:false})}
@@ -3095,8 +3113,8 @@ function extStrips(g){
   const box={frente:g.R(-D-T,0,T,GH_W),fondo:g.R(GH_L+D,0,T,GH_W),c1:g.R(0,-D-T,GH_L,T),c3:g.R(0,GH_W+D,GH_L,T)};
   Object.entries(box).forEach(([z,b])=>{const H=hilerasDe(z),Z=ZONAS[z],horiz=b.w>b.h,len=horiz?b.w:b.h;
     s+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="6" fill="${H.length?'var(--soil)':'transparent'}" stroke="var(--soil)" stroke-width="1.5" ${H.length?'':'stroke-dasharray="5 5"'} opacity="${H.length?.85:.8}"/>`;
-    let off=0;H.forEach(h=>{const seg=len*Math.min(1,(+h.metros||0)/Z.len),sz=Math.min(horiz?b.h:b.w,22)*.9,big=['col','coliflor','zapallo','zapallo_it'].includes(h.cultivo),n=Math.max(1,Math.min(Math.floor(seg/(sz*1.05)),big&&+h.cantidad?+h.cantidad:99));
-      for(let i=0;i<n;i++){const p=off+(i+.5)*seg/n,cx=horiz?b.x+p:b.x+b.w/2,cy=horiz?b.y+b.h/2:b.y+p;s+=`<svg class="pl" x="${cx-sz/2}" y="${cy-sz/2}" width="${sz}" height="${sz}" viewBox="0 0 64 64" pointer-events="none">${ICON[h.cultivo]||''}</svg>`}off+=seg});
+    let off=0;H.forEach(h=>{const P=parejaDe(h),seg=len*Math.min(1,(+h.metros||0)/Z.len),sz=Math.min(horiz?b.h:b.w,22)*.9,big=['col','coliflor','zapallo','zapallo_it'].includes(h.cultivo)||(P&&['col','coliflor'].includes(P.cultivo)),n=Math.max(1,Math.min(Math.floor(seg/(sz*1.05)),big&&+h.cantidad?(+h.cantidad)+(P?+P.cantidad||0:0):99));
+      for(let i=0;i<n;i++){const p=off+(i+.5)*seg/n,cx=horiz?b.x+p:b.x+b.w/2,cy=horiz?b.y+b.h/2:b.y+p;s+=`<svg class="pl" x="${cx-sz/2}" y="${cy-sz/2}" width="${sz}" height="${sz}" viewBox="0 0 64 64" pointer-events="none">${ICON[P&&i%2?P.cultivo:h.cultivo]||''}</svg>`}off+=seg});
     if(!H.length){const cx=b.x+b.w/2,cy=b.y+b.h/2;s+=`<text x="${cx}" y="${cy+3.5}" font-size="10" text-anchor="middle" fill="var(--muted)" pointer-events="none" ${horiz?'':`transform="rotate(-90 ${cx} ${cy})"`}>+ hilera afuera</text>`}
     s+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="transparent" data-zona="${z}" tabindex="0" role="button" aria-label="Afuera: ${esc(Z.n)}" style="cursor:pointer"/>`});
   return s;
@@ -3104,7 +3122,7 @@ function extStrips(g){
 document.addEventListener('click',async e=>{const h=e.target.closest('[data-hilera]');if(h){hileraForm(h.dataset.hilera);return}
   const z=e.target.closest('[data-zona]');if(z){zonaSheet(z.dataset.zona);return}
   const q=e.target.closest('[data-hquitar]');if(q){const s=S.siembras.find(x=>x.id===q.dataset.hquitar);if(!s||!S.db||!S.canWrite)return;
-    try{await S.db.doc('siembras/'+s.id).update({terminada:true});closeSheet();toast(`Hilera de ${(CMAP[s.cultivo]?.n||'').toLowerCase()} terminada`);renderArea()}catch(err){toast('No se pudo guardar')}}});
+    try{await S.db.doc('siembras/'+s.id).update({terminada:true});const P=parejaDe(s);if(P)await S.db.doc('siembras/'+P.id).update({terminada:true});closeSheet();toast(`Hilera de ${(CMAP[s.cultivo]?.n||'').toLowerCase()} terminada`);renderArea()}catch(err){toast('No se pudo guardar')}}});
 
 /* ---------- Línea de tiempo y diagrama de flujo (fichas técnicas) ---------- */
 const FASE_N={prep:'Preparar suelo',est:'Prendimiento',ger:'Germinación',crec:'Crecimiento',flor:'Flor y cuaja',cos:'Cosecha'};
