@@ -468,6 +468,18 @@ nav.tabs a.tab-mas{color:var(--accent);font-weight:600}
 .pl-body{display:flex;flex-direction:column;gap:6px;padding-bottom:6px}
 .pl-acc{border-top:1px solid var(--line)}.pl-acc:first-child{border-top:0}
 td.neg,td .neg{color:var(--bad)}
+.ficha{display:flex;flex-direction:column;gap:10px}
+.fi-head{display:flex;gap:14px;align-items:center;border-bottom:3px solid var(--cc);padding-bottom:10px}
+.fi-head h3{margin:2px 0}
+.fi-grid{columns:2 300px;column-gap:22px}
+.fi-sec{break-inside:avoid;margin:0 0 14px}
+.fi-sec h4{margin:0 0 6px;font-size:.95rem;color:var(--cc)}
+.fi-sec dl{margin:0}
+.fi-sec dl div{display:grid;grid-template-columns:40% 1fr;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:.88rem}
+.fi-sec dt{color:var(--muted)}.fi-sec dd{margin:0}
+#print-area{display:none}
+@media print{body.printing>*:not(#print-area){display:none!important}body.printing #print-area{display:block}body.printing{background:#fff}
+ #print-area .ficha{break-after:page;color:#111}#print-area .ficha:last-child{break-after:auto}#print-area .fi-sec dl div{border-color:#ddd}}
 @media (max-width:520px){.hdr-ico .ico:nth-child(n+5){display:none}}
 @media (max-width:520px){.tl-row{grid-template-columns:92px 1fr}.kpi .val{font-size:1.25rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -647,13 +659,16 @@ td.neg,td .neg{color:var(--bad)}
 <div class="view" id="v-cultivos" hidden>
   <section>
     <h2>Cultivos</h2>
-    <p class="muted small">Toca un cultivo para ver sus tareas, variedades, abono y avances.</p>
+    <p class="muted small">Toca un cultivo para ver su ficha técnica, tareas, variedades, abono y avances.</p>
+    <div class="filters" style="margin:10px 0"><button class="btn" type="button" data-fprint="*">Imprimir todas las fichas técnicas</button><button class="btn" type="button" data-fdl="*">Descargar todas</button></div>
     <div class="crop-grid" id="crop-grid"></div>
   </section>
 </div>
 <div class="view" id="v-cultivo" hidden>
   <a href="#cultivos" class="small">← Todos los cultivos</a>
   <section class="cd-hero panel" id="cd-hero"></section>
+  <details class="acc panel-acc" id="cd-ficha-acc"><summary><span class="acc-t"><b>Ficha técnica</b></span><span class="acc-meta" id="cd-ficha-sum"></span></summary><div class="acc-body"><div id="cd-ficha"></div>
+    <div class="form-actions" style="margin-top:10px"><button class="btn primary" type="button" id="cd-fprint">Imprimir / PDF</button><button class="btn" type="button" id="cd-fdl">Descargar</button></div></div></details>
   <div class="seg" id="cd-tandas" hidden></div>
   <div class="grid g2">
     <section class="panel"><div class="sec-head"><h3>Lo que hay que hacer</h3></div><div id="cd-todo"></div></section>
@@ -2200,6 +2215,7 @@ function renderCultivo(){
   const hist=[...regs.map(r=>({f:r.fecha,ca:r.createdAt||0,html:regRow(r,false)})),...act.map(x=>({f:x.fecha,ca:x.createdAt||0,html:`<div class="row"><div class="main"><span><span class="chip acc">Siembra</span> ${esc(x.origen||'')} · sector ${esc(x.modulo||'—')}</span><span class="small muted">${fDateY(x.fecha)}${x.persona?' · '+esc(x.persona):''}${x.cantidad?' · '+nf.format(x.cantidad)+' '+esc(x.unidad||''):''}</span></div></div>`}))]
     .sort((a,b)=>a.f===b.f?b.ca-a.ca:(a.f<b.f?1:-1));
   $('#cd-done').innerHTML=hist.length?`<div class="list">${hist.map(h=>h.html).join('')}</div>`:`<div class="empty">Aún no hay nada registrado de ${esc(c.n.toLowerCase())}. Cada tarea marcada como hecha y cada cosecha o venta aparece aquí.</div>`;
+  $('#cd-ficha').innerHTML=fichaHtml(c.id); $('#cd-fprint').dataset.fprint=c.id; $('#cd-fdl').dataset.fdl=c.id; {const T=TEC[c.id]||{};$('#cd-ficha-sum').textContent=[T.fam,T.t&&T.t[1]].filter(Boolean).join(' · ')}
   $('#cd-var').innerHTML=varHtml(c.id); $('#cd-var-acc').hidden=!VAR[c.id];
   $('#cd-var-sum').textContent=VAR[c.id]?VAR[c.id].vars[0][0]:'';
   {const f0=FERT[c.id];$('#cd-fert-sum').textContent=f0&&f0.g?`guano ${f0.g} kg/m²${f0.sftPl?' + superfosfato '+f0.sftPl+' g/planta':f0.sft?' + superfosfato '+f0.sft+' g/m²':''}`:'sin abono';}
@@ -2738,6 +2754,89 @@ function initV3(){
   if(!webglOk()){$('#area-modo').hidden=true}
 }
 
+/* =================== FICHA TÉCNICA =================== */
+// Valores agronómicos de referencia para hortalizas en invernadero frío (sin calefacción).
+// t: [mín. de crecimiento, óptimo día, máx. antes de daño]; ger: [temp. óptima germinación, días]; prof: cm de siembra; riego: L/m²/día en verano con planta adulta.
+const TEC={
+ tomate:{fam:'Solanáceas',t:['10 °C (bajo 10 no cuaja)','20–26 °C día · 13–17 °C noche','32 °C (caen flores)'],hel:'Muere con helada (0 °C)',ger:['20–28 °C','6–8 días'],prof:'0,5',ph:'6,0–6,8',riego:'3–5',ind:'Fruto con color parejo; cortar racimo o fruto con el cáliz.',post:'10–13 °C, 1–2 semanas. No refrigerar bajo 10 °C: pierde sabor.',rot:'No repetir Solanáceas (tomate, morrón, ají, papa) en el mismo sector por 3 años.'},
+ pimenton:{fam:'Solanáceas',t:['12 °C','20–28 °C día · 16–18 °C noche','32 °C (caen flores)'],hel:'Muere con helada',ger:['25–30 °C','8–12 días'],prof:'0,5',ph:'6,0–7,0',riego:'3–5',ind:'Verde: fruto firme y brillante del tamaño final. Rojo o amarillo: 2–3 semanas más.',post:'7–10 °C, 2–3 semanas.',rot:'No repetir Solanáceas por 3 años.'},
+ aji:{fam:'Solanáceas',t:['12 °C','20–30 °C','33 °C'],hel:'Muere con helada',ger:['25–30 °C','10–14 días'],prof:'0,5',ph:'6,0–7,0',riego:'3–4',ind:'Verde firme o rojo completo (para secar y merkén).',post:'Fresco 7–10 °C, 2 semanas; seco en ristras a la sombra.',rot:'No repetir Solanáceas por 3 años.'},
+ acelga:{fam:'Amarantáceas',t:['5 °C','15–25 °C','30 °C'],hel:'Aguanta hasta −3 °C',ger:['10–25 °C','7–10 días'],prof:'2',ph:'6,5–7,5',riego:'2–4',ind:'Hojas externas de 25–30 cm, dejando el cogollo.',post:'0–2 °C con humedad alta, 1 semana.',rot:'Buena después de Solanáceas; no repetir con espinaca o betarraga.'},
+ albahaca:{fam:'Lamiáceas',t:['10 °C (se pone negra)','20–30 °C','35 °C'],hel:'Muere con helada; sufre bajo 8 °C',ger:['20–25 °C','5–10 días'],prof:'0,5',ph:'6,0–7,5',riego:'2–3',ind:'Antes de la flor; cortar sobre un par de hojas.',post:'No refrigerar: en agua a 10–15 °C, 3–5 días.',rot:'Buena compañera del tomate.'},
+ ciboulette:{fam:'Amarilidáceas (cebollas)',t:['5 °C','15–24 °C','30 °C'],hel:'Muy resistente al frío',ger:['15–20 °C','10–14 días'],prof:'1',ph:'6,0–7,0',riego:'2–3',ind:'Hojas de 15–20 cm; cortar a 3 cm del suelo.',post:'0–2 °C, 1–2 semanas.',rot:'Perenne: dividir la mata cada 2–3 años.'},
+ perejil:{fam:'Apiáceas',t:['5 °C','15–22 °C','28 °C'],hel:'Aguanta hasta −5 °C',ger:['20–25 °C','15–25 días (remojar 24 h)'],prof:'1',ph:'6,0–7,0',riego:'2–3',ind:'Tallos externos con hoja desarrollada.',post:'0–2 °C, 2 semanas.',rot:'No repetir Apiáceas (cilantro, eneldo, zanahoria).'},
+ lechuga:{fam:'Asteráceas',t:['6 °C','15–20 °C','24–26 °C (se sube)'],hel:'Aguanta heladas suaves (−2 °C)',ger:['15–20 °C (sobre 25 °C no germina)','3–5 días'],prof:'0,5',ph:'6,0–7,0',riego:'2–4',ind:'Cabeza formada y firme, antes de que se alargue el centro.',post:'0–2 °C, 1–2 semanas.',rot:'Rota bien con todo; evitar repetir en el mismo sector más de 2 tandas seguidas.'},
+ rucula:{fam:'Brasicáceas (coles)',t:['5 °C','12–20 °C','24 °C (se sube)'],hel:'Aguanta frío',ger:['15–22 °C','3–6 días'],prof:'0,5',ph:'6,0–7,0',riego:'2–3',ind:'Hojas de 10–15 cm, antes de la flor.',post:'0–2 °C, 5–7 días.',rot:'No repetir Brasicáceas (rabanito, coles) seguidas.'},
+ rabanito:{fam:'Brasicáceas (coles)',t:['5 °C','12–20 °C','25 °C (se pone picante)'],hel:'Aguanta frío',ger:['15–25 °C','3–5 días'],prof:'1',ph:'6,0–7,0',riego:'2–3, parejo (si no, se parte)',ind:'Raíz de 2–3 cm a los 25–30 días; si se pasa se ahueca.',post:'Sin hojas a 0 °C, 2–3 semanas.',rot:'No repetir Brasicáceas seguidas.'},
+ cilantro:{fam:'Apiáceas',t:['5 °C','15–22 °C','25 °C (florece)'],hel:'Aguanta frío suave',ger:['15–20 °C','7–12 días (partir la semilla)'],prof:'1–1,5',ph:'6,0–7,0',riego:'2–3',ind:'Planta joven de 15–20 cm, antes del tallo floral.',post:'En agua a 0–2 °C, 1 semana.',rot:'No repetir Apiáceas.'},
+ eneldo:{fam:'Apiáceas',t:['5 °C','15–22 °C','28 °C'],hel:'Aguanta frío suave',ger:['15–20 °C','7–14 días'],prof:'0,5–1',ph:'6,0–7,0',riego:'2–3',ind:'Hojas a los 40–50 días, antes de la flor.',post:'0–2 °C, 1 semana.',rot:'No repetir Apiáceas.'},
+ espinaca:{fam:'Amarantáceas',t:['4 °C','10–18 °C','22–24 °C (se sube)'],hel:'Aguanta hasta −5 °C',ger:['10–20 °C (sobre 25 °C germina mal)','7–10 días'],prof:'1,5–2',ph:'6,5–7,5',riego:'2–3',ind:'Roseta de 5–6 hojas grandes; o cosechar hojas sueltas.',post:'0 °C, 1–2 semanas.',rot:'Mejor en otoño-invierno; no repetir con acelga.'},
+ microgreens:{fam:'Varias (rabanito, rúcula, arveja, betarraga)',t:['15 °C','18–22 °C','26 °C'],hel:'Se hacen en bandeja, bajo techo',ger:['18–22 °C','2–4 días'],prof:'Sobre el sustrato',ph:'6,0–7,0',riego:'Por debajo, todos los días',ind:'8–14 días, con los cotiledones abiertos o la primera hoja verdadera.',post:'2–4 °C, 5–7 días.',rot:'Sustrato nuevo en cada bandeja.'},
+ hierbas_ext:{fam:'Varias (orégano, romero, menta, tomillo)',t:['0 °C','15–25 °C','32 °C'],hel:'Perennes, resistentes',ger:['—','Se propagan por esqueje o división'],prof:'—',ph:'6,0–8,0',riego:'Bajo; la menta más',ind:'Puntas tiernas antes de la flor.',post:'0–5 °C, 1 semana; o secar.',rot:'Perennes, fuera del invernadero.'}};
+const MESF=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const mesesTxt=a=>a&&a.length?(a.length===12?'Todo el año':a.map(m=>MESF[m]).join(', ')):'—';
+function plagasDe(id){const k=(EXTRA[id]?.corto||CMAP[id]?.n||'').toLowerCase().split(' ')[0];return PLAGAS.filter(p=>p.cult&&(p.cult.toLowerCase().includes(k)||/^todos/i.test(p.cult)||(p.id==='caida'&&!MARCO[id])))}
+function fichaData(id){
+  const c=CMAP[id], x=EXTRA[id]||{}, T=TEC[id]||{}, m=MARCO[id], g=GD[id]||{b:5}, f=FERT[id]||{cob:[]};
+  const pl=m?plantsIn(id,MOD_W):0, sem=SEM[id];
+  const gdObj=(()=>{const prop=S.siembras.filter(s=>s.cultivo===id&&+s.gdCosecha>0).map(s=>+s.gdCosecha);return prop.length?{v:Math.round(prop.reduce((a,b)=>a+b,0)/prop.length),t:'medido en este invernadero'}:{v:g.obj||Math.round((c.dias[0]+c.dias[1])/2*(TREF-g.b)),t:'referencia'}})();
+  const reales=S.registros.filter(r=>r.cultivo===id), vend=reales.filter(r=>r.tipo==='venta'), cos=reales.filter(r=>r.tipo==='cosecha');
+  const u=uPl(id);
+  return {c,T,grupos:[
+   ['Planta',[['Nombre',c.n],['Familia',T.fam||'—'],['Tipo',GNAME[c.g]||c.g],['Origen del material',c.orig||'—']]],
+   ['Clima',[['Temperatura óptima',T.t?T.t[1]:'—'],['Mínima de crecimiento',T.t?T.t[0]:'—'],['Máxima antes de daño',T.t?T.t[2]:'—'],['Heladas',T.hel||'—'],['Grados-día a cosecha',`${nf.format(gdObj.v)} GD sobre base ${g.b} °C (${gdObj.t})`]]],
+   ['Siembra y marco',[['Época de siembra/plantación',mesesTxt(c.s)],['Germinación',T.ger?`${T.ger[0]} · ${T.ger[1]}`:'—'],['Profundidad de siembra',T.prof?T.prof+(/\d$/.test(T.prof)?' cm':''):'—'],['Marco',c.marco||'—'],
+     m?['Distancias',`${nf.format(m.dh*100)} cm entre hileras · ${nf.format(m.dp*100)} cm entre plantas`]:null,
+     m?['Plantas por módulo',`${pl} (módulo de ${nf.format(MOD_A)} m²) · ${nf.format(Math.round(pl/MOD_A*10)/10)} por m²`]:null,
+     sem?['Semilla',`${nf.format(sem.gm2)} g/m² · ${nf.format(Math.round(sem.gm2*MOD_A*10)/10)} g por módulo`]:null,
+     c.int?['Siembras escalonadas',`Una tanda cada ${c.int} días${VAR[id]?.verano?` (en verano cada ${VAR[id].verano})`:''}`]:null].filter(Boolean)],
+   ['Suelo y abono',[['pH',T.ph||'—'],['Abono basal (por módulo)',basalTxt(id)],...(f.cob||[]).map((cb,i)=>[i?'':'Mantención',cobTxt(cb,MOD_A,pl||10)]),f.nota?['Nota',f.nota]:null].filter(Boolean)],
+   ['Riego',[['Agua en verano',T.riego?T.riego.replace(/^([\d–]+)/,'$1 L/m² al día'):'—'],['Por módulo',(()=>{const n=(T.riego||'').match(/^(\d+)(?:–(\d+))?/);return n?[n[1],n[2]].filter(Boolean).map(v=>nf.format(Math.round(+v*MOD_A))).join('–')+' L al día':'—'})()],['Cuándo','Temprano en la mañana y al pie; menos en días nublados y en invierno.']]],
+   ['Cosecha y venta',[['Días a cosecha',`${c.dias[0]}–${c.dias[1]} días desde plantación · cosecha por ${c.span} días`],['Época de cosecha',mesesTxt(c.c)],['Índice de cosecha',T.ind||'—'],['Rendimiento esperado',`${c.prod}${x.yld?` · ~${nf.format(x.yld)} ${u} por módulo al mes`:''}`],['Poscosecha',T.post||'—'],['Precio de referencia',x.p?`${money(priceOf(id).p)} por ${x.u||'unidad'}`:'—'],['Venta',c.venta||'—']]],
+   ['Sanidad y rotación',[['Plagas y enfermedades a vigilar',plagasDe(id).map(p=>p.n).join(', ')||'—'],['Rotación',T.rot||'—']]],
+   ['Variedades disponibles en el sur',VAR[id]?VAR[id].vars.map(([n,d])=>[n,d]):[['—','Usar la variedad de temporada del almacén agrícola.']]],
+   ['En este invernadero',[['Siembras registradas',String(S.siembras.filter(s=>s.cultivo===id).length)],['Cosechado',cos.length?`${nf.format(cos.reduce((a,r)=>a+(+r.cantidad||0),0))} ${esc(u)} en ${cos.length} cosechas`:'Aún nada'],['Vendido',vend.length?money(vend.reduce((a,r)=>a+(+r.monto||0),0)):'Aún nada']]],
+   ['Manejo clave',(c.tips||[]).map((t,i)=>[String(i+1),t])]]};
+}
+function fichaHtml(id,print){
+  const F=fichaData(id); if(!F)return '';
+  return `<article class="ficha" style="--cc:${ccol(id)}"><header class="fi-head"><span class="fi-ico">${icon(id,print?56:64)}</span><div><span class="eyebrow">Ficha técnica · Invernadero Máfil</span><h3>${esc(F.c.n)}</h3><p class="small muted">${esc(F.T.fam||'')} · ${F.c.dias[0]}–${F.c.dias[1]} días a cosecha</p></div></header>
+   <div class="fi-grid">${F.grupos.map(([t,rows])=>`<section class="fi-sec"><h4>${t}</h4><dl>${rows.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>`).join('')}</div>
+   <p class="small muted fi-foot">Valores de referencia para invernadero frío en Los Ríos; se van ajustando con lo registrado en la app. Generada el ${fDateY(iso(today()))}.</p></article>`;
+}
+function fichaInvHtml(){
+  const P=planted(LAY), area=(BL*BW*3);
+  const rows=[['Ubicación','Máfil, Región de Los Ríos'],['Medidas',`${nf.format(GH_L)} × ${nf.format(GH_W)} m (${nf.format(GH_L*GH_W)} m²)`],['Camas',`3 camas en suelo de ${nf.format(BL)} × ${nf.format(BW)} m (${nf.format(area)} m² de cultivo)`],['Pasillos',`4 pasillos de ${nf.format(Math.round(PAS*100))} cm`],['Cabeceras','1 m libre en la entrada y 1 m al fondo'],['Módulos',`12 módulos de ${nf.format(MOD_A)} m² (4 por cama)`],['Sectores plantados',P.length?P.map(([k,v])=>`${k} ${EXTRA[v]?.corto||cname(v)}`).join(' · '):'Ninguno todavía'],['Equipo',S.config.personas.join(', ')]];
+  return `<article class="ficha" style="--cc:var(--leaf)"><header class="fi-head"><span class="fi-ico">${aico('spade',48)}</span><div><span class="eyebrow">Ficha técnica</span><h3>Invernadero Máfil</h3></div></header>
+    <div class="fi-grid"><section class="fi-sec"><h4>Instalación</h4><dl>${rows.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section></div></article>`;
+}
+const FICHA_CSS=`body{font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1d2a20;margin:24px;background:#fff}
+.ficha{max-width:820px;margin:0 auto 28px;page-break-after:always;break-after:page}.ficha:last-child{page-break-after:auto}
+.fi-head{display:flex;gap:14px;align-items:center;border-bottom:3px solid var(--cc,#3f9a3a);padding-bottom:10px;margin-bottom:12px}
+.fi-head h3{margin:2px 0;font-size:1.5rem}.eyebrow{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:#b3401f;font-weight:600}
+.small{font-size:.85rem}.muted{color:#5d6b61}.fi-grid{columns:2 300px;column-gap:22px}
+.fi-sec{break-inside:avoid;margin:0 0 14px}.fi-sec h4{margin:0 0 6px;font-size:.95rem;color:#2c5d2a}
+dl{margin:0}dl div{display:grid;grid-template-columns:40% 1fr;gap:8px;padding:4px 0;border-top:1px solid #e3e8e2}dt{color:#5d6b61}dd{margin:0}
+.fi-foot{margin-top:6px}svg{flex:none}@page{margin:14mm}`;
+async function fichaDescargar(ids){
+  const body=(ids.length>1?fichaInvHtml():'')+ids.map(id=>fichaHtml(id,true)).join('');
+  const name=ids.length>1?'Fichas tecnicas invernadero Mafil.html':`Ficha tecnica ${(CMAP[ids[0]]?.n||'').normalize('NFD').replace(/[̀-ͯ]/g,'')}.html`;
+  const doc=`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(name.replace('.html',''))}</title><style>:root{${['fruto','hoja','hierba','raiz'].map(k=>`--c-${k}:${getComputedStyle(document.documentElement).getPropertyValue('--c-'+k)}`).join(';')}}${FICHA_CSS}</style></head><body>${body}<script>window.onload=()=>setTimeout(()=>{try{print()}catch(e){}},300)<\/script></body></html>`;
+  const dl=await window.claude?.use?.('downloads').catch(()=>null);
+  if(!dl){toast('La descarga no está disponible aquí');return}
+  try{await dl.save({filename:name,data:new Blob([doc],{type:'text/html;charset=utf-8'})});toast('Ficha descargada: ábrela y elige "Guardar como PDF" o imprimir')}catch(e){toast(e&&e.code==='declined'?'Descarga cancelada':'No se pudo descargar')}
+}
+function fichaImprimir(ids){
+  let pa=$('#print-area'); if(!pa){pa=document.createElement('div');pa.id='print-area';document.body.appendChild(pa)}
+  pa.innerHTML=(ids.length>1?fichaInvHtml():'')+ids.map(id=>fichaHtml(id,true)).join('');
+  document.body.classList.add('printing');const off=()=>{document.body.classList.remove('printing');pa.innerHTML='';window.removeEventListener('afterprint',off)};
+  window.addEventListener('afterprint',off);try{window.print()}catch(e){off();fichaDescargar(ids)}setTimeout(()=>{if(document.body.classList.contains('printing'))off()},60000);
+}
+function fichaSheet(id){openSheet(fichaHtml(id)+`<div class="form-actions" style="margin-top:10px"><button class="btn primary" type="button" data-fprint="${id}">Imprimir / PDF</button><button class="btn" type="button" data-fdl="${id}">Descargar</button></div>`,{focus:false})}
+document.addEventListener('click',e=>{const p=e.target.closest('[data-fprint]');if(p){const v=p.dataset.fprint;fichaImprimir(v==='*'?CULT.map(c=>c.id):[v]);return}
+  const d=e.target.closest('[data-fdl]');if(d){const v=d.dataset.fdl;fichaDescargar(v==='*'?CULT.map(c=>c.id):[v]);return}
+  const o=e.target.closest('[data-ficha]');if(o){fichaSheet(o.dataset.ficha)}});
+
 /* =================== VENTAS Y CLIENTES =================== */
 const CANALES=['Verdulería','Almacén','Feria','Restaurante','Vecino o particular','Otro'];
 const CADA=[[7,'cada semana'],[14,'cada 2 semanas'],[30,'cada mes'],[0,'de vez en cuando']];
@@ -3199,7 +3298,7 @@ function doAction(a,sec){
   const form=(title,fields,btn,onsub)=>{openSheet(`<div class="sh-head"><span class="sh-ico" style="color:${ACTIONS[a].col}">${aico(ACTIONS[a].ico,30)}</span><div><span class="eyebrow">Sector ${sec}${c?' · '+esc(c.n):''}</span><h3>${title}</h3></div></div><form class="f sheet-form" id="sh-form">${fields}<div class="form-actions"><button class="btn primary" type="submit">${btn}</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`);
     $('#sh-form').addEventListener('submit',async e=>{e.preventDefault();const fd=Object.fromEntries(new FormData(e.target));if(await onsub(fd)!==false)closeSheet()})};
   const horasSel=(def)=>`<label class="fld">Tiempo<select name="horas">${[['0.25','15 min'],['0.5','30 min'],['1','1 hora'],['2','2 horas'],['3','3 horas']].map(([v,l])=>`<option value="${v}" ${v===def?'selected':''}>${l}</option>`).join('')}</select></label>`;
-  if(a==='ficha'){if(cid)location.hash='#cultivo-'+hashId(cid);return}
+  if(a==='ficha'){if(cid)fichaSheet(cid);return}
   if(a==='quitar'){if(!cid)return;const act=st.s;
     openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--bad)">${aico('trash',30)}</span><div><span class="eyebrow">Sector ${sec}</span><h3>¿Quitar ${esc(c.n.toLowerCase())}?</h3></div></div>
       <p class="small">${act?`Se termina la siembra del ${fDateY(act.fecha)} y el sector queda vacío. Lo ya anotado (trabajos, cosechas, ventas) se mantiene en la bitácora.`:'El sector queda vacío en el diseño.'}</p>
