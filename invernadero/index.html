@@ -416,6 +416,14 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
 .legend i.lg-band{width:16px;height:10px;border-radius:3px;background:var(--ch-band);border:1px solid var(--line);display:inline-block}
 .gantt svg{display:block;width:100%;height:auto}
 #cl-chart svg,#bal-chart svg{touch-action:pan-y}
+.view-seg{margin-bottom:-4px}
+.area3d{position:relative;height:min(68vh,620px);min-height:360px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(180deg,#1f6fd1 0%,#4f9fe6 45%,#bfe0f7 75%,#e9f3dc 100%)}
+.area3d canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-touch-callout:none;user-select:none}
+.v3-ctrl{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px}
+.v3-ctrl button{font:inherit;font-size:.8rem;font-weight:600;padding:6px 11px;border-radius:99px;border:0;background:rgba(255,255,255,.88);color:#1c1f2e;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.v3-ctrl button:hover{background:#fff}
+.v3-load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+.v3-hint{position:absolute;left:10px;bottom:8px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);pointer-events:none}
 @media (max-width:520px){.hdr-ico .ico:nth-child(n+5){display:none}}
 @media (max-width:520px){.tl-row{grid-template-columns:92px 1fr}.kpi .val{font-size:1.25rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -424,7 +432,7 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
 <header class="top"><div class="wrap">
   <div class="brand">
     <h1><a href="#portada" class="home-link">Invernadero Máfil</a></h1>
-    <span class="muted small">12 × 5,5 m · 3 camas · 14 sectores · Región de Los Ríos</span>
+    <span class="muted small">12 × 5,3 m · 3 camas · 14 sectores · Región de Los Ríos</span>
   </div>
   <div class="hdr-ico" id="hdr-ico" aria-hidden="true"></div>
   <span id="sync" class="sync">Conectando…</span>
@@ -454,7 +462,7 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
     <div class="cover-txt">
       <span class="eyebrow">Región de Los Ríos · Máfil</span>
       <h1 class="cover-title">Invernadero Máfil</h1>
-      <p class="cover-sub">12 × 5,5 m · 14 sectores · tres personas, un invernadero</p>
+      <p class="cover-sub">12 × 5,3 m · 14 sectores · tres personas, un invernadero</p>
       <div class="cover-pills" id="cover-pills"></div>
       <a class="btn primary big" href="#area">Entrar al invernadero</a>
       <div class="cover-links">
@@ -471,6 +479,11 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
     <div class="area-chips" id="area-chips"></div>
   </div>
   <p class="hint small" id="area-hint">Toca un sector para verlo. <b>Mantén presionado</b> para acciones rápidas.</p>
+  <div class="seg view-seg" id="area-modo" aria-label="Vista"><button type="button" data-modo="3d" aria-pressed="true">Vista 3D</button><button type="button" data-modo="2d" aria-pressed="false">Plano</button></div>
+  <div class="area3d" id="area3d" hidden><canvas id="v3-canvas" aria-label="Invernadero en 3D. Arrastra para girar, pellizca para acercar. Toca un sector para verlo; mantén presionado para acciones."></canvas>
+    <div class="v3-ctrl" id="v3-ctrl"><button type="button" data-v3="afuera">Afuera</button><button type="button" data-v3="adentro">Adentro</button><button type="button" data-v3="arriba">Arriba</button><button type="button" data-v3="lado">Lado</button><button type="button" data-v3="curt" id="v3-curt">Cerrar laterales</button></div>
+    <div class="v3-load" id="v3-load" hidden>Cargando vista 3D…</div>
+    <div class="v3-hint small">Arrastra para girar · pellizca o rueda para acercar</div></div>
   <div class="area-scene" id="area-wrap"><svg id="area-svg" role="application" aria-label="Invernadero con sus sectores. Toca un sector para ver su estado; mantén presionado para acciones."></svg>
     <div class="area-empty" id="area-empty" hidden>
       <b>El invernadero está vacío</b><span class="small">Elijan cómo partir:</span>
@@ -570,7 +583,7 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
   <section class="panel">
     <div class="kpis" id="m-kpis"></div>
     <div class="filters" style="margin-top:12px;align-items:center"><span id="m-apply-wrap"><button class="btn primary" type="button" id="m-apply">Armar Mi invernadero con estas metas</button></span></div>
-    <details class="acc mini" style="margin-top:8px"><summary><span class="acc-t small">¿De dónde salen estos números?</span></summary><div class="acc-body small muted">Rendimientos aproximados en plena producción por módulo de 3,3 m² al mes: lechuga 30, tomate cherry 10 kg, acelga 40 atados, albahaca 30, ciboulette 20, perejil 25, rúcula, rabanito y cilantro 25, eneldo y espinaca 20. Ajústenlos con sus cosechas reales.</div></details>
+    <details class="acc mini" style="margin-top:8px"><summary><span class="acc-t small">¿De dónde salen estos números?</span></summary><div class="acc-body small muted">Rendimientos aproximados en plena producción por módulo de 2,5 m² al mes: lechuga 22, tomate cherry 8 kg, morrón 17, acelga 28 atados, albahaca 22, ciboulette 15, perejil, rúcula, rabanito y cilantro 19, eneldo y espinaca 15. Ajústenlos con sus cosechas reales.</div></details>
   </section>
 </div>
 
@@ -609,7 +622,7 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
   <div class="d-layout">
     <div class="d-canvas">
       <div class="pal" id="d-pal"></div>
-      <div class="d-wrap" id="d-wrap"><svg id="d-svg" role="application" aria-label="Invernadero interactivo de 12 por 5,5 metros"></svg></div>
+      <div class="d-wrap" id="d-wrap"><svg id="d-svg" role="application" aria-label="Invernadero interactivo de 12 por 5,3 metros"></svg></div>
       <div class="legend" id="d-leg"></div>
       <div class="tip" id="d-tip" hidden></div>
       <div class="filters" style="align-items:center">
@@ -641,7 +654,7 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
     <div class="kpis" id="pl-kpis"></div>
   </section>
   <section>
-    <div class="sec-head"><h3>Plantines (se compran en bandeja)</h3><span class="small muted">Cama de 1,30 m · módulo de 2,5 m · medio módulo de 1,2 m</span></div>
+    <div class="sec-head"><h3>Plantines (se compran en bandeja)</h3><span class="small muted">Cama de 1,10 m · módulo de 2,3 m · medio módulo de 1,1 m</span></div>
     <div class="tbl-wrap"><table class="pl">
       <thead><tr><th>Cultivo</th><th>Distancia y cálculo</th><th class="r">Espacio</th><th class="r">Plantas</th><th class="r">A comprar</th><th class="r">$ por plantín</th><th class="r">Costo para partir</th><th class="r">En 12 meses</th></tr></thead>
       <tbody id="pl-body"></tbody></table></div>
@@ -693,10 +706,10 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
   <section id="g-arranque" class="panel">
     <h3>Arranque en diciembre: orden de trabajo</h3>
     <ol class="steps">
-      <li><div><b>Marcar las 3 camas en el suelo</b> (platabandas) de 1,30 × 11 m con estacas y lienza. Pasillos de 40 cm; 50 cm libres en la entrada y al fondo. Cada cama se divide en 4 módulos de 2,5 m con separaciones de 30 cm.</div></li>
+      <li><div><b>Marcar las 3 camas en el suelo</b> (platabandas) de 1,10 × 10 m con estacas y lienza. 4 pasillos de 50 cm (dos a los costados y dos entre camas); 1 m libre en la entrada y 1 m al fondo. Cada cama se divide en 4 módulos de 2,3 m con separaciones de 30 cm.</div></li>
       <li><div><b>Preparar el suelo:</b> sacar malezas y raíces, mullir 25–30 cm con horqueta o motocultivador e incorporar guano o compost 3–4 kg/m² (un balde de 10 L cada 1,5 m²). Si el suelo es ácido (pH bajo 6, común en Los Ríos), cal dolomita 150 g/m². Al rastrillar, levantar la cama unos 10 cm para que drene. El abono basal de cada cultivo está en su ficha.</div></li>
-      <li><div><b>Instalar el goteo:</b> 3 cintas por cama × 11 m = 99 m. Comprar al menos 120 m de cinta (con el rollo de 100 m no alcanza para el invernadero de 12 m).</div></li>
-      <li><div><b>Comprar plantines</b> para ganar 4–6 semanas: 33 tomate cherry, 55 lechuga de color (y 55 más cada 2 semanas), 55 albahaca, 66 ciboulette (o dividir matas), 66 perejil, 35 acelga (todo con 10 % extra por pérdida; detalle en la pestaña Plantines).</div></li>
+      <li><div><b>Instalar el goteo:</b> 3 cintas por cama × 10 m = 90 m. Un rollo de 100 m alcanza; mejor 110–120 m para tener repuesto.</div></li>
+      <li><div><b>Comprar plantines</b> para ganar 4–6 semanas: 27 tomate cherry, 40 lechuga de color (y 40 más cada 2 semanas), 40 albahaca, 49 ciboulette (o dividir matas), 49 perejil, 24 acelga (todo con 10 % extra por pérdida; detalle en la pestaña Plantines).</div></li>
       <li><div><b>Sembrar directo</b> lo rápido: rúcula en el 3.4a y rabanito en el 3.4b; eneldo en el 2.4a y, tres semanas después, en el 2.4b (en verano el cilantro se espiga). Partir una bandeja de microgreens en la cabecera: se venden a los 8–14 días.</div></li>
       <li><div><b>Tutorar el tomate</b> con pita colgada del alambre superior y dejar la malla raschel 35 % lista para enero.</div></li>
       <li><div><b>Registrar todo en la app</b> (pestaña Siembras): así la app avisa cuándo toca la siguiente tanda y cuándo viene la cosecha.</div></li>
@@ -704,11 +717,11 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
   </section>
 
   <section data-title="Plano por sector" id="g-plano">
-    <div class="sec-head"><h3>Plano por módulo</h3><span class="muted small">A escala · Módulo 1,30 × 2,5 m = 3,3 m² · medio módulo 1,6 m² · 39 m² plantados</span></div>
+    <div class="sec-head"><h3>Plano por módulo</h3><span class="muted small">A escala · Módulo 1,10 × 2,3 m = 2,5 m² · medio módulo 1,2 m² · 30 m² plantados</span></div>
     <div class="plan-wrap" id="plano"></div>
     <div class="grid g3">
       <div class="panel bedcard" style="--cc:var(--accent)"><span class="eyebrow">Cama 1 · lado sur</span><h3>Lo alto y de temporada</h3>
-        <ul class="tips small"><li><b>1.1–1.3</b> Tomate cherry, 30 plantas tutoradas. En mayo pasa a espinaca.</li><li><b>1.4</b> Acelga, al final de la cama para que el tomate no la tape.</li></ul></div>
+        <ul class="tips small"><li><b>1.1–1.3</b> Tomate cherry, 24 plantas tutoradas. En mayo pasa a espinaca.</li><li><b>1.4</b> Acelga, al final de la cama para que el tomate no la tape.</li></ul></div>
       <div class="panel bedcard" style="--cc:var(--leaf)"><span class="eyebrow">Cama 2 · centro</span><h3>Hierbas de corte</h3>
         <ul class="tips small"><li><b>2.1</b> Albahaca (en invierno, lechuga). <b>2.2</b> Ciboulette, perenne. <b>2.3</b> Perejil.</li><li><b>2.4a / 2.4b</b> Eneldo en verano y cilantro de marzo a noviembre, sembrando una mitad y la otra 3 semanas después.</li></ul></div>
       <div class="panel bedcard" style="--cc:var(--sky)"><span class="eyebrow">Cama 3 · lado norte</span><h3>Rotación rápida</h3>
@@ -775,7 +788,7 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
       <div class="tbl-wrap"><table>
         <thead><tr><th>Material</th><th class="r">Cantidad</th></tr></thead>
         <tbody>
-          <tr><td>Cinta goteo, gotero cada 20 cm (1–1,5 L/h)</td><td class="r">120 m (usa 99)</td></tr>
+          <tr><td>Cinta goteo, gotero cada 20 cm (1–1,5 L/h)</td><td class="r">100–120 m (usa 90)</td></tr>
           <tr><td>Manguera matriz PE 16 mm (cabecera)</td><td class="r">6 m</td></tr>
           <tr><td>Llave de paso (una por cama)</td><td class="r">3</td></tr>
           <tr><td>Conector inicio cinta-matriz</td><td class="r">9 + 3</td></tr>
@@ -993,7 +1006,9 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
 
 <script>
 /* ---------- Datos agronómicos ---------- */
-const MOD_W=2.525, MOD_A=+(1.30*MOD_W).toFixed(2); // m²
+// Medidas reales: invernadero 12 × 5,3 m; 3 camas de 1,10 × 10 m; 4 pasillos de 50 cm; 1 m libre en la entrada y al fondo
+const GH_L=12, GH_W=5.3, BW=1.10, BL=10, B0=(GH_L-BL)/2, GAP=0.3, PAS=(GH_W-3*BW)/4;
+const MOD_W=(BL-3*GAP)/4, MOD_A=+(BW*MOD_W).toFixed(2); // m²
 const MODULOS=[
  {id:'1.1',cult:'tomate'},{id:'1.2',cult:'tomate'},{id:'1.3',cult:'tomate'},{id:'1.4',cult:'acelga'},
  {id:'2.1',cult:'albahaca'},{id:'2.2',cult:'ciboulette'},{id:'2.3',cult:'perejil'},{id:'2.4a',cult:'eneldo',tag:'mar–nov: cilantro'},{id:'2.4b',cult:'eneldo',tag:'3 semanas después'},
@@ -1003,29 +1018,29 @@ const MOD_EXTRA=['Cabecera (microgreens / almácigos)','Exterior'];
 // meses 0=ene … 11=dic
 const ALL=[0,1,2,3,4,5,6,7,8,9,10,11];
 const CULT=[
- {id:'tomate',n:'Tomate cherry',g:'fruto',dias:[60,75],span:100,int:0,marco:'2 hileras, 50 cm entre plantas · 10 por módulo',orig:'Plantín de 4–6 hojas',
+ {id:'tomate',n:'Tomate cherry',g:'fruto',dias:[60,75],span:100,int:0,marco:'2 hileras, 50 cm entre plantas · 8 por módulo',orig:'Plantín de 4–6 hojas',
   prod:'3–4 kg por planta (90–120 kg en total)',venta:'kg o bandeja',s:[7,8,9,10,11],c:[1,2,3,4],
   tips:['Llevar a 1 o 2 ejes; desbrotar chupones 1 vez por semana.','Sacar hojas bajas amarillas; despuntar a fines de febrero o al llegar al alambre.','Diciembre es el último mes para plantar: comprar plantín grande.']},
  {id:'pimenton',n:'Morrón',g:'fruto',dias:[70,90],span:90,int:0,marco:'2 hileras, 45 cm entre plantas · 10 por módulo',orig:'Plantín',
   prod:'5–8 morrones por planta en la temporada',venta:'unidad',s:[8,9,10,11],c:[1,2,3,4],
   tips:['Necesita calor: va en la cama 1, junto al tomate.','Amarrar a una caña o pita cuando cargue fruta.','Cosechar verde a los 70–80 días, o esperar 2–3 semanas más para que tome color.']},
- {id:'aji',n:'Ají',g:'fruto',dias:[70,90],span:100,int:0,marco:'2 hileras, 40 cm entre plantas · 6 por medio módulo',orig:'Plantín',
+ {id:'aji',n:'Ají',g:'fruto',dias:[70,90],span:100,int:0,marco:'2 hileras, 40 cm entre plantas · 10 por módulo, 4 por medio módulo',orig:'Plantín',
   prod:'Se vende fresco por kilo o seco para merkén',venta:'kg',s:[8,9,10,11],c:[1,2,3,4],
   tips:['Ají cacho de cabra: base del merkén.','Cosechar verde o rojo; el rojo se seca.','Riego parejo y poca urea cuando florece.']},
- {id:'acelga',n:'Acelga',g:'hoja',dias:[40,50],span:150,int:0,marco:'30 × 30 cm · 32 plantas en el módulo 1.4',orig:'Plantín',
+ {id:'acelga',n:'Acelga',g:'hoja',dias:[40,50],span:150,int:0,marco:'30 × 30 cm · 21 plantas por módulo',orig:'Plantín',
   prod:'6–10 atados por planta en la temporada',venta:'atado',s:[7,8,9,10,11,0,1,2],c:ALL,
   tips:['Cosechar hojas externas cada 7–10 días, dejando el cogollo.','Aguanta frío: sigue produciendo en invierno.','Urea 10 g/m² a los 20 días y después de cortes fuertes.']},
- {id:'albahaca',n:'Albahaca',g:'hierba',dias:[30,40],span:120,int:0,marco:'25 × 25 cm · 50 plantas por módulo',orig:'Plantín',
+ {id:'albahaca',n:'Albahaca',g:'hierba',dias:[30,40],span:120,int:0,marco:'25 × 25 cm · 36 plantas por módulo',orig:'Plantín',
   prod:'Corte cada 2–3 semanas',venta:'atado',s:[8,9,10,11,0],c:[11,0,1,2,3],
   tips:['Cortar sobre un par de hojas para que ramifique.','Sacar las flores apenas aparecen.','Bajo 8–10 °C se termina: sale en abril-mayo.']},
- {id:'ciboulette',n:'Ciboulette',g:'hierba',dias:[45,60],span:365,int:0,marco:'25 × 20 cm · 60 matas',orig:'Plantín o división de mata',
+ {id:'ciboulette',n:'Ciboulette',g:'hierba',dias:[45,60],span:365,int:0,marco:'25 × 20 cm · 44 matas por módulo',orig:'Plantín o división de mata',
   prod:'Corte cada 3–4 semanas, rebrota solo',venta:'atado',s:[8,9,10,11,0,1,2],c:[9,10,11,0,1,2,3,4],
   tips:['El más cómodo: se corta parejo a 3–4 cm del suelo y se amarra.','Desde semilla tarda 3 meses: usar plantín o dividir matas.','Perenne: queda fijo en el módulo 2.2; dividir cada 2–3 años.']},
- {id:'perejil',n:'Perejil',g:'hierba',dias:[50,60],span:300,int:0,marco:'25 × 20 cm · 60 plantas',orig:'Plantín',
+ {id:'perejil',n:'Perejil',g:'hierba',dias:[50,60],span:300,int:0,marco:'25 × 20 cm · 44 plantas por módulo',orig:'Plantín',
   prod:'Corte de hojas externas cada 3 semanas',venta:'atado',s:[7,8,9,10,11,0,1,2,3],c:ALL,
   tips:['Liso y crespo: ofrecer los dos.','La semilla demora 3–4 semanas en germinar; el plantín ahorra ese tiempo.','Dura un año; reponer en septiembre.']},
- {id:'lechuga',n:'Lechuga de color',g:'hoja',dias:[35,45],span:10,int:14,dens:14,marco:'25 × 25 cm · 50 por módulo',orig:'Plantín',
-  prod:'50 lechugas por tanda',venta:'unidad',s:ALL,c:ALL,unidadCalc:'lechugas',
+ {id:'lechuga',n:'Lechuga de color',g:'hoja',dias:[35,45],span:10,int:14,dens:14,marco:'25 × 25 cm · 36 por módulo',orig:'Plantín',
+  prod:'36 lechugas por tanda',venta:'unidad',s:ALL,c:ALL,unidadCalc:'lechugas',
   tips:['Una tanda cada 2 semanas rotando los módulos 3.1 → 3.2 → 3.3.','En verano usar variedades lentas a espigar y malla raschel 35 %.','Babosas: revisar al atardecer y poner trampas.']},
  {id:'rucula',n:'Rúcula',g:'hoja',dias:[30,35],span:30,int:21,dens:8,marco:'Hileras a 15 cm, siembra directa · sector 3.4a (medio módulo)',orig:'Semilla',
   prod:'Corte a 30–35 días, rebrota 2–3 veces',venta:'atado',s:ALL,c:ALL,unidadCalc:'atados',
@@ -1132,7 +1147,7 @@ function route(){
   if(h.startsWith('cultivo-')){const id=idHash(h.slice(8));if(CMAP[id]){CUR_CROP=id;CUR_SIEMBRA=null;renderCultivo()}h='cultivo'}
   if(!VIEWS.includes(h))h='portada';
   document.body.classList.toggle('on-portada',h==='portada');
-  if(h==='portada')renderPortada(); if(h==='area')renderArea(); if(h==='clima')renderClima();
+  if(h==='portada')renderPortada(); if(h==='area'){renderArea(); setAreaModo(AREA_MODO())} if(h==='clima')renderClima();
   VIEWS.forEach(v=>{$('#v-'+v).hidden=v!==h});
   document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===(h==='cultivo'?'cultivos':h)?'page':'false'));
   if(sub){const el=document.getElementById(sub);if(el){if(el.tagName==='DETAILS')el.open=true;setTimeout(()=>el.scrollIntoView({block:'start'}),0)}}
@@ -1187,7 +1202,7 @@ function initCalc(){
   const run=()=>{
     const c=CMAP[$('#calc-cult').value]; const w=Math.max(1,+$('#calc-sem').value||0); const f=+$('#calc-epoca').value;
     const porTanda=Math.ceil(w*c.int/7*1.15);
-    const area=porTanda/c.dens; const largo=area/1.3;
+    const area=porTanda/c.dens; const largo=area/BW;
     const ciclo=Math.round(c.dias[1]*f)+c.span+7; const tandas=Math.ceil(ciclo/c.int);
     const total=tandas*area; const disp=AREA[c.id]||0;
     $('#calc-out').innerHTML=`<div class="kpis">
@@ -1448,24 +1463,24 @@ async function connect(){
 
 /* ---------- Mi invernadero (diseñador interactivo) ---------- */
 const EXTRA={
- tomate:{corto:'Tomate',pm:10,yld:10,u:'kg',p:3000,agua:15},
+ tomate:{corto:'Tomate',pm:8,yld:8,u:'kg',p:3000,agua:12},
  pimenton:{corto:'Morrón',yld:17,u:'unidad',p:700,agua:15},
  aji:{corto:'Ají',yld:2,u:'kg',p:3500,agua:12},
- acelga:{corto:'Acelga',pm:32,yld:40,u:'atado',p:900},
- albahaca:{corto:'Albahaca',pm:45,yld:30,u:'atado',p:1000},
- ciboulette:{corto:'Ciboulette',pm:60,yld:20,u:'atado',p:800},
- perejil:{corto:'Perejil',pm:60,yld:25,u:'atado',p:600},
- lechuga:{corto:'Lechuga',pm:45,yld:30,u:'unidad',p:900},
- rucula:{corto:'Rúcula',yld:25,u:'atado',p:800},
- rabanito:{corto:'Rabanito',yld:25,u:'atado',p:800},
- cilantro:{corto:'Cilantro',yld:25,u:'atado',p:600},
- eneldo:{corto:'Eneldo',yld:20,u:'atado',p:700},
- espinaca:{corto:'Espinaca',yld:20,u:'atado',p:1000},
+ acelga:{corto:'Acelga',pm:21,yld:28,u:'atado',p:900},
+ albahaca:{corto:'Albahaca',pm:36,yld:22,u:'atado',p:1000},
+ ciboulette:{corto:'Ciboulette',pm:44,yld:15,u:'atado',p:800},
+ perejil:{corto:'Perejil',pm:44,yld:19,u:'atado',p:600},
+ lechuga:{corto:'Lechuga',pm:36,yld:22,u:'unidad',p:900},
+ rucula:{corto:'Rúcula',yld:19,u:'atado',p:800},
+ rabanito:{corto:'Rabanito',yld:19,u:'atado',p:800},
+ cilantro:{corto:'Cilantro',yld:19,u:'atado',p:600},
+ eneldo:{corto:'Eneldo',yld:15,u:'atado',p:700},
+ espinaca:{corto:'Espinaca',yld:15,u:'atado',p:1000},
  microgreens:{u:'bandeja',p:2500},
  hierbas_ext:{u:'atado',p:800},
 };
 const LEAFY=['lechuga','cilantro','rucula','espinaca'];
-const BED_W=[0.4,2.1,3.8]; const MOD_L=i=>0.5+i*(MOD_W+0.3);
+const BED_W=[0,1,2].map(b=>PAS+b*(BW+PAS)); const MOD_L=i=>B0+i*(MOD_W+GAP);
 const MOD_IDS=[0,1,2].flatMap(b=>[0,1,2,3].map(i=>(b+1)+'.'+(i+1)));
 const sf=k=>/[ab]$/.test(k)?0.5:1;               // fracción de módulo de un sector
 const bedOf=k=>+k[0]-1;
@@ -1477,7 +1492,7 @@ const ELEM_TIP={
  termo:'Termómetro de máximas y mínimas en el centro, a la altura de las plantas y a la sombra. Sobre 30 °C hay que abrir todo; bajo 5 °C cerrar temprano.',
  estante:'El estante de microgreens va en la cabecera o al fondo (los 50 cm libres). Da unas 20 bandejas al mes que se venden a los 8–14 días: la plata más rápida del invernadero.'};
 const STEPS=[
- {m:'camas',n:'Camas',col:'var(--c-suelo)',txt:'Toca cada cama para prepararla. Son camas en el suelo (platabandas) de 1,30 × 11 m, mullidas y levantadas unos 10 cm, con pasillos de 40 cm. Cada una se divide en 4 módulos de 2,5 m.'},
+ {m:'camas',n:'Camas',col:'var(--c-suelo)',txt:'Toca cada cama para prepararla. Son camas en el suelo (platabandas) de 1,10 × 10 m, mullidas y levantadas unos 10 cm, con 4 pasillos de 50 cm. Cada una se divide en 4 módulos de 2,5 m.'},
  {m:'riego',n:'Riego',col:'var(--c-agua)',txt:'Toca una cama para tender una cinta de goteo más (hasta 4; el quinto toque las saca). Tomate: 2 cintas, una por hilera. Hojas y hierbas: 3 para mojar todo el ancho.'},
  {m:'plantar',n:'Plantar',col:'var(--leaf)',txt:'Elige un cultivo y toca dónde va. Con "Dividir / unir" un módulo se parte en dos mitades (a y b) para cultivos rápidos o siembras escalonadas.'},
  {m:'sombra',n:'Sombra',col:'var(--plum)',txt:'Toca un sector para ponerle o sacarle malla raschel 35 %. Sirve en diciembre a febrero sobre lechuga, cilantro y rúcula. No sobre tomate: necesita sol.'},
@@ -1497,8 +1512,8 @@ function recoLayout(m){
   const malla={};
   if(isSummer(m))['3.1','3.2','3.3','3.4a','3.4b'].forEach(k=>malla[k]=true);
   return {camas:[true,true,true],cintas:[isWinter(m)?3:2,3,3],split,mods,malla,
-    elems:[{id:'e1',t:'filtro',x:0.25,y:0.2},{id:'e2',t:'llave',x:0.25,y:1.05},{id:'e3',t:'llave',x:0.25,y:2.75},{id:'e4',t:'llave',x:0.25,y:4.45},
-      {id:'e5',t:'trampa',x:4.2,y:1.9},{id:'e6',t:'trampa',x:8.4,y:3.6},{id:'e7',t:'termo',x:6.1,y:2.75},{id:'e8',t:'estante',x:11.75,y:2.75}]};
+    elems:[{id:'e1',t:'filtro',x:0.25,y:0.2},{id:'e2',t:'llave',x:0.5,y:BED_W[0]+BW/2},{id:'e3',t:'llave',x:0.5,y:BED_W[1]+BW/2},{id:'e4',t:'llave',x:0.5,y:BED_W[2]+BW/2},
+      {id:'e5',t:'trampa',x:4.2,y:1.9},{id:'e6',t:'trampa',x:8.4,y:3.6},{id:'e7',t:'termo',x:6.1,y:GH_W/2},{id:'e8',t:'estante',x:GH_L-0.5,y:GH_W/2}]};
 }
 function sanitizeLayout(d){
   const L=emptyLayout(); if(!d||typeof d!=='object')return L;
@@ -1558,7 +1573,7 @@ function plantTip(c,id,b){
   const x=EXTRA[c.id]; const f=sf(id); const lines=[];
   lines.push({t:c.tips[0]});
   if(c.id==='tomate'&&b!==0)lines.push({t:'Ojo: el tomate llega a 2 m. Fuera de la cama 1 (lado sur) le quita luz a las otras camas.',w:1});
-  if(c.id==='tomate'&&f<1)lines.push({t:'El tomate rinde mejor en módulo entero: 2 hileras de 5 plantas tutoradas.',w:1});
+  if(c.id==='tomate'&&f<1)lines.push({t:'El tomate rinde mejor en módulo entero: 2 hileras de 4 plantas tutoradas.',w:1});
   if(!inSeason(c,D.mes))lines.push({t:`${c.n} no corresponde en ${MESES[D.mes]}. Revisa el calendario.`,w:1});
   lines.push({t:MARCO[c.id]?`${f<1?'Este medio módulo':'Este módulo'} lleva ${plantsSector(c.id,id)} plantas (${rowsOf(c.id)} hileras × ${perRow(c.id,sectorLen(id))}, ${c.marco.split('·')[0].trim()}). Compren unos ${Math.ceil(plantsSector(c.id,id)*1.1)} plantines con la pérdida.`:'Siembra directa: un sobre de semilla alcanza.'});
   const pr=priceOf(c.id).p, q=x.yld*f;
@@ -1572,23 +1587,23 @@ function geo(){
     P:(Lm,Wm)=>v?[pad+Wm*k,pad+Lm*k]:[pad+Lm*k,pad+Wm*k],
     R:(L0,W0,dL,dW)=>v?{x:pad+W0*k,y:pad+L0*k,w:dW*k,h:dL*k}:{x:pad+L0*k,y:pad+W0*k,w:dL*k,h:dW*k},
     inv:(sx,sy)=>v?{L:(sy-pad)/k,W:(sx-pad)/k}:{L:(sx-pad)/k,W:(sy-pad)/k},
-    vb:v?`0 0 ${5.5*k+2*pad} ${12*k+2*pad}`:`0 0 ${12*k+2*pad} ${5.5*k+2*pad}`};
+    vb:v?`0 0 ${GH_W*k+2*pad} ${GH_L*k+2*pad}`:`0 0 ${GH_L*k+2*pad} ${GH_W*k+2*pad}`};
 }
 function sectorRange(k){const i=+k[2]-1;const L0=MOD_L(i);if(k.endsWith('a'))return [L0,MOD_W/2-0.04];if(k.endsWith('b'))return [L0+MOD_W/2+0.04,MOD_W/2-0.04];return [L0,MOD_W]}
 function layoutSvg(L,m,live){
   const g=geo(); const r=(o,attrs)=>`<rect x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" ${attrs}/>`;
   let s=`<defs><pattern id="hatch${live?1:0}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="3" height="8" fill="var(--bad)" opacity=".5"/></pattern>
     <pattern id="malla${live?1:0}" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 0L7 7M7 0L0 7" stroke="var(--fg)" stroke-width=".8" opacity=".45"/></pattern></defs>`;
-  s+=r(g.R(0,0,12,5.5),'rx="6" fill="var(--surface-2)" stroke="var(--muted)" stroke-width="2"');
-  const [px,py]=g.P(0.12,2.75);
+  s+=r(g.R(0,0,GH_L,GH_W),'rx="6" fill="var(--surface-2)" stroke="var(--muted)" stroke-width="2"');
+  const [px,py]=g.P(0.12,GH_W/2);
   s+=`<text x="${px}" y="${py}" font-size="11" fill="var(--muted)" text-anchor="middle" ${g.v?'':`transform="rotate(-90 ${px} ${py})"`}>Puerta</text>`;
   let lab='';
   for(let b=0;b<3;b++){
-    const bed=g.R(0.5,BED_W[b],11,1.3);
+    const bed=g.R(B0,BED_W[b],BL,BW);
     if(!L.camas[b]){
-      s+=r(bed,`rx="4" fill="transparent" stroke="var(--muted)" stroke-width="2" stroke-dasharray="8 6" ${live?`data-L="6" data-W="${BED_W[b]+0.65}" tabindex="0"`:''} aria-label="Cama ${b+1} sin construir"`);
+      s+=r(bed,`rx="4" fill="transparent" stroke="var(--muted)" stroke-width="2" stroke-dasharray="8 6" ${live?`data-L="${B0+BL/2}" data-W="${BED_W[b]+BW/2}" tabindex="0"`:''} aria-label="Cama ${b+1} sin construir"`);
       for(let i=1;i<4;i++){const [x1,y1]=g.P(MOD_L(i)-0.15,BED_W[b]+0.1),[x2,y2]=g.P(MOD_L(i)-0.15,BED_W[b]+1.2);s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--line)" stroke-width="2" stroke-dasharray="3 5" pointer-events="none"/>`}
-      const [cx,cy]=g.P(6,BED_W[b]+0.65);
+      const [cx,cy]=g.P(B0+BL/2,BED_W[b]+BW/2);
       s+=`<text x="${cx}" y="${cy}" font-size="14" fill="var(--muted)" text-anchor="middle" dominant-baseline="middle" pointer-events="none" ${g.v?`transform="rotate(-90 ${cx} ${cy})"`:''}>Cama ${b+1}${b===0?' (sur)':''} · ${D.mode==='camas'&&live?'toca para preparar':'sin preparar'}</text>`;
       continue;
     }
@@ -1597,8 +1612,8 @@ function layoutSvg(L,m,live){
       const mid=modId(b,i); const secs=L.split[mid]?[mid+'a',mid+'b']:[mid];
       secs.forEach(id=>{
         const cid=L.mods[id], c=cid&&CMAP[cid]; const [L0,dL]=sectorRange(id);
-        const box=g.R(L0,BED_W[b],dL,1.3); const [cx,cy]=g.P(L0+dL/2,BED_W[b]+0.65);
-        s+=r(box,`rx="5" fill="${c?ccol(cid):'var(--c-suelo)'}" fill-opacity="${c?.2:.35}" stroke="${c?ccol(cid):'var(--c-suelo)'}" stroke-width="${c?2:1}" ${live?`data-L="${L0+dL/2}" data-W="${BED_W[b]+0.65}" tabindex="0"`:''} aria-label="Sector ${id}${c?', '+c.n:', vacío'}"`);
+        const box=g.R(L0,BED_W[b],dL,BW); const [cx,cy]=g.P(L0+dL/2,BED_W[b]+BW/2);
+        s+=r(box,`rx="5" fill="${c?ccol(cid):'var(--c-suelo)'}" fill-opacity="${c?.2:.35}" stroke="${c?ccol(cid):'var(--c-suelo)'}" stroke-width="${c?2:1}" ${live?`data-L="${L0+dL/2}" data-W="${BED_W[b]+BW/2}" tabindex="0"`:''} aria-label="Sector ${id}${c?', '+c.n:', vacío'}"`);
         if(c&&!inSeason(c,m))s+=r(box,`rx="5" fill="url(#hatch${live?1:0})" pointer-events="none"`);
         if(L.malla[id])s+=r(box,`rx="5" fill="url(#malla${live?1:0})" pointer-events="none"`);
         const half=sf(id)<1, isz=half?28:32, tx=g.v?box.x+5:box.x+6;
@@ -1611,12 +1626,12 @@ function layoutSvg(L,m,live){
     }
     const n=L.cintas[b];
     for(let j=0;j<n;j++){
-      const W=BED_W[b]+(j+1)*1.3/(n+1); const [x1,y1]=g.P(0.3,W),[x2,y2]=g.P(11.5,W);
+      const W=BED_W[b]+(j+1)*BW/(n+1); const [x1,y1]=g.P(B0-0.2,W),[x2,y2]=g.P(B0+BL,W);
       s+=`<g pointer-events="none" opacity=".75"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--c-agua)" stroke-width="1.4"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--c-agua)" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0.1 12"/></g>`;
     }
   }
   s+=lab;
-  if(L.cintas.some(n=>n>0)){const [x1,y1]=g.P(0.3,0.25),[x2,y2]=g.P(0.3,5.25);s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--c-agua)" stroke-width="5" stroke-linecap="round" pointer-events="none"/>`}
+  if(L.cintas.some(n=>n>0)){const [x1,y1]=g.P(B0-0.2,0.25),[x2,y2]=g.P(B0-0.2,GH_W-0.25);s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--c-agua)" stroke-width="5" stroke-linecap="round" pointer-events="none"/>`}
   L.elems.forEach(e=>{
     const [x,y]=g.P(e.x,e.y), E=ELEM[e.t]; let sh;
     if(e.t==='trampa')sh=`<rect x="${x-8}" y="${y-11}" width="16" height="22" rx="2" fill="${E.c}" stroke="var(--fg)" stroke-width="1"/>`;
@@ -1628,7 +1643,7 @@ function layoutSvg(L,m,live){
   return {s,vb:g.vb};
 }
 function renderDisenarSvg(){const o=layoutSvg(LAY,D.mes,true);const svg=$('#d-svg');svg.setAttribute('viewBox',o.vb);svg.innerHTML=o.s}
-function renderPlano(){const o=layoutSvg(recoLayout(11),11,false);$('#plano').innerHTML=`<svg viewBox="${o.vb}" role="img" aria-label="Plano recomendado del invernadero de 12 por 5,5 metros con sus sectores">${o.s}</svg>`}
+function renderPlano(){const o=layoutSvg(recoLayout(11),11,false);$('#plano').innerHTML=`<svg viewBox="${o.vb}" role="img" aria-label="Plano recomendado del invernadero de 12 por 5,3 metros con sus sectores">${o.s}</svg>`}
 function legendHtml(){return `<span><span class="dot" style="background:var(--c-agua)"></span>Cinta de goteo · matriz</span>`+Object.values(ELEM).map(E=>`<span><span class="dot" style="background:${E.c}"></span>${E.l?E.l+' = ':''}${E.n}</span>`).join('')+`<span><span class="dot" style="background:var(--bad)"></span>Rayado rojo = fuera de temporada</span>`}
 function renderDisenar(){
   const m=D.mes;
@@ -1656,13 +1671,13 @@ function renderDisenar(){
   $('#d-money').innerHTML=ent.length?ent.map(([id,v])=>`<div class="mrow"><span style="display:flex;align-items:center;gap:6px">${icon(id,20)}${esc(EXTRA[id].corto||CMAP[id].n)}</span><div class="bar-track"><div class="bar" style="width:${v/mx*100}%;background:${ccol(id)}"></div></div><span class="num">${money(v)}</span></div>`).join('')
     :'<div class="empty small">Planta módulos para ver cuánto pueden vender.</div>';
   const fac=isSummer(m)?1:[2,10].includes(m)?0.7:[3,9].includes(m)?0.5:0.3;
-  {const sums=[0,1,2].filter(b=>LAY.camas[b]&&LAY.cintas[b]).map(b=>{const q=LAY.cintas[b]*66;const need=planted(LAY).filter(([k])=>bedOf(k)===b).reduce((a,[k,id])=>a+(EXTRA[id].agua||4*MOD_A)*sf(k),0)*fac;return q&&need?Math.round(need/q*60)+' min':null}).filter(Boolean);$('#d-riego-sum').textContent=sums.length?sums.join(' · '):'';}
+  {const sums=[0,1,2].filter(b=>LAY.camas[b]&&LAY.cintas[b]).map(b=>{const q=LAY.cintas[b]*BL*6;const need=planted(LAY).filter(([k])=>bedOf(k)===b).reduce((a,[k,id])=>a+(EXTRA[id].agua||4*MOD_A)*sf(k),0)*fac;return q&&need?Math.round(need/q*60)+' min':null}).filter(Boolean);$('#d-riego-sum').textContent=sums.length?sums.join(' · '):'';}
   $('#d-riego').innerHTML='<div class="list">'+[0,1,2].map(b=>{
     if(!LAY.camas[b])return `<div class="row"><div class="main"><b>Cama ${b+1}</b><span class="small muted">Sin construir</span></div></div>`;
-    const n=LAY.cintas[b], q=n*11*5*1.2;
+    const n=LAY.cintas[b], q=n*BL*5*1.2;
     const need=planted(LAY).filter(([k])=>bedOf(k)===b).reduce((a,[k,id])=>a+(EXTRA[id].agua||4*MOD_A)*sf(k),0)*fac;
     const min=q?Math.round(need/q*60):0;
-    return `<div class="row"><div class="main"><b>Cama ${b+1}</b><span class="small muted num">${n} cinta${n===1?'':'s'} · ${n*11*5} goteros · ${nf.format(q)} L/h · necesita ${nf.format(need)} L/día</span></div><div class="side">${need?(q?`<b class="num">${min} min</b><span class="small muted">al día</span>`:'<span class="chip warn">Sin cinta</span>'):'<span class="small muted">Sin cultivo</span>'}</div></div>`}).join('')+'</div>'+
+    return `<div class="row"><div class="main"><b>Cama ${b+1}</b><span class="small muted num">${n} cinta${n===1?'':'s'} · ${n*BL*5} goteros · ${nf.format(q)} L/h · necesita ${nf.format(need)} L/día</span></div><div class="side">${need?(q?`<b class="num">${min} min</b><span class="small muted">al día</span>`:'<span class="chip warn">Sin cinta</span>'):'<span class="small muted">Sin cultivo</span>'}</div></div>`}).join('')+'</div>'+
     `<p class="small muted" style="margin-top:6px">Goteros cada 20 cm de 1,2 L/h. Si pasa de 20 minutos, dividir en dos riegos (mañana y mediodía). Regar siempre en la mañana.</p>`;
   const items=[]; const built=LAY.camas.filter(Boolean).length; const P=planted(LAY);
   if(built){items.push(['Estacas y lienza para marcar camas',`${built*4} estacas`]);}
@@ -1670,7 +1685,7 @@ function renderDisenar(){
   const tomPl=P.filter(([,v])=>v==='tomate').reduce((a,[k])=>a+10*sf(k),0);
   const hojaA=P.filter(([,v])=>v!=='tomate').reduce((a,[k])=>a+MOD_A*sf(k),0);
   const tc=LAY.cintas.reduce((a,b)=>a+b,0);
-  if(tc){items.push(['Cinta de goteo (gotero cada 20 cm)',`${Math.ceil(tc*11*1.1/10)*10} m`],['Matriz PE 16 mm','6 m'],['Conectores inicio de cinta',`${tc} + 3 repuesto`],['Tapones final de cinta',`${tc} + 3 repuesto`])}
+  if(tc){items.push(['Cinta de goteo (gotero cada 20 cm)',`${Math.ceil(tc*BL*1.1/10)*10} m`],['Matriz PE 16 mm','6 m'],['Conectores inicio de cinta',`${tc} + 3 repuesto`],['Tapones final de cinta',`${tc} + 3 repuesto`])}
   const cnt={}; P.forEach(([k,v])=>{cnt[v]=cnt[v]||{f:0,n:0,pl:0};cnt[v].f+=sf(k);cnt[v].n++;cnt[v].pl+=plantsSector(v,k)});
   Object.entries(cnt).forEach(([id,o])=>{items.push([MARCO[id]?`Plantines de ${CMAP[id].n.toLowerCase()}`:`Semilla de ${CMAP[id].n.toLowerCase()}`,MARCO[id]?`${Math.ceil(o.pl*1.1)}${id==='lechuga'?' (3 tandas)':''}`:`${o.n} sobre${o.n>1?'s':''}`,id])});
   items.push(['Costo detallado de plantines','ver pestaña Plantines']);
@@ -1704,16 +1719,16 @@ function toggleSplit(mid){
   const L=LAY;
   if(L.split[mid]){const c=L.mods[mid+'a']||L.mods[mid+'b'];const ml=L.malla[mid+'a']||L.malla[mid+'b'];
     ['a','b'].forEach(s=>{delete L.mods[mid+s];delete L.malla[mid+s]});delete L.split[mid];if(c)L.mods[mid]=c;if(ml)L.malla[mid]=true;
-    D.tip={title:`Módulo ${mid} unido`,lines:[{t:'Vuelve a ser un módulo entero de 1,30 × 2,5 m (3,3 m²).'}]};}
+    D.tip={title:`Módulo ${mid} unido`,lines:[{t:'Vuelve a ser un módulo entero de 1,10 × 2,3 m (2,5 m²).'}]};}
   else{const c=L.mods[mid],ml=L.malla[mid];delete L.mods[mid];delete L.malla[mid];L.split[mid]=true;
     ['a','b'].forEach(s=>{if(c)L.mods[mid+s]=c;if(ml)L.malla[mid+s]=true});
-    D.tip={title:`Módulo ${mid} dividido en ${mid}a y ${mid}b`,lines:[{t:'Cada mitad mide 1,30 × 1,25 m (1,6 m²). Sirve para dos cultivos rápidos (rúcula y rabanito) o para el mismo cultivo sembrado con 3 semanas de diferencia, así una mitad siempre está lista para vender.'}]};}
+    D.tip={title:`Módulo ${mid} dividido en ${mid}a y ${mid}b`,lines:[{t:'Cada mitad mide 1,10 × 1,1 m (1,2 m²). Sirve para dos cultivos rápidos (rúcula y rabanito) o para el mismo cultivo sembrado con 3 semanas de diferencia, así una mitad siempre está lista para vender.'}]};}
 }
 function tapAt(Lm,Wm,elId){
   const L=LAY;
   if(D.mode==='elementos'){
     if(elId){L.elems=L.elems.filter(e=>e.id!==elId);D.tip=null}
-    else{ if(Lm<0||Lm>12||Wm<0||Wm>5.5)return;
+    else{ if(Lm<0||Lm>GH_L||Wm<0||Wm>GH_W)return;
       const near=L.elems.find(e=>Math.hypot(e.x-Lm,e.y-Wm)<0.35);
       if(near)L.elems=L.elems.filter(e=>e!==near);
       else{ if(L.elems.length>=40)return; L.elems.push({id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:D.elem,x:+Lm.toFixed(2),y:+Wm.toFixed(2)});
@@ -1721,17 +1736,17 @@ function tapAt(Lm,Wm,elId){
     }
     saveLayout();renderDisenar();return;
   }
-  const b=BED_W.findIndex(w=>Wm>=w&&Wm<=w+1.3); if(b<0)return;
+  const b=BED_W.findIndex(w=>Wm>=w&&Wm<=w+BW); if(b<0)return;
   const i=[0,1,2,3].find(i=>Lm>=MOD_L(i)-0.15&&Lm<=MOD_L(i)+MOD_W+0.15); const mid=i!=null?modId(b,i):null;
   const id=mid?(L.split[mid]?mid+(Lm<MOD_L(i)+MOD_W/2?'a':'b'):mid):null;
   if(D.mode==='camas'){
     L.camas[b]=!L.camas[b];
     if(!L.camas[b]){L.cintas[b]=0;[0,1,2,3].forEach(j=>{const m=modId(b,j);delete L.split[m];['','a','b'].forEach(s=>{delete L.mods[m+s];delete L.malla[m+s]})});D.tip={title:`Cama ${b+1} desarmada`,lines:[{t:'Se quitaron sus cintas y cultivos.'}]}}
-    else D.tip={title:`Cama ${b+1} preparada`,lines:[{t:'Cama en el suelo de 1,30 × 11 m (14,3 m²): sacar malezas, mullir 25–30 cm, guano o compost 3–4 kg/m² (unos 50 kg, 10 baldes) y cal dolomita 150 g/m² si el suelo es ácido. El abono basal de cada cultivo se pone al plantar.'},{t:['Cama 1 (lado sur): para lo alto y de temporada, como el tomate, así no tapa la luz a las demás.','Cama 2 (centro): para hierbas de corte que se quedan fijas y rebrotan.','Cama 3 (lado norte): para rotación rápida, lo que se cosecha entero y se vuelve a plantar.'][b]}]};
+    else D.tip={title:`Cama ${b+1} preparada`,lines:[{t:'Cama en el suelo de 1,10 × 10 m (11 m²): sacar malezas, mullir 25–30 cm, guano o compost 3–4 kg/m² (unos 40 kg, 8 baldes) y cal dolomita 150 g/m² si el suelo es ácido. El abono basal de cada cultivo se pone al plantar.'},{t:['Cama 1 (lado sur): para lo alto y de temporada, como el tomate, así no tapa la luz a las demás.','Cama 2 (centro): para hierbas de corte que se quedan fijas y rebrotan.','Cama 3 (lado norte): para rotación rápida, lo que se cosecha entero y se vuelve a plantar.'][b]}]};
   } else if(!L.camas[b]){D.tip={title:'Primero la cama',lines:[{t:`La cama ${b+1} no está preparada. Ve al paso 1 y tócala.`,w:1}]};renderDisenar();return}
   else if(D.mode==='riego'){
     L.cintas[b]=(L.cintas[b]+1)%5; const n=L.cintas[b];
-    D.tip={title:`Cama ${b+1}: ${n} cinta${n===1?'':'s'}`,lines:[{t:n?`${n*11} m de cinta, ${n*55} goteros y ${nf.format(n*66)} L/h en total.`:'Se sacaron las cintas.'},{t:'Tomate: 2 cintas (una por hilera). Hojas y hierbas: 3 para mojar los 1,30 m. Siembra directa que se seca en las orillas: 4.'}]};
+    D.tip={title:`Cama ${b+1}: ${n} cinta${n===1?'':'s'}`,lines:[{t:n?`${n*BL} m de cinta, ${n*BL*5} goteros y ${nf.format(n*BL*6)} L/h en total.`:'Se sacaron las cintas.'},{t:'Tomate: 2 cintas (una por hilera). Hojas y hierbas: 3 para mojar los 1,10 m. Siembra directa que se seca en las orillas: 4.'}]};
   } else if(D.mode==='plantar'){
     if(!mid)return;
     if(D.crop==='__split')toggleSplit(mid);
@@ -1779,7 +1794,7 @@ const PL_VECES={pimenton:1,aji:1,tomate:1,acelga:2,albahaca:1,ciboulette:1,perej
 const SEM={rucula:{gm2:1.5,gs:5},rabanito:{gm2:3,gs:10},cilantro:{gm2:4,gs:10},eneldo:{gm2:1.5,gs:5},espinaca:{gm2:4,gs:10}};
 const SEM_PRECIO=1500, ALMACIGO=15;
 const sectorLen=k=>/[ab]$/.test(k)?MOD_W/2-0.04:MOD_W;
-function rowsOf(id){const m=MARCO[id];return m.hil||Math.floor((1.30-m.dh)/m.dh+1e-9)+1}
+function rowsOf(id){const m=MARCO[id];return m.hil||Math.floor((BW-m.dh)/m.dh+1e-9)+1}
 function perRow(id,len){const m=MARCO[id];return Math.floor((len-m.dp)/m.dp+1e-9)+1}
 const plantsIn=(id,len)=>MARCO[id]?rowsOf(id)*perRow(id,len):0;
 const plantsSector=(id,k)=>plantsIn(id,sectorLen(k));
@@ -1806,7 +1821,7 @@ function plCalc(){
       rows.push({id,c,ks,esp,plantas,comprar,pu,costo:comprar*pu,anoPl,anoCosto:anoPl*pu,
         calc:`${Math.round(m.dh*100)} cm entre hileras × ${Math.round(m.dp*100)} cm entre plantas → ${rowsOf(id)} hileras × ${perRow(id,MOD_W)} = ${plantsIn(id,MOD_W)} por módulo`});
     } else if(SEM[id]){
-      const s=SEM[id], area=ks.reduce((a,k)=>a+1.30*sectorLen(k),0);
+      const s=SEM[id], area=ks.reduce((a,k)=>a+BW*sectorLen(k),0);
       const cyc=c.dias[1]+c.span+7, g=area*s.gm2*Math.min(1,c.int/cyc), n=siembrasAno(c), sobresAno=Math.max(1,Math.ceil(g*n/s.gs)), sobres1=Math.max(1,Math.ceil(area*s.gm2/s.gs));
       const ps=+PLC.sem[id]||SEM_PRECIO;
       seeds.push({id,c,ks,area,g,n,sobresAno,sobres1,ps,costo1:sobres1*ps,anoCosto:sobresAno*ps});
@@ -1929,7 +1944,7 @@ function replantas(id,L){
 }
 function fertTotals(L){
   const init={guano:0,sft:0,urea:0,sk:0,cal:0}, ano={guano:0,sft:0,urea:0,sk:0,cal:0};
-  planted(L).forEach(([k,id])=>{const f=FERT[id]; if(!f)return; const a=1.30*sectorLen(k); const pl=MARCO[id]?plantsSector(id,k):0; const R=replantas(id,L);
+  planted(L).forEach(([k,id])=>{const f=FERT[id]; if(!f)return; const a=BW*sectorLen(k); const pl=MARCO[id]?plantsSector(id,k):0; const R=replantas(id,L);
     const b={guano:f.g*a,sft:(f.sftPl?f.sftPl*pl:(f.sft||0)*a)/1000,cal:f.cal?0.15*a:0};
     Object.entries(b).forEach(([p,v])=>{init[p]+=v;ano[p]+=v*(1+(R-1)*0.5)});
     f.cob.forEach(cb=>{const v=cb[1]*(cb[2]==='planta'?pl:a)*cobApps(cb)/1000;init[cb[0]]+=v;ano[cb[0]]+=v*R});
@@ -2489,6 +2504,121 @@ function wIcon(k){const sun='<circle cx="16" cy="16" r="6" fill="#f2b705"/>'+[0,
   return `<svg width="40" height="40" viewBox="0 0 34 34" aria-hidden="true">${s[k]||s.nube}</svg>`}
 const i18nDay=d=>diffDays(d,today())===0?'Hoy':diffDays(d,today())===1?'Mañana':DIAS[d.getDay()]+' '+d.getDate();
 
+/* ---------- Vista 3D del invernadero (túnel con laterales enrollables, como el de Máfil) ---------- */
+const V3SRC=window.INVERNADERO_V3||{three:'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',orbit:'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js'};
+const V3={on:false,ready:false,loading:false,curt:1,curtT:1,anim:false};
+const AREA_MODO=()=>lsGet('inv-modo')||'3d';
+function loadJs(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function webglOk(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'))}catch(e){return false}}
+async function v3Init(){
+  if(V3.ready||V3.loading)return; V3.loading=true; $('#v3-load').hidden=false; $('#v3-load').textContent='Cargando vista 3D…';
+  try{if(!window.THREE)await loadJs(V3SRC.three);if(!THREE.OrbitControls)await loadJs(V3SRC.orbit)}catch(e){V3.loading=false;$('#v3-load').hidden=true;$('#area3d').hidden=true;$('#area-wrap').hidden=false;document.querySelectorAll('#area-modo [data-modo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.modo==='2d'));toast('No se pudo cargar la vista 3D (revisa internet). Se muestra el plano.');return}
+  const T=THREE, box=$('#area3d'), cv=$('#v3-canvas');
+  const R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:false}); R.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); R.outputEncoding=T.sRGBEncoding; R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.05; R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap;
+  const S3=new T.Scene(); S3.fog=new T.Fog(0xbcdcf2,70,190);
+  {const c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d');const gr=x.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#1c64c9');gr.addColorStop(.55,'#4f9fe6');gr.addColorStop(1,'#cfe6f5');x.fillStyle=gr;x.fillRect(0,0,4,256);const st=new T.CanvasTexture(c);st.encoding=T.sRGBEncoding;S3.background=st;}
+  const cam=new T.PerspectiveCamera(45,1,0.1,300);
+  const ctl=new T.OrbitControls(cam,cv); ctl.enableDamping=true; ctl.dampingFactor=.08; ctl.maxPolarAngle=Math.PI*0.495; ctl.minDistance=2; ctl.maxDistance=40;
+  S3.add(new T.HemisphereLight(0xcfe8ff,0x5a4a32,.62));
+  const sun=new T.DirectionalLight(0xfff6e5,1.0); sun.position.set(9,16,-6); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); const sc=sun.shadow.camera; sc.left=-12;sc.right=12;sc.top=14;sc.bottom=-6;sc.far=50; sun.target.position.set(0,0,6); S3.add(sun,sun.target);
+  const M=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.9,metalness:0,...o});
+  const metal=M(0xc9ced6,{metalness:.75,roughness:.35}), film=new T.MeshStandardMaterial({color:0xf7f9fb,emissive:0x8a929c,emissiveIntensity:.35,transparent:true,opacity:.62,roughness:.3,side:T.DoubleSide,depthWrite:false});
+  const filmSide=new T.MeshStandardMaterial({color:0xf4f7fa,emissive:0x8a929c,emissiveIntensity:.3,transparent:true,opacity:.78,roughness:.4,side:T.DoubleSide,depthWrite:false});
+  // suelo
+  const grass=new T.Mesh(new T.PlaneGeometry(260,260),M(0x4c8a2a)); grass.rotation.x=-Math.PI/2; grass.receiveShadow=true; S3.add(grass);
+  const apron=new T.Mesh(new T.PlaneGeometry(GH_W+4,GH_L+4.5),M(0x9a5a32)); apron.rotation.x=-Math.PI/2; apron.position.set(0,.005,6); apron.receiveShadow=true; S3.add(apron);
+  const floor=new T.Mesh(new T.PlaneGeometry(GH_W,GH_L),M(0x9c7a52)); floor.rotation.x=-Math.PI/2; floor.position.set(0,.01,6); floor.receiveShadow=true; S3.add(floor);
+  // árboles de fondo
+  [[-16,0,4],[-14,0,22],[15,0,18],[18,0,2],[-24,0,-10],[22,0,-14]].forEach(([x,y,z],i)=>{const g=new T.Group();const tr=new T.Mesh(new T.CylinderGeometry(.25,.35,2.4,8),M(0x6b4a2e));tr.position.y=1.2;tr.castShadow=true;g.add(tr);
+    [[0,3.6,0,2.4],[1.1,3.0,.4,1.7],[-1,3.1,-.3,1.8]].forEach(([a,b,c,r])=>{const s=new T.Mesh(new T.SphereGeometry(r,14,10),M(i%2?0x2f6b2a:0x3c7d34));s.position.set(a,b,c);s.castShadow=true;g.add(s)});g.position.set(x,y,z);g.scale.setScalar(1+((i*37)%5)/10);S3.add(g)});
+  // estructura: perfil del arco
+  const HW=GH_W/2, H0=2.0, RISE=1.6, L=GH_L; const archY=x=>H0+RISE*Math.sqrt(Math.max(0,1-(x/HW)**2));
+  const prof=[]; for(let i=0;i<=28;i++){const x=-HW+i*(2*HW/28);prof.push([x,archY(x)])}
+  const tube=(pts,r=.035)=>{const m=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)),false,'catmullrom',0),pts.length*4,r,8,false),metal);m.castShadow=true;return m};
+  for(let z=0;z<=L;z+=2){S3.add(tube([[-HW,0,z],[-HW,H0,z],...prof.map(([x,y])=>[x,y,z]),[HW,H0,z],[HW,0,z]]))}
+  [[0,H0+RISE],[-HW,H0],[HW,H0],[-HW,.45],[HW,.45],[-1.9,archY(-1.9)],[1.9,archY(1.9)]].forEach(([x,y])=>S3.add(tube([[x,y,0],[x,y,L]],.03)));
+  // techo de film
+  const rg=new T.BufferGeometry(), pos=[], idx=[]; prof.forEach(([x,y])=>{pos.push(x,y,0,x,y,L)}); for(let i=0;i<prof.length-1;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)} rg.setAttribute('position',new T.Float32BufferAttribute(pos,3)); rg.setIndex(idx); rg.computeVertexNormals();
+  const roof=new T.Mesh(rg,film); roof.renderOrder=2; S3.add(roof);
+  // frontones
+  const gable=(hole)=>{const sh=new T.Shape();sh.moveTo(-HW,0);sh.lineTo(-HW,H0);prof.forEach(([x,y])=>sh.lineTo(x,y));sh.lineTo(HW,0);sh.lineTo(-HW,0);if(hole){const h=new T.Path();h.moveTo(-.8,0);h.lineTo(.8,0);h.lineTo(.8,2.05);h.lineTo(-.8,2.05);h.lineTo(-.8,0);sh.holes.push(h)}const m=new T.Mesh(new T.ShapeGeometry(sh,24),filmSide);m.renderOrder=2;return m};
+  const front=gable(true); front.position.z=-.001; S3.add(front); const back=gable(false); back.position.z=L+.001; S3.add(back);
+  [[-.8,0,-.8,2.05],[.8,0,.8,2.05],[-.8,2.05,.8,2.05],[-HW,0,-HW,H0],[HW,0,HW,H0],[-1.6,0,-1.6,2.6],[1.6,0,1.6,2.6],[-HW,H0,HW,H0]].forEach(([a,b,c,d])=>S3.add(tube([[a,b,0],[c,d,0]],.03)));
+  [[-HW,0,L,-HW,H0,L],[HW,0,L,HW,H0,L],[-1.6,0,L,-1.6,2.6,L],[1.6,0,L,1.6,2.6,L]].forEach(([a,b,c,d,e,f])=>S3.add(tube([[a,b,c],[d,e,f]],.03)));
+  // puertas abiertas
+  [-1,1].forEach(s=>{const g=new T.Group();const leaf=new T.Mesh(new T.PlaneGeometry(.8,2.0),filmSide);leaf.position.set(s*.4,1.0,0);g.add(leaf);g.add(tube([[0,0,0],[0,2,0],[s*.8,2,0],[s*.8,0,0],[0,0,0]],.025));g.position.set(s*.8,0,0);g.rotation.y=s*-1.9;S3.add(g)});
+  // logo verde
+  const logo=new T.Mesh(new T.CircleGeometry(.2,32),M(0x1f7a3a,{roughness:.5})); logo.position.set(-.45,2.55,-.02); logo.rotation.y=Math.PI; S3.add(logo);
+  // laterales: zócalo, franja superior y cortina enrollable con manivela naranja
+  const sideGroup=[]; [-1,1].forEach(s=>{const x=s*HW;
+    const skirt=new T.Mesh(new T.PlaneGeometry(L,.45),filmSide);skirt.rotation.y=Math.PI/2;skirt.position.set(x,.225,L/2);S3.add(skirt);
+    const top=new T.Mesh(new T.PlaneGeometry(L,.2),filmSide);top.rotation.y=Math.PI/2;top.position.set(x,1.9,L/2);S3.add(top);
+    const cur=new T.Mesh(new T.PlaneGeometry(L,1),filmSide);cur.rotation.y=Math.PI/2;S3.add(cur);
+    const roll=new T.Mesh(new T.CylinderGeometry(.055,.055,L,10),filmSide);roll.rotation.x=Math.PI/2;roll.position.set(x+s*.02,0,L/2);S3.add(roll);
+    const crank=new T.Group();const hub=new T.Mesh(new T.BoxGeometry(.12,.16,.1),M(0xf26a1b,{roughness:.5}));crank.add(hub);const arm=new T.Mesh(new T.BoxGeometry(.03,.03,.32),M(0x8a8f98,{metalness:.6}));arm.position.z=-.16;crank.add(arm);S3.add(crank);
+    sideGroup.push({s,x,cur,roll,crank})});
+  const setCurt=v=>{sideGroup.forEach(({s,x,cur,roll,crank})=>{const bottom=.45, topY=1.8, y=bottom+(topY-bottom)*v; const h=Math.max(.02,topY-y);cur.scale.y=h;cur.position.set(x,y+h/2,L/2);roll.position.y=y;crank.position.set(x+s*.12,y,-.08)})};
+  setCurt(V3.curt);
+  // camas y plantas (se rehacen con los datos)
+  const dyn=new T.Group(); S3.add(dyn);
+  const texCache={}; const tex=id=>{if(texCache[id])return texCache[id];const c=document.createElement('canvas');c.width=c.height=128;const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;const im=new Image();im.onload=()=>{c.getContext('2d').drawImage(im,0,0,128,128);t.needsUpdate=true;v3Render()};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">${ICON[id]||''}</svg>`);texCache[id]=t;return t};
+  const textSprite=(txt,bg,fg,w=1)=>{const c=document.createElement('canvas');const ctx=c.getContext('2d');ctx.font='600 34px Inter, sans-serif';const tw=ctx.measureText(txt).width+28;c.width=Math.ceil(tw);c.height=52;ctx.font='600 34px Inter, sans-serif';ctx.fillStyle=bg;const r=24;ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(c.width-r,0);ctx.quadraticCurveTo(c.width,0,c.width,r);ctx.lineTo(c.width,52-r);ctx.quadraticCurveTo(c.width,52,c.width-r,52);ctx.lineTo(r,52);ctx.quadraticCurveTo(0,52,0,52-r);ctx.lineTo(0,r);ctx.quadraticCurveTo(0,0,r,0);ctx.fill();ctx.fillStyle=fg;ctx.textBaseline='middle';ctx.fillText(txt,14,27);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;const sp=new T.Sprite(new T.SpriteMaterial({map:t,depthTest:false,sizeAttenuation:false}));sp.scale.set(w*c.width/52*.038,.038,1);sp.renderOrder=5;sp.userData.lbl=1;return sp};
+  const soilM=M(0x6e4b2f), soilEmpty=M(0x80593a), hitM=new T.MeshBasicMaterial({visible:false}), ringM=new T.MeshBasicMaterial({color:0xf2c12e,transparent:true,opacity:.85,side:T.DoubleSide});
+  const BX=BED_W.map(w=>w+BW/2-GH_W/2);
+  V3.build=()=>{
+    while(dyn.children.length)dyn.remove(dyn.children[0]);
+    V3.hits=[];
+    for(let b=0;b<3;b++){if(!LAY.camas[b])continue;const x=BX[b];
+      const n=LAY.cintas[b]; for(let j=0;j<n;j++){const xx=x-BW/2+(j+1)*BW/(n+1);const tp=new T.Mesh(new T.BoxGeometry(.018,.012,BL),M(0x1e2a36));tp.position.set(xx,.135,B0+BL/2);dyn.add(tp)}
+      for(let i=0;i<4;i++){const mid=modId(b,i);(LAY.split[mid]?[mid+'a',mid+'b']:[mid]).forEach(id=>{
+        const [L0,dL]=sectorRange(id); const zc=L0+dL/2; const st=sectorState(id);
+        const bed=new T.Mesh(new T.BoxGeometry(BW,.12,dL-.02),st.empty?soilEmpty:soilM);bed.position.set(x,.06,zc);bed.receiveShadow=true;bed.castShadow=true;dyn.add(bed);
+        const hit=new T.Mesh(new T.BoxGeometry(BW,1.2,dL),hitM);hit.position.set(x,.6,zc);hit.userData.sec=id;dyn.add(hit);V3.hits.push(hit);
+        if(st.empty){const lb=textSprite(`${id} · vacío`,'rgba(255,255,255,.75)','#5b4632');lb.position.set(x,.35,zc);dyn.add(lb);return}
+        const c=st.c, fruto=['tomate','pimenton','aji'].includes(c.id), cols=fruto?2:3, rows=Math.max(2,Math.round(dL/(fruto?.5:.42)));
+        const k=[.55,.4,.62,.85,1,1][st.stage], base=c.id==='tomate'?1.25:fruto?.8:.42, sz=base*k;
+        const mat=new T.SpriteMaterial({map:tex(c.id),transparent:true,opacity:st.stage===0?.38:1,alphaTest:.05});
+        for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){const sp=new T.Sprite(mat);sp.center.set(.5,0);sp.scale.set(sz,sz,1);sp.position.set(x-BW/2+(q+.5)*BW/cols,.12,L0+(r+.5)*dL/rows);dyn.add(sp)}
+        if(fruto&&st.stage>0)for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){const stk=new T.Mesh(new T.CylinderGeometry(.008,.008,2.0,4),M(0xd8d2c2));stk.position.set(x-BW/2+(q+.5)*BW/cols,1.0,L0+(r+.5)*dL/rows);dyn.add(stk)}
+        if(st.stage===4){const ring=new T.Mesh(new T.RingGeometry(.72,.8,48),ringM);ring.rotation.x=-Math.PI/2;ring.scale.z=1;ring.scale.set(BW/1.3,dL/1.3,1);ring.position.set(x,.13,zc);dyn.add(ring)}
+        const tag=`${id} · ${EXTRA[c.id]?.corto||c.n}${st.stage?` · día ${Math.max(0,st.dd)}`:''}`;const lb=textSprite(tag,'rgba(255,255,255,.88)','#1c1f2e');lb.position.set(x,(fruto?.2:.12)+sz+.18,zc);dyn.add(lb);
+        if(st.tk&&st.tk.length){const bd=textSprite(String(st.tk.length),st.late?'#c43a2c':'#b86e00','#ffffff',.7);bd.position.set(x+.5,(fruto?.2:.12)+sz+.5,zc);dyn.add(bd)}
+        if(LAY.malla[id]){const sh=new T.Mesh(new T.PlaneGeometry(BW+.1,dL),new T.MeshBasicMaterial({color:0x223322,transparent:true,opacity:.28,side:T.DoubleSide,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(x,1.85,zc);dyn.add(sh)}
+      })}
+    }
+    v3Render();
+  };
+  const views={afuera:[[-8.5,4.6,-7.5],[0,1.2,5]],adentro:[[0,1.65,.4],[0,.7,8]],arriba:[[0,17,6.01],[0,0,6]],lado:[[11,3.5,6],[0,1,6]]};
+  V3.view=k=>{let [p,t]=views[k];if(cam.aspect<1&&k!=='adentro'){p=p.map((v,i)=>t[i]+(v-t[i])*1.6)}cam.position.set(...p);ctl.target.set(...t);ctl.update();v3Render()};
+  const resize=()=>{const w=box.clientWidth||600,h=box.clientHeight||420;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();ctl.maxDistance=cam.aspect<1?60:40;v3Render()};
+  new ResizeObserver(resize).observe(box);
+  let raf=0; const loop=()=>{raf=0;ctl.update();const far=cam.position.distanceTo(ctl.target)>13;const alto=cam.position.y>6.5;film.opacity=alto?.12:.62;filmSide.opacity=alto?.25:.78;dyn.children.forEach(o=>{if(o.userData.lbl)o.visible=!far});if(V3.anim){const d=V3.curtT-V3.curt;if(Math.abs(d)>.005){V3.curt+=d*.12;setCurt(V3.curt);v3Render()}else{V3.curt=V3.curtT;setCurt(V3.curt);V3.anim=false}}R.render(S3,cam);if(V3.anim)raf=requestAnimationFrame(loop)};
+  window.v3Render=()=>{if(!raf)raf=requestAnimationFrame(loop)};
+  ctl.addEventListener('change',v3Render);
+  V3.curtain=()=>{V3.curtT=V3.curtT>.5?0:1;V3.anim=true;v3Render();$('#v3-curt').textContent=V3.curtT>.5?'Cerrar laterales':'Abrir laterales'};
+  // tocar y mantener presionado sobre un sector
+  const ray=new T.Raycaster(), mv=new T.Vector2(); let pd=null, lt=null;
+  const pick=e=>{const r=cv.getBoundingClientRect();mv.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mv,cam);const h=ray.intersectObjects(V3.hits||[]);return h[0]?h[0].object.userData.sec:null};
+  cv.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,t:Date.now(),sec:pick(e)};clearTimeout(lt);if(pd.sec)lt=setTimeout(()=>{if(pd&&pd.sec){radial(pd.sec,pd.x,pd.y);pd=null}},520)});
+  cv.addEventListener('pointermove',e=>{if(pd&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>8){clearTimeout(lt);pd=null}
+    if(e.pointerType==='mouse'&&!pd){const s=pick(e);cv.style.cursor=s?'pointer':'grab';if(s){const st=sectorState(s);showTip(`<b>Sector ${s}</b><span>${st.empty?'Vacío':esc(st.c.n)+' · '+STAGE[st.stage]}</span><span class="muted">Toca para ver · mantén presionado para acciones</span>`,e.clientX,e.clientY)}else hideTip()}});
+  cv.addEventListener('pointerup',()=>{clearTimeout(lt);if(pd&&pd.sec&&Date.now()-pd.t<520)sectorSheet(pd.sec);pd=null});
+  cv.addEventListener('pointerleave',()=>{clearTimeout(lt);hideTip()});
+  cv.addEventListener('contextmenu',e=>{e.preventDefault();const s=pick(e);if(s)radial(s,e.clientX,e.clientY)});
+  V3.ready=true; V3.loading=false; $('#v3-load').hidden=true; resize(); V3.view('afuera'); V3.build();
+}
+function setAreaModo(m){
+  lsSet('inv-modo',m); const tres=m==='3d'&&webglOk();
+  document.querySelectorAll('#area-modo [data-modo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.modo===(tres?'3d':'2d')));
+  $('#area3d').hidden=!tres; $('#area-wrap').hidden=tres;
+  if(tres){if(!V3.ready)v3Init();else{V3.build()}}
+}
+function initV3(){
+  $('#area-modo').addEventListener('click',e=>{const b=e.target.closest('[data-modo]');if(b)setAreaModo(b.dataset.modo)});
+  $('#v3-ctrl').addEventListener('click',e=>{const b=e.target.closest('[data-v3]');if(!b||!V3.ready)return;const k=b.dataset.v3;if(k==='curt')V3.curtain();else V3.view(k)});
+  if(!webglOk()){$('#area-modo').hidden=true}
+}
+
 /* ---------- Portada y área invernadero ---------- */
 const AICO={drop:'<path d="M12 3C9 7.5 6 10.5 6 14.5a6 6 0 0 0 12 0C18 10.5 15 7.5 12 3z"/>',
  sprout:'<path d="M12 21v-9"/><path d="M12 13C12 9 9 7 5 7c0 4 3 6 7 6z"/><path d="M12 11c0-3.5 2.5-5.5 6.5-5.5 0 3.5-2.5 5.5-6.5 5.5z"/>',
@@ -2524,17 +2654,17 @@ function renderArea(){
   let s=`<defs><pattern id="grava" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="var(--floor)"/><circle cx="2" cy="3" r="1.1" fill="var(--floor-dot)"/><circle cx="7" cy="8" r="1" fill="var(--floor-dot)"/></pattern>
    <pattern id="surco${g.v?'v':'h'}" width="${g.v?14:300}" height="${g.v?300:14}" patternUnits="userSpaceOnUse"><rect width="300" height="300" fill="var(--soil)"/>${g.v?'<line x1="7" y1="0" x2="7" y2="300" stroke="var(--soil-dark)" stroke-width="2"/>':'<line x1="0" y1="7" x2="300" y2="7" stroke="var(--soil-dark)" stroke-width="2"/>'}</pattern>
    <radialGradient id="glow"><stop offset="0" stop-color="#ffe27a" stop-opacity=".9"/><stop offset="1" stop-color="#ffe27a" stop-opacity="0"/></radialGradient></defs>`;
-  s+=R(g.R(-.08,-.08,12.16,5.66),'rx="14" fill="var(--frame)"');
-  s+=R(g.R(0,0,12,5.5),'rx="10" fill="url(#grava)"');
-  const [dx,dy]=g.P(0,2.75); s+=g.v?`<rect x="${dx-40}" y="${dy-10}" width="80" height="12" rx="3" fill="var(--frame-light)"/>`:`<rect x="${dx-10}" y="${dy-40}" width="12" height="80" rx="3" fill="var(--frame-light)"/>`;
+  s+=R(g.R(-.08,-.08,GH_L+.16,GH_W+.16),'rx="14" fill="var(--frame)"');
+  s+=R(g.R(0,0,GH_L,GH_W),'rx="10" fill="url(#grava)"');
+  const [dx,dy]=g.P(0,GH_W/2); s+=g.v?`<rect x="${dx-40}" y="${dy-10}" width="80" height="12" rx="3" fill="var(--frame-light)"/>`:`<rect x="${dx-10}" y="${dy-40}" width="12" height="80" rx="3" fill="var(--frame-light)"/>`;
   const tx=g.v?dx:dx-22, ty=g.v?dy-16:dy; s+=`<text x="${tx}" y="${ty}" font-size="11" fill="var(--muted)" text-anchor="middle" ${g.v?'':`transform="rotate(-90 ${tx} ${ty})"`}>Puerta</text>`;
   let over=''; const cmap=climaMap();
   for(let b=0;b<3;b++){
-    const bed=g.R(0.5,BED_W[b],11,1.3);
+    const bed=g.R(B0,BED_W[b],BL,BW);
     if(!L.camas[b]){s+=R(bed,'rx="8" fill="none" stroke="var(--soil)" stroke-width="2.5" stroke-dasharray="8 7"');continue}
     s+=R(bed,`rx="8" fill="url(#surco${g.v?'v':'h'})"`);
     for(let i=0;i<4;i++){const mid=modId(b,i); (L.split[mid]?[mid+'a',mid+'b']:[mid]).forEach(id=>{
-      const [L0,dL]=sectorRange(id), box=g.R(L0,BED_W[b],dL,1.3), st=sectorState(id);
+      const [L0,dL]=sectorRange(id), box=g.R(L0,BED_W[b],dL,BW), st=sectorState(id);
       if(st.empty){over+=R(box,`rx="7" fill="transparent" data-sec="${id}" tabindex="0" aria-label="Sector ${id} vacío"`)+`<text x="${box.x+box.w/2}" y="${box.y+box.h/2+4}" text-anchor="middle" font-size="11" fill="var(--soil-text)" pointer-events="none">${id} · vacío</text>`;return}
       const c=st.c, half=sf(id)<1, landscape=box.w>box.h, cols=landscape?(half?2:3):2, rows=landscape?1:(half?2:3);
       const sc=[.55,.5,.72,.88,1,1][st.stage], cw=box.w/cols, ch=(box.h-16)/rows, isz=Math.min(cw,ch)*.86*sc;
@@ -2560,7 +2690,7 @@ function renderArea(){
   {const tt=tempsOn(today(),cmap);var clChip=`<a class="chip clchip ${tt.tmax>=30?'warn':''}" href="#clima">${tt.src==='registro'?'Hoy':'Hoy aprox.'} ${Math.round(tt.tmax)}° / ${Math.round(tt.tmin)}°</a>`}
   $('#area-chips').innerHTML=clChip+`<span class="chip ${hoy?'warn':'ok'}">${hoy?hoy+' tareas hoy':'Al día'}</span>${listos?`<span class="chip sunchip">${listos} para cosechar</span>`:''}${vac?`<span class="chip">${vac} por plantar</span>`:''}`;
   $('#dk-hoy').textContent=hoy||''; $('#dk-cosechar').textContent=listos||''; $('#dk-plantar').textContent=vac||'';
-  renderGantt();
+  renderGantt(); if(V3.ready&&!$('#area3d').hidden)V3.build();
   $('#area-leg').innerHTML=`<span><i class="lg-bar"></i>Avance hasta la cosecha</span><span><i class="lg-dot" style="background:var(--warn)"></i>Tareas pendientes</span><span><i class="lg-dot" style="background:var(--sun)"></i>Listo para cosechar</span><span><i class="lg-dot" style="background:var(--shade-solid)"></i>Con malla</span>`;
 }
 /* --- Portada --- */
@@ -2705,7 +2835,7 @@ function initArea(){
 }
 
 /* ---------- Inicio ---------- */
-$('#hdr-ico').innerHTML=['tomate','lechuga','rabanito','albahaca','ciboulette','acelga','eneldo'].map(i=>icon(i,34)).join(''); renderPlano(); renderLinea(); renderCal(); initCalc(); initForms(); guideAccordion(); initDisenar(); initPlantines(); initMetas(); initGame(); initArea(); loadOM(); initCharts(); renderFertTbl(); renderVarGuide(); renderAll(); route(); connect();
+$('#hdr-ico').innerHTML=['tomate','lechuga','rabanito','albahaca','ciboulette','acelga','eneldo'].map(i=>icon(i,34)).join(''); renderPlano(); renderLinea(); renderCal(); initCalc(); initForms(); guideAccordion(); initDisenar(); initPlantines(); initMetas(); initGame(); initArea(); loadOM(); initCharts(); initV3(); renderFertTbl(); renderVarGuide(); renderAll(); route(); connect();
 </script>
 
 </body>
