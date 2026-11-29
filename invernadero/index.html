@@ -493,6 +493,19 @@ td.neg,td .neg{color:var(--bad)}
 .cama-res{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
 .cr-items{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:4px}.cr-it{display:inline-flex;align-items:center;gap:4px;font-size:.88rem}
 svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.area-tools{display:flex;justify-content:flex-end;margin:4px 0}
+.cr-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.oct-bar{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin-top:6px}
+.oct{position:relative;aspect-ratio:1/1.15;border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--cc) 22%,var(--surface));border:1px solid color-mix(in srgb,var(--cc) 55%,var(--line))}
+.oct.vac{background:repeating-linear-gradient(45deg,var(--surface-2) 0 4px,transparent 4px 8px);border:1px dashed var(--line)}
+.oct svg{width:70%;height:auto;max-width:26px}.oct-a{position:absolute;right:1px;bottom:1px;line-height:0}.oct-a svg{width:14px}
+.oct-n{position:absolute;left:3px;top:1px;font-size:.62rem;color:var(--muted)}
+.oct-m{display:flex;justify-content:space-between;margin-top:2px;font-size:.72rem}
+.tr-rows{display:flex;flex-direction:column;gap:8px}
+.tr-row{display:grid;grid-template-columns:22px 1fr 1fr 1fr auto;gap:6px;align-items:end;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.tr-row .fld span{font-size:.72rem}.tr-row select{min-width:0}
+.tr-n{width:22px;height:22px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-size:.75rem;font-weight:700;margin-bottom:10px}
+@media (max-width:520px){.tr-row{grid-template-columns:22px 1fr auto}.tr-row label:nth-of-type(2),.tr-row label:nth-of-type(3){grid-column:2/4}.tr-row>button,.tr-row>span:last-child{grid-column:3;grid-row:1;align-self:end}.tr-row label:nth-of-type(1){grid-column:2}}
 @media (max-width:520px){.hdr-ico .ico:nth-child(n+5){display:none}}
 @media (max-width:520px){.tl-row{grid-template-columns:92px 1fr}.kpi .val{font-size:1.25rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -551,6 +564,7 @@ svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
     <div class="area-chips" id="area-chips"></div>
   </div>
   <p class="hint small" id="area-hint">Toca un sector para verlo. <b>Mantén presionado</b> para acciones rápidas.</p>
+  <div class="area-tools"><button class="btn sm" type="button" data-tramos="">Dividir camas por octavos</button></div>
   <div class="seg view-seg" id="area-modo" aria-label="Vista"><button type="button" data-modo="3d" aria-pressed="true">Vista 3D</button><button type="button" data-modo="2d" aria-pressed="false">Plano</button></div>
   <div class="area3d" id="area3d" hidden><canvas id="v3-canvas" aria-label="Invernadero en 3D. Arrastra para girar, pellizca para acercar. Toca un sector para verlo; mantén presionado para acciones."></canvas>
     <div class="v3-ctrl" id="v3-ctrl"><button type="button" data-v3="afuera">Afuera</button><button type="button" data-v3="adentro">Adentro</button><button type="button" data-v3="arriba">Arriba</button><button type="button" data-v3="lado">Lado</button><button type="button" data-v3="curt" id="v3-curt">Cerrar laterales</button></div>
@@ -707,6 +721,7 @@ svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
     <p class="muted small">Ármenlo paso a paso, igual que en terreno.</p>
     <div class="seg steps-seg" id="d-steps"></div>
     <p class="note small" id="d-instr"></p>
+    <button class="btn sm" type="button" data-tramos="" style="margin-top:8px">Dividir camas por octavos (hasta dónde va cada cultivo)</button>
   </section>
   <div class="d-layout">
     <div class="d-canvas">
@@ -2920,9 +2935,71 @@ function camasResumen(){
     const items=Object.entries(tot);return {b,items,n:items.reduce((a,[,v])=>a+v,0)}});
 }
 function renderCamasResumen(){const el=$('#area-camas');if(!el)return;const R=camasResumen();
-  el.innerHTML=R.length?`<div class="sec-head"><h3>Plantas por cama</h3><span class="small muted">según las siembras anotadas</span></div><div class="camas-res">${R.map(r=>`<div class="cama-res"><b>Cama ${r.b+1}</b><span class="small muted">${nf.format(r.n)} plantas</span><div class="cr-items">${r.items.length?r.items.map(([id,n])=>`<span class="cr-it">${icon(id,22)}${esc(EXTRA[id]?.corto||CMAP[id].n)} <b>${n?nf.format(n):'—'}</b></span>`).join(''):'<span class="small muted">Vacía</span>'}</div></div>`).join('')}</div>`:'';}
-document.addEventListener('click',e=>{const c=e.target.closest('[data-cant]');if(c){cantSheet(c.dataset.cant);return}
+  el.innerHTML=R.length?`<div class="sec-head"><h3>Plantas por cama</h3><span class="small muted">según las siembras anotadas</span></div><div class="camas-res">${R.map(r=>`<div class="cama-res"><div class="cr-top"><b>Cama ${r.b+1}</b><button class="btn sm" type="button" data-tramos="${r.b}">Dividir</button></div><span class="small muted">${nf.format(r.n)} plantas</span>${tramosBar(tramosDeCama(r.b))}<div class="cr-items">${r.items.length?r.items.map(([id,n])=>`<span class="cr-it">${icon(id,22)}${esc(EXTRA[id]?.corto||CMAP[id].n)} <b>${n?nf.format(n):'—'}</b></span>`).join(''):'<span class="small muted">Vacía</span>'}</div></div>`).join('')}</div>`:'';}
+document.addEventListener('click',e=>{const tr=e.target.closest('[data-tramos]');if(tr){tramosSheet(tr.dataset.tramos===''?undefined:+tr.dataset.tramos);return}
+  const c=e.target.closest('[data-cant]');if(c){cantSheet(c.dataset.cant);return}
   const d=e.target.closest('[data-asoc-del]');if(d){const [sec,id]=d.dataset.asocDel.split('|');quitarAsoc(sec,id)}});
+
+/* ---------- Dividir cada cama en octavos: "desde la puerta hasta tal octavo va tal cultivo" ---------- */
+const OCT_M=BL/8; // 1,25 m por octavo
+const mFmt=v=>v.toLocaleString('es-CL',{maximumFractionDigits:2});
+const octSec=(b,o)=>{const mid=modId(b,Math.floor(o/2));return LAY.split[mid]?mid+(o%2?'b':'a'):mid};
+function tramosDeCama(b){ // lee el diseño actual de la cama como tramos
+  const cells=[...Array(8)].map((_,o)=>{const k=octSec(b,o);return {c:LAY.mods[k]||'',a:(asocDe(k)[0])||''}});
+  const T=[];cells.forEach((x,o)=>{const l=T[T.length-1];if(l&&l.c===x.c&&l.a===x.a)l.h=o+1;else T.push({c:x.c,a:x.a,h:o+1})});return T;
+}
+function tramosCells(T){const out=[];let o=0;T.forEach(t=>{for(;o<t.h&&o<8;o++)out.push({c:t.c,a:t.a})});while(out.length<8)out.push({c:'',a:''});return out}
+function tramosBar(T){return `<div class="oct-bar" aria-hidden="true">${tramosCells(T).map((x,o)=>`<div class="oct ${x.c?'':'vac'}" style="--cc:${x.c?ccol(x.c):'transparent'}">${x.c?icon(x.c,24):''}${x.a?`<span class="oct-a">${icon(x.a,16)}</span>`:''}<span class="oct-n">${o+1}</span></div>`).join('')}</div>
+  <div class="oct-m small muted"><span>Puerta</span><span>${nf.format(BL/2)} m</span><span>${nf.format(BL)} m · fondo</span></div>`}
+function tramosSheet(b0){
+  let b=b0??Math.max(0,LAY.camas.findIndex(Boolean)), T=tramosDeCama(b);
+  const crops=CULT.filter(x=>EXTRA[x.id]?.corto);
+  const opt=(sel,vacio)=>`<option value="">${vacio}</option>`+crops.map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${esc(x.n)}</option>`).join('');
+  const draw=()=>{
+    $('#tr-bar').innerHTML=tramosBar(T);
+    $('#tr-rows').innerHTML=T.map((t,i)=>{const desde=i?T[i-1].h:0;return `<div class="tr-row" data-i="${i}"><span class="tr-n">${i+1}</span>
+      <label class="fld"><span>Cultivo</span><select data-k="c">${opt(t.c,'Vacío')}</select></label>
+      <label class="fld"><span>Asociado</span><select data-k="a" ${t.c?'':'disabled'}>${opt(t.a,'Sin asociar')}</select></label>
+      <label class="fld"><span>Hasta</span><select data-k="h">${[...Array(8)].map((_,o)=>o+1).filter(o=>o>desde).map(o=>`<option value="${o}" ${o===t.h?'selected':''}>octavo ${o} (${mFmt(o*OCT_M)} m)</option>`).join('')}</select></label>
+      ${T.length>1?`<button type="button" class="btn sm" data-tdel="${i}" aria-label="Quitar tramo ${i+1}">×</button>`:'<span></span>'}</div>`}).join('');
+    $('#tr-add').disabled=T.length>=8;
+    const asocMal=T.filter(t=>t.c&&t.a&&asocInfo(t.c,t.a)[0]<0);
+    $('#tr-warn').hidden=!asocMal.length;$('#tr-warn').textContent=asocMal.map(t=>`${CMAP[t.c].n} con ${CMAP[t.a].n.toLowerCase()}: ${asocInfo(t.c,t.a)[2]}`).join(' ');
+  };
+  const fix=()=>{for(let i=0;i<T.length;i++){const desde=i?T[i-1].h:0;if(T[i].h<=desde)T[i].h=Math.min(8,desde+1)}T=T.filter((t,i)=>!i||t.h>T[i-1].h);T[T.length-1].h=8;T.forEach(t=>{if(!t.c||t.a===t.c)t.a=''})};
+  openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--plum)">${aico('swap',30)}</span><div><span class="eyebrow">Dividir la cama en octavos (${mFmt(OCT_M)} m cada uno)</span><h3>¿Hasta dónde va cada cultivo?</h3></div></div>
+    <div class="seg" id="tr-cama" style="margin:6px 0 10px">${[0,1,2].map(i=>`<button type="button" data-b="${i}" aria-pressed="${i===b}">Cama ${i+1}</button>`).join('')}</div>
+    <div id="tr-bar"></div>
+    <p class="small muted" style="margin:8px 0">Cuenten desde la puerta. Ejemplo: tomate con albahaca hasta el octavo 1, lechuga hasta el 2, morrón hasta el 5 y ají hasta el 8.</p>
+    <div id="tr-rows" class="tr-rows"></div>
+    <p class="small note" id="tr-warn" hidden></p>
+    <div class="form-actions" style="margin-top:10px"><button type="button" class="btn" id="tr-add">+ Agregar tramo</button><button type="button" class="btn primary" id="tr-save">Guardar cama</button><button type="button" class="btn" data-close>Cancelar</button></div>`,{focus:false});
+  draw();
+  $('#tr-cama').addEventListener('click',e=>{const x=e.target.closest('[data-b]');if(!x)return;b=+x.dataset.b;T=tramosDeCama(b);$('#tr-cama').querySelectorAll('button').forEach(z=>z.setAttribute('aria-pressed',z===x));draw()});
+  $('#tr-rows').addEventListener('change',e=>{const s=e.target.closest('select');if(!s)return;const i=+s.closest('.tr-row').dataset.i;const k=s.dataset.k;T[i][k]=k==='h'?+s.value:s.value;if(k==='h'&&i===T.length-1&&+s.value<8)T.push({c:'',a:'',h:8});fix();draw()});
+  $('#tr-rows').addEventListener('click',e=>{const d=e.target.closest('[data-tdel]');if(!d)return;const i=+d.dataset.tdel;const h=T[i].h;T.splice(i,1);if(i&&i===T.length)T[i-1].h=h;fix();draw()});
+  $('#tr-add').addEventListener('click',()=>{const l=T[T.length-1],desde=T.length>1?T[T.length-2].h:0;if(l.h-desde<2&&l.h===8){toast('El último tramo ya mide un octavo: cambien su "hasta" primero');return}
+    l.h=Math.max(desde+1,l.h===8?7:l.h);T.push({c:'',a:'',h:8});fix();draw()});
+  $('#tr-save').addEventListener('click',()=>guardarTramos(b,T));
+}
+async function guardarTramos(b,T){
+  const cells=tramosCells(T), cambios=[];
+  if(!LAY.camas[b])LAY.camas[b]=true;
+  for(let i=0;i<4;i++){const mid=modId(b,i), A=cells[2*i], B=cells[2*i+1], same=A.c===B.c&&A.a===B.a, was=!!LAY.split[mid];
+    ['','a','b'].forEach(s=>{delete LAY.mods[mid+s];delete LAY.malla[mid+s];delete LAY.asoc[mid+s]});
+    if(same){delete LAY.split[mid];if(A.c){LAY.mods[mid]=A.c;if(A.a)LAY.asoc[mid]=[A.a]}}
+    else{LAY.split[mid]=true;[[A,'a'],[B,'b']].forEach(([x,s])=>{if(x.c){LAY.mods[mid+s]=x.c;if(x.a)LAY.asoc[mid+s]=[x.a]}})}
+  }
+  // mover cada siembra activa de esta cama al octavo donde quedó su cultivo
+  const secsB=sectorsOf(LAY).filter(k=>bedOf(k)===b), tiene=(k,c)=>LAY.mods[k]===c||asocDe(k).includes(c);
+  S.siembras.filter(s=>!s.terminada&&s.modulo&&bedOf(s.modulo)===b&&/^\d\.\d[ab]?$/.test(s.modulo)).forEach(s=>{
+    if(secsB.includes(s.modulo)&&tiene(s.modulo,s.cultivo))return;
+    const mid=s.modulo.slice(0,3), cand=secsB.filter(k=>tiene(k,s.cultivo)), to=cand.find(k=>k.slice(0,3)===mid)||cand[0];
+    if(to&&to!==s.modulo)cambios.push([s.id,to])});
+  if(cambios.length&&S.db&&S.canWrite){try{for(const [id,to] of cambios)await S.db.doc('siembras/'+id).update({modulo:to})}catch(e){toast('Algunas siembras no se pudieron mover')}}
+  saveLayout();renderDisenar();renderArea();closeSheet();
+  toast(`Cama ${b+1} guardada: ${T.filter(t=>t.c).map(t=>(EXTRA[t.c]?.corto||'')+(t.a?' + '+(EXTRA[t.a]?.corto||'').toLowerCase():'')).join(', ')||'vacía'}`);
+}
 
 /* ---------- Línea de tiempo y diagrama de flujo (fichas técnicas) ---------- */
 const FASE_N={prep:'Preparar suelo',est:'Prendimiento',ger:'Germinación',crec:'Crecimiento',flor:'Flor y cuaja',cos:'Cosecha'};
