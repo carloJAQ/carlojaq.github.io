@@ -2767,7 +2767,7 @@ async function v3Init(){
   const apron=new T.Mesh(new T.PlaneGeometry(GH_W+4,GH_L+4.5),M(0x9a5a32)); apron.rotation.x=-Math.PI/2; apron.position.set(0,.005,6); apron.receiveShadow=true; S3.add(apron);
   const floor=new T.Mesh(new T.PlaneGeometry(GH_W,GH_L),M(0x9c7a52)); floor.rotation.x=-Math.PI/2; floor.position.set(0,.01,6); floor.receiveShadow=true; S3.add(floor);
   // árboles de fondo
-  [[-19,0,16],[-14,0,26],[15,0,18],[18,0,2],[-27,0,30],[22,0,-14]].forEach(([x,y,z],i)=>{const g=new T.Group();const tr=new T.Mesh(new T.CylinderGeometry(.25,.35,2.4,8),M(0x6b4a2e));tr.position.y=1.2;tr.castShadow=true;g.add(tr);
+  [[-22,0,30],[-12,0,34],[16,0,30],[26,0,14],[-30,0,18],[28,0,-6]].forEach(([x,y,z],i)=>{const g=new T.Group();const tr=new T.Mesh(new T.CylinderGeometry(.25,.35,2.4,8),M(0x6b4a2e));tr.position.y=1.2;tr.castShadow=true;g.add(tr);
     [[0,3.6,0,2.4],[1.1,3.0,.4,1.7],[-1,3.1,-.3,1.8]].forEach(([a,b,c,r])=>{const s=new T.Mesh(new T.SphereGeometry(r,14,10),M(i%2?0x2f6b2a:0x3c7d34));s.position.set(a,b,c);s.castShadow=true;g.add(s)});g.position.set(x,y,z);g.scale.setScalar(1+((i*37)%5)/10);S3.add(g)});
   // estructura: perfil del arco
   const HW=GH_W/2, H0=2.0, RISE=1.6, L=GH_L; const archY=x=>H0+RISE*Math.sqrt(Math.max(0,1-(x/HW)**2));
