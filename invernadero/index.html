@@ -521,6 +521,36 @@ svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 .lb-dia{padding:8px 0;border-top:1px solid var(--line)}.lb-dia:first-child{border-top:0}
 .lb-items{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}.lb-items li{display:flex;gap:8px;align-items:flex-start;font-size:.88rem}.lb-items svg{flex:none;margin-top:3px;color:var(--leaf)}
 .lb-ico{color:var(--leaf);display:inline-flex;vertical-align:-4px}.lb-pasos{margin:4px 0 6px;padding-left:20px;display:grid;gap:3px}
+#area-svg .av{cursor:pointer}
+#area-svg .av .av-b{transform-box:fill-box;transform-origin:50% 100%}
+#area-svg .av.walk .av-b{animation:avBob .32s ease-in-out infinite alternate}
+#area-svg .av.walk .leg.l{animation:avLeg .32s ease-in-out infinite alternate}#area-svg .av.walk .leg.r{animation:avLeg .32s ease-in-out infinite alternate-reverse}
+#area-svg .av .leg{transform-box:fill-box;transform-origin:50% 0}
+#area-svg .av.work.agachar .av-b{animation:avSquat 1.1s ease-in-out infinite}
+#area-svg .av.work.regar .av-b{animation:avTilt 1.6s ease-in-out infinite}
+#area-svg .av.work.arriba .av-b{animation:avReach .9s ease-in-out infinite alternate}
+#area-svg .av.work.mirar .av-b{animation:avSway 2.4s ease-in-out infinite}
+#area-svg .av .arm{transform-box:fill-box;transform-origin:50% 0}
+#area-svg .av.work.arriba .arm{transform:rotate(200deg)}#area-svg .av.work.regar .arm,#area-svg .av.work.agachar .arm{transform:rotate(-60deg)}
+#area-svg .fx{transform-box:fill-box;transform-origin:50% 100%}
+#area-svg .fx.drop{fill:#4aa3f0;animation:avDrop 1s linear infinite;animation-delay:calc(var(--k)*.25s)}#area-svg .fx.grain{fill:#f2c12e}
+#area-svg .fx.sprout{animation:avPop 2.2s ease-out infinite;animation-delay:calc(var(--k)*.5s)}
+#area-svg .fx.fruit{animation:avHop 1.4s ease-in-out infinite;animation-delay:calc(var(--k)*.3s)}
+#area-svg .fx.weed{animation:avPull 1.6s ease-in infinite;animation-delay:calc(var(--k)*.6s)}
+#area-svg .fx.dirt{fill:#8a5a2a;animation:avHop 1s ease-out infinite;animation-delay:calc(var(--k)*.2s)}
+#area-svg .fx.lupa{animation:avSway 2s ease-in-out infinite}
+#area-svg .fx.spark{animation:avTw 1.4s ease-in-out infinite;animation-delay:calc(var(--k)*.4s)}
+@keyframes avBob{to{transform:translateY(-1.5px)}}@keyframes avLeg{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+@keyframes avSquat{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.8) translateY(1px)}}
+@keyframes avTilt{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}}
+@keyframes avReach{to{transform:translateY(-2px)}}@keyframes avSway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes avDrop{0%{transform:translateY(0);opacity:1}100%{transform:translateY(12px);opacity:0}}
+@keyframes avPop{0%{transform:scale(0);opacity:0}30%{transform:scale(1.25);opacity:1}60%,100%{transform:scale(1);opacity:1}}
+@keyframes avHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes avPull{0%{transform:translateY(0);opacity:1}100%{transform:translateY(-9px) rotate(30deg);opacity:0}}
+@keyframes avTw{0%,100%{opacity:.2;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){#area-svg .av *{animation:none!important}}
+.area-scene{position:relative}.p2-cap{bottom:12px}
 @media (max-width:520px){.hdr-ico .ico:nth-child(n+5){display:none}}
 @media (max-width:520px){.tl-row{grid-template-columns:92px 1fr}.kpi .val{font-size:1.25rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -579,7 +609,7 @@ svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
     <div><h2>Área invernadero</h2><span class="small muted" id="area-sub"></span></div>
     <div class="area-chips" id="area-chips"></div>
   </div>
-  <p class="hint small" id="area-hint">Toca un sector para verlo. <b>Mantén presionado</b> para acciones rápidas.</p>
+  <p class="hint small" id="area-hint">Toca un sector para verlo. <b>Mantén presionado</b> para acciones rápidas. Toca a una persona del equipo para darle una labor.</p>
   <div class="area-tools"><button class="btn sm" type="button" data-tramos="">Dividir camas por octavos</button></div>
   <div class="seg view-seg" id="area-modo" aria-label="Vista"><button type="button" data-modo="3d" aria-pressed="true">Vista 3D</button><button type="button" data-modo="2d" aria-pressed="false">Plano</button></div>
   <div class="area3d" id="area3d" hidden><canvas id="v3-canvas" aria-label="Invernadero en 3D. Arrastra para girar, pellizca para acercar. Toca un sector para verlo; mantén presionado para acciones."></canvas>
@@ -588,6 +618,7 @@ svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
     <div class="v3-cap" id="v3-cap" hidden></div>
     <div class="v3-hint small" id="v3-hint">Arrastra para girar · ＋/－ o pellizca para acercar · doble toque: ir al sector · toca a una persona</div></div>
   <div class="area-scene" id="area-wrap"><svg id="area-svg" role="application" aria-label="Invernadero con sus sectores. Toca un sector para ver su estado; mantén presionado para acciones."></svg>
+    <div class="v3-cap p2-cap" id="p2-cap" hidden></div>
     <div class="area-empty" id="area-empty" hidden>
       <b>El invernadero está vacío</b><span class="small">Elijan cómo partir:</span>
       <button class="btn primary" type="button" id="area-reco">Usar plan recomendado</button>
@@ -1056,8 +1087,8 @@ svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 <!-- ============ LABORES ============ -->
 <div class="view" id="v-labores" hidden>
   <section>
-    <div class="sec-head"><h2>Labores</h2><div class="filters"><button class="btn sm" type="button" id="lb-3d">Recrear un día en 3D</button><button class="btn primary sm" type="button" data-labor="regar">+ Anotar labor</button></div></div>
-    <p class="small muted">Anoten cada trabajo: quién, qué, dónde y cuánto rato. El equipo lo repite en la vista 3D.</p>
+    <div class="sec-head"><h2>Labores</h2><div class="filters"><button class="btn sm" type="button" id="lb-3d">Recrear un día</button><button class="btn primary sm" type="button" data-labor="regar">+ Anotar labor</button></div></div>
+    <p class="small muted">Anoten cada trabajo: quién, qué, dónde y cuánto rato. Con «Empezar ahora», la persona queda trabajando en el plano mientras dura.</p>
   </section>
   <section class="panel"><div class="sec-head"><h3>Para hoy</h3></div><div id="lb-hoy"></div></section>
   <section class="panel"><div class="sec-head"><h3>Lo que hizo el equipo</h3><span class="small muted">últimos días con labores</span></div><div id="lb-log"></div></section>
@@ -1593,7 +1624,7 @@ function fillPersonas(){
 }
 const VR=[[()=>{renderInicio();renderGame();renderPreguntas()},'#kpis'],[renderSiembras,'#lista-siembras'],[()=>{fillMeses($('#fl-mes'),'Todos los meses');renderBitacora()},'#fl-tipo'],[()=>{fillMeses($('#bal-mes'),'Toda la temporada');renderBalance()},'#bal-kpis'],
  [renderFichas,'#mini-crops'],[renderDisenar,'#d-steps'],[()=>{fillPrecios();renderPlantines()},'#pl-body'],[renderCultivos,'#crop-grid'],[renderCultivo,'#cd-hero'],[renderMetas,'#m-grid'],
- [renderVentas,'#vt-kpis'],[renderPlagas,'#pg-riesgo'],[renderLabores,'#lb-hoy'],[renderClima,'#cl-today'],[renderArea,'#area-svg'],[renderPortada,'#cover-art']];
+ [renderVentas,'#vt-kpis'],[renderPlagas,'#pg-riesgo'],[renderLabores,'#lb-hoy'],[renderClima,'#cl-today'],[()=>{renderArea();p2Sync()},'#area-svg'],[renderPortada,'#cover-art']];
 const aLaVista=sel=>{const el=$(sel);if(!el)return false;const v=el.closest('.view');return !v||!v.hidden};
 function renderView(){VR.forEach(([f,s])=>{if(aLaVista(s))try{f()}catch(e){console.error(e)}})}
 function renderAll(){
@@ -2745,7 +2776,7 @@ const i18nDay=d=>diffDays(d,today())===0?'Hoy':diffDays(d,today())===1?'Mañana'
 /* ---------- Vista 3D del invernadero (túnel con laterales enrollables, como el de Máfil) ---------- */
 const V3SRC=window.INVERNADERO_V3||{three:'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',orbit:'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js'};
 const V3={on:false,ready:false,loading:false,curt:1,curtT:1,anim:false};
-const AREA_MODO=()=>lsGet('inv-modo')||'3d';
+const AREA_MODO=()=>'2d';
 function loadJs(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 function webglOk(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'))}catch(e){return false}}
 async function v3Init(){
@@ -2957,15 +2988,15 @@ async function v3Init(){
   V3.ready=true; V3.loading=false; $('#v3-load').hidden=true; $('#v3-retro').textContent=V3.retro?'Nítido':'Retro'; resize(); V3.view('afuera'); V3.build();
 }
 function setAreaModo(m){
-  lsSet('inv-modo',m); const tres=m==='3d'&&webglOk();
+  const tres=false;
   document.querySelectorAll('#area-modo [data-modo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.modo===(tres?'3d':'2d')));
   $('#area3d').hidden=!tres; $('#area-wrap').hidden=tres; if(!tres)renderArea();
-  if(tres){if(!V3.ready)v3Init();else{V3.build()}setTimeout(()=>V3play(),800)}
+  setTimeout(()=>{p2Sync();p2Play()},300)
 }
 function initV3(){
   $('#area-modo').addEventListener('click',e=>{const b=e.target.closest('[data-modo]');if(b)setAreaModo(b.dataset.modo)});
   $('#v3-ctrl').addEventListener('click',e=>{const b=e.target.closest('[data-v3]');if(!b||!V3.ready)return;const k=b.dataset.v3;if(k==='curt')V3.curtain();else if(k==='mas')V3.zoom(.65);else if(k==='menos')V3.zoom(1.5);else if(k==='recrear')recrearSheet();else if(k==='retro')V3.setRetro(!V3.retro);else if(k==='labor')laborForm('regar');else V3.view(k)});
-  if(!webglOk()){$('#area-modo').hidden=true}
+  $('#area-modo').hidden=true;
 }
 
 /* =================== LABORES: guía, registro y recreación en 3D =================== */
@@ -3004,24 +3035,28 @@ function laborForm(lid,o={}){
     <div class="full lab-pick" id="lb-pick">${LABORES.map(x=>`<button type="button" data-l="${x.id}" aria-pressed="${x.id===L.id}">${aico(x.ico,20)}<span>${esc(x.n.replace(/ \(.*\)/,''))}</span></button>`).join('')}</div>
     <div class="fld full"><span>¿Quiénes?</span><div class="seg" id="lb-who">${S.config.personas.map(p=>`<button type="button" data-p="${esc(p)}" aria-pressed="${p===yo}">${esc(p.split(' ')[0])}</button>`).join('')}</div></div>
     <label class="fld full">¿Dónde?<select name="lugar">${lugarOpts(o.lugar||'')}</select></label>
-    <div class="fld"><span>¿Cuándo?</span><div class="seg" id="lb-dia"><button type="button" data-d="${hoy}" aria-pressed="${(o.fecha||hoy)===hoy}">Hoy</button><button type="button" data-d="${ayer}" aria-pressed="${o.fecha===ayer}">Ayer</button></div></div>
-    <label class="fld">Fecha<input type="date" name="fecha" id="lb-fecha" value="${o.fecha||hoy}"></label>
-    <label class="fld">Tiempo de cada uno<select name="horas" id="lb-h">${HORAS.map(([v,l])=>`<option value="${v}" ${v===L.min?'selected':''}>${l}</option>`).join('')}</select></label>
+    <div class="fld full"><span>¿Ya la hicieron o empiezan ahora?</span><div class="seg" id="lb-modo"><button type="button" data-m="ahora" aria-pressed="${!o.fecha}">Empezar ahora</button><button type="button" data-m="hecha" aria-pressed="${!!o.fecha}">Ya la hicimos</button></div></div>
+    <div class="fld lb-hecha"><span>¿Cuándo?</span><div class="seg" id="lb-dia"><button type="button" data-d="${hoy}" aria-pressed="${(o.fecha||hoy)===hoy}">Hoy</button><button type="button" data-d="${ayer}" aria-pressed="${o.fecha===ayer}">Ayer</button></div></div>
+    <label class="fld lb-hecha">Fecha<input type="date" name="fecha" id="lb-fecha" value="${o.fecha||hoy}"></label>
+    <label class="fld"><span id="lb-h-l">Tiempo de cada uno</span><select name="horas" id="lb-h">${HORAS.map(([v,l])=>`<option value="${v}" ${v===L.min?'selected':''}>${l}</option>`).join('')}</select></label>
     <label class="fld">Nota<input name="nota" maxlength="140" placeholder="Ej: quedó la mitad, faltó pita"></label>
     <p class="small note full" id="lb-tip"></p>
     <div class="form-actions"><button class="btn primary" type="submit">Guardar labor</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`,{focus:false});
-  let lab=L.id;
+  let lab=L.id, modo=o.fecha?'hecha':'ahora';
+  const setModo=()=>{document.querySelectorAll('#lb-f .lb-hecha').forEach(el=>el.hidden=modo==='ahora');$('#lb-h-l').textContent=modo==='ahora'?'¿Cuánto rato va a durar?':'Tiempo de cada uno';$('#lb-modo').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===modo));$('#lb-f button[type=submit]').textContent=modo==='ahora'?'Empezar labor':'Guardar labor'};
+  $('#lb-modo').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){modo=b.dataset.m;setModo()}});
   const tip=()=>{const x=LMAP[lab];$('#lb-tip').innerHTML=`<b>${esc(x.n)}:</b> ${esc(x.cuando)} ${x.ojo?esc(x.ojo):''}`};
   $('#lb-pick').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;lab=b.dataset.l;$('#lb-pick').querySelectorAll('button').forEach(z=>z.setAttribute('aria-pressed',z===b));$('#lb-h').value=LMAP[lab].min;tip()});
   $('#lb-who').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')});
   $('#lb-dia').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;$('#lb-fecha').value=b.dataset.d;$('#lb-dia').querySelectorAll('button').forEach(z=>z.setAttribute('aria-pressed',z===b))});
-  tip();
+  tip();setModo();
   $('#lb-f').addEventListener('submit',async e=>{e.preventDefault();if(!S.db||!S.canWrite){toast('Sin conexión a los datos: no se guardó');return}
     const f=e.target,who=[...$('#lb-who').querySelectorAll('[aria-pressed="true"]')].map(b=>b.dataset.p);if(!who.length){toast('Elijan quién hizo la labor');return}
     const x=LMAP[lab],lugar=f.lugar.value,cid=lugar.startsWith('sec:')?LAY.mods[lugar.slice(4)]||'':'',nota=f.nota.value.trim();
-    try{for(const p of who)await S.db.collection('registros').add({tipo:'trabajo',persona:p,cultivo:cid,actividad:x.act,labor:x.id,lugar,horas:+f.horas.value||0,fecha:f.fecha.value||hoy,nota:lugarTxt(lugar)+(nota?' · '+nota:''),createdAt:Date.now()});
-      closeSheet();toast(`${x.n} anotado para ${who.map(p=>p.split(' ')[0]).join(' y ')} · +${xpReg({tipo:'trabajo',horas:+f.horas.value})} XP c/u`);
-      V3react(who.map(p=>({persona:p,labor:x.id,lugar})));
+    const ahora=modo==='ahora';
+    try{for(const p of who)await S.db.collection('registros').add({tipo:'trabajo',persona:p,cultivo:cid,actividad:x.act,labor:x.id,lugar,horas:+f.horas.value||0,fecha:ahora?hoy:(f.fecha.value||hoy),...(ahora?{inicio:Date.now()}:{}),nota:lugarTxt(lugar)+(nota?' · '+nota:''),createdAt:Date.now()});
+      closeSheet();toast(ahora?`${x.n} en marcha: ${who.map(p=>p.split(' ')[0]).join(' y ')} (lo ven en el plano)`:`${x.n} anotado para ${who.map(p=>p.split(' ')[0]).join(' y ')} · +${xpReg({tipo:'trabajo',horas:+f.horas.value})} XP c/u`);
+      if(ahora){if(location.hash!=='#area')location.hash='#area';setTimeout(()=>{p2Sync()},400)}else V3react(who.map(p=>({persona:p,labor:x.id,lugar})));
     }catch(err){toast('No se pudo guardar')}});
 }
 // Eventos de un día para recrear en 3D
@@ -3035,7 +3070,7 @@ function eventosDia(d){
 }
 const diasConLabor=()=>{const s=new Set();S.siembras.forEach(x=>x.fecha&&s.add(x.fecha));S.registros.filter(r=>r.tipo==='trabajo'||r.tipo==='cosecha').forEach(r=>s.add(r.fecha));(S.sanidad||[]).forEach(x=>s.add(x.fecha));return [...s].filter(Boolean).sort().reverse()};
 let V3Q=[];
-function V3react(evs){evs.forEach(e=>V3Q.push(e));if(V3.ready&&!$('#area3d').hidden&&!$('#v-area').hidden)V3play()}
+function V3react(evs){evs.forEach(e=>V3Q.push(e));if(!$('#v-area').hidden)p2Play()}
 async function V3play(cap){
   if(!V3.ready||V3.playing||!V3Q.length)return;V3.playing=true;const capEl=$('#v3-cap');
   while(V3Q.length){const ev=V3Q.shift();const p=V3.people.find(x=>x.name===ev.persona)||V3.people[0];if(!p)break;
@@ -3051,33 +3086,37 @@ async function V3play(cap){
 function recrearDia(d){
   const E=eventosDia(d);if(!E.length){toast('Ese día no hay labores anotadas');return}
   const dia=d===iso(today())?'Hoy':d===iso(addDays(today(),-1))?'Ayer':fDateY(d);
-  closeSheet();if(location.hash!=='#area')location.hash='#area';if(AREA_MODO()!=='3d')setAreaModo('3d');
+  closeSheet();if(location.hash!=='#area')location.hash='#area';
   V3Q=E.map(e=>({...e,dia,replay:true}));
-  const go=()=>{if(V3.ready){setTimeout(()=>{$('#area3d').scrollIntoView({block:'center',behavior:'smooth'});V3play()},300)}else setTimeout(go,300)};go();
+  setTimeout(()=>{$('#area-wrap').scrollIntoView({block:'center',behavior:'smooth'});p2Play()},350);
 }
 function recrearSheet(){
   const D=diasConLabor().slice(0,14);
-  openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--sky)">${aico('list',30)}</span><div><span class="eyebrow">Vista 3D</span><h3>Recrear un día</h3></div></div>
-    <p class="small muted">El equipo vuelve a hacer en el invernadero lo que se anotó ese día: caminan, plantan, riegan, cosechan…</p>
-    <div class="list">${D.length?D.map(d=>{const n=eventosDia(d).length;return `<div class="row"><div class="main"><b>${d===iso(today())?'Hoy':d===iso(addDays(today(),-1))?'Ayer':esc(fDateY(d))}</b><span class="small muted">${n} labor${n===1?'':'es'}</span></div><div class="side"><button class="btn sm primary" type="button" data-recrear="${d}">Ver en 3D</button></div></div>`}).join(''):'<p class="small muted">Aún no hay labores anotadas.</p>'}</div>`,{focus:false});
+  openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--sky)">${aico('list',30)}</span><div><span class="eyebrow">Plano del invernadero</span><h3>Recrear un día</h3></div></div>
+    <p class="small muted">El equipo vuelve a hacer en el plano lo que se anotó ese día: caminan, plantan, riegan, cosechan…</p>
+    <div class="list">${D.length?D.map(d=>{const n=eventosDia(d).length;return `<div class="row"><div class="main"><b>${d===iso(today())?'Hoy':d===iso(addDays(today(),-1))?'Ayer':esc(fDateY(d))}</b><span class="small muted">${n} labor${n===1?'':'es'}</span></div><div class="side"><button class="btn sm primary" type="button" data-recrear="${d}">Ver en el plano</button></div></div>`}).join(''):'<p class="small muted">Aún no hay labores anotadas.</p>'}</div>`,{focus:false});
 }
 function personaSheet(p){
+  const act=laborActiva(p.name);
   const ult=S.registros.filter(r=>r.persona===p.name&&r.tipo==='trabajo').sort((a,b)=>a.fecha<b.fecha?1:-1).slice(0,4);
   openSheet(`<div class="sh-head"><span class="sh-ico" style="color:${['var(--bad)','var(--sky)','var(--plum)'][p.i%3]}">${aico('sprout',30)}</span><div><span class="eyebrow">Equipo</span><h3>${esc(p.name)}</h3></div></div>
+   ${act?`<p class="note small">Trabajando: ${esc(LMAP[act.labor]?.n||act.actividad||'labor')} · ${esc(lugarTxt(act.lugar))} · quedan ${Math.max(1,Math.round((+act.inicio+(+act.horas)*36e5-Date.now())/6e4))} min.</p>`:''}
    ${ult.length?`<p class="eyebrow">Últimas labores</p><div class="list">${ult.map(r=>`<div class="row"><div class="main"><span>${esc(LMAP[r.labor]?.n||r.actividad||'')}</span><span class="small muted">${fDateY(r.fecha)} · ${esc(r.nota||'')}</span></div></div>`).join('')}</div>`:'<p class="small muted">Todavía no tiene labores anotadas.</p>'}
-   <div class="form-actions" style="margin-top:12px"><button class="btn primary" type="button" data-plab="${p.i}">Anotar labor</button><button class="btn" type="button" data-pmov="${p.i}">Mover a un sector</button>${ult.length?`<button class="btn" type="button" data-recrear="${ult[0].fecha}">Ver su último día</button>`:''}</div>`,{focus:false});
+   <div class="form-actions" style="margin-top:12px">${act?`<button class="btn primary" type="button" data-pfin="${p.i}">Terminar ${esc((LMAP[act.labor]?.n||'labor').toLowerCase())}</button>`:''}<button class="btn ${act?'':'primary'}" type="button" data-plab="${p.i}">Anotar labor</button><button class="btn" type="button" data-pmov="${p.i}">Mover a un sector</button>${ult.length?`<button class="btn" type="button" data-recrear="${ult[0].fecha}">Ver su último día</button>`:''}</div>`,{focus:false});
 }
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-labor]');if(a){laborForm(a.dataset.labor||'regar');return}
   const r=e.target.closest('[data-recrear]');if(r){recrearDia(r.dataset.recrear);return}
-  const pl=e.target.closest('[data-plab]');if(pl){const p=V3.people[+pl.dataset.plab];laborForm('regar',{persona:p&&p.name});return}
-  const pm=e.target.closest('[data-pmov]');if(pm){V3.moving=+pm.dataset.pmov;closeSheet();toast('Toca el sector adonde quieres que vaya');return}
+  const pl=e.target.closest('[data-plab]');if(pl){const p=P2.team[+pl.dataset.plab];laborForm('regar',{persona:p&&p.name});return}
+  const pf=e.target.closest('[data-pfin]');if(pf){closeSheet();terminarLabor(+pf.dataset.pfin);return}
+  const pm=e.target.closest('[data-pmov]');if(pm){P2.moving=+pm.dataset.pmov;closeSheet();toast('Toca el sector adonde quieres que vaya');return}
+  const av=e.target.closest('[data-av]');if(av){const p=P2.team[+av.dataset.av];if(p)personaSheet(p);return}
 });
 function renderLabores(){
   if(!$('#lb-hoy'))return; const T=allOpenTasks(1).filter(t=>t.date<=addDays(today(),1));
   $('#lb-hoy').innerHTML=T.length?`<div class="tasks">${T.slice(0,8).map(t=>taskRow(t,{})).join('')}</div>${T.length>8?`<p class="small muted">Y ${T.length-8} más en Equipo.</p>`:''}`:'<p class="small muted">No hay tareas pendientes para hoy.</p>';
   const D=diasConLabor().slice(0,7);
-  $('#lb-log').innerHTML=D.length?D.map(d=>{const E=eventosDia(d);return `<div class="lb-dia"><div class="cr-top"><b>${d===iso(today())?'Hoy':d===iso(addDays(today(),-1))?'Ayer':esc(fDateY(d))}</b><button class="btn sm" type="button" data-recrear="${d}">Ver en 3D</button></div>
+  $('#lb-log').innerHTML=D.length?D.map(d=>{const E=eventosDia(d);return `<div class="lb-dia"><div class="cr-top"><b>${d===iso(today())?'Hoy':d===iso(addDays(today(),-1))?'Ayer':esc(fDateY(d))}</b><button class="btn sm" type="button" data-recrear="${d}">Ver en el plano</button></div>
       <ul class="lb-items">${E.map(x=>`<li>${aico(LMAP[x.labor]?.ico||'list',16)}<span><b>${esc(x.persona.split(' ')[0])}</b> ${esc(x.txt)} <span class="muted">· ${esc(lugarTxt(x.lugar))}</span></span></li>`).join('')}</ul></div>`}).join('')
     :'<p class="small muted">Cuando anoten labores aparecen aquí, día por día.</p>';
   if(!$('#lb-guia').dataset.ok){$('#lb-guia').dataset.ok=1;$('#lb-guia').innerHTML=LABORES.map(x=>`<details class="acc pl-acc"><summary><span class="acc-t"><span class="lb-ico">${aico(x.ico,20)}</span> <b>${esc(x.n)}</b></span></summary><div class="acc-body">
@@ -3085,6 +3124,97 @@ function renderLabores(){
       <p class="small"><b>Herramientas:</b> ${esc(x.herr)}</p>${x.ojo?`<p class="small note">${esc(x.ojo)}</p>`:''}
       <button class="btn sm primary" type="button" data-labor="${x.id}" style="margin-top:6px">Anotar esta labor</button></div></details>`).join('')}
 }
+
+/* =================== EQUIPO EN EL PLANO (2D, liviano, tipo juego) =================== */
+// Cada persona camina por los pasillos hasta donde hace la labor y queda trabajando
+// mientras dura (según lo anotado). Las animaciones son CSS: no gastan batería si nadie se mueve.
+const PCOLS=['#e0442a','#2a7fd4','#9b3fb0'], PSKIN=['#f0c08a','#e8b07a','#d99f6c'];
+const P2={team:[],playing:false,moving:null,raf:0};
+const pasW=j=>j*(BW+PAS)+PAS/2;
+const nearPasW=w=>{let b=0,bd=99;for(let j=0;j<4;j++){const d=Math.abs(pasW(j)-w);if(d<bd){bd=d;b=j}}return b};
+const HOME=i=>({L:.45,W:GH_W/2+(i-1)*.55});
+function p2Team(){const ps=S.config.personas;ps.forEach((n,i)=>{if(!P2.team[i])P2.team[i]={i,name:n,...HOME(i),path:[],work:null,out:false};P2.team[i].name=n});P2.team.length=ps.length;return P2.team}
+// destino en metros (L a lo largo, W a lo ancho) para un lugar
+function p2Dest(lugar,p){
+  if(!lugar)return {L:GH_L/2,W:pasW(2)};
+  if(lugar.startsWith('zona:')){const z=lugar.slice(5),r=(Math.random()-.5);
+    if(z==='frente')return {L:-.42,W:GH_W/2+r*3.4,out:'frente'};
+    if(z==='fondo')return {L:GH_L+.42,W:GH_W/2+r*3.4,out:'fondo'};
+    if(z==='c1')return {L:GH_L/2+r*8,W:-.42,out:'c1'};
+    return {L:GH_L/2+r*8,W:GH_W+.42,out:'c3'}}
+  let b,Lc;
+  if(lugar.startsWith('cama:')){b=+lugar.slice(5);Lc=GH_L/2}
+  else{const sec=lugar.replace(/^sec:/,'');if(!/^\d\.\d[ab]?$/.test(sec))return {L:GH_L/2,W:pasW(2)};b=bedOf(sec);const [L0,dL]=sectorRange(sec);Lc=L0+dL/2}
+  const cw=p?p.W:GH_W/2, j=Math.abs(pasW(b)-cw)<=Math.abs(pasW(b+1)-cw)?b:b+1;
+  return {L:Lc,W:pasW(j),side:BED_W[b]+BW/2>pasW(j)?1:-1};
+}
+const OUTL=-.75, OUTB=GH_L+.75, OUTW0=-.75, OUTW1=GH_W+.75, DOORW=GH_W/2;
+const outPath2=(z,d)=>z==='frente'?[[OUTL,d.W],[d.L,d.W]]:z==='c1'?[[OUTL,OUTW0],[d.L,OUTW0],[d.L,d.W]]:z==='c3'?[[OUTL,OUTW1],[d.L,OUTW1],[d.L,d.W]]:[[OUTL,OUTW1],[OUTB,OUTW1],[OUTB,d.W],[d.L,d.W]];
+function p2Route(p,d){const P=[];let L=p.L,W=p.W;
+  if(p.out){const back=outPath2(p.out,{L,W}).reverse().slice(1);P.push(...back,[OUTL,DOORW]);if(!d.out)P.push([.45,DOORW]);L=d.out?OUTL:.45;W=DOORW}
+  else{const j0=nearPasW(W);if(L>.9&&L<GH_L-.9&&Math.abs(pasW(j0)-W)>.05)P.push([L,pasW(j0)]),W=pasW(j0);
+    if(d.out){P.push([.45,W],[.45,DOORW],[OUTL,DOORW]);L=OUTL;W=DOORW}}
+  if(d.out)P.push(...outPath2(d.out,d));
+  else{const inEnd=L<=.9||L>=GH_L-.9;if(Math.abs(d.W-W)>.05&&!inEnd){const le=(L+d.L)/2<GH_L/2?.45:GH_L-.45;P.push([le,W],[le,d.W])}else if(Math.abs(d.W-W)>.05)P.push([L,d.W]);P.push([d.L,d.W])}
+  p.path=P;p.out=d.out||false;p.side=d.side||0}
+function p2Walk(p,d){return new Promise(res=>{p2Route(p,d);p.onArrive=res;p2Anim()})}
+function p2Anim(){if(P2.raf)return;let last=performance.now();
+  const step=now=>{const dt=Math.min(.1,(now-last)/1000);last=now;let moving=false;
+    P2.team.forEach(p=>{if(!p.path.length)return;moving=true;const [tL,tW]=p.path[0],dL=tL-p.L,dW=tW-p.W,dd=Math.hypot(dL,dW),sp=1.6*dt;
+      if(dd<=sp){p.L=tL;p.W=tW;p.path.shift();if(!p.path.length){const f=p.onArrive;p.onArrive=null;f&&f()}}else{p.L+=dL/dd*sp;p.W+=dW/dd*sp}
+      const el=document.getElementById('av-'+p.i);if(el){const [x,y]=geo().P(p.L,p.W);el.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);el.classList.toggle('walk',!!p.path.length)}});
+    if(moving)P2.raf=requestAnimationFrame(step);else{P2.raf=0;p2Draw()}};
+  P2.raf=requestAnimationFrame(step)}
+const LFX={regar:'drops',plantar:'sprouts',sembrar:'sprouts',cosechar:'fruits',abonar:'grains',plagas:'look',desmalezar:'weeds',ralear:'weeds',preparar:'dirt',limpiar:'dirt'};
+const LPOSE={regar:'regar',plagas:'mirar',tutorar:'arriba',desbrotar:'arriba',despuntar:'arriba',ventilar:'arriba',malla:'arriba',deshojar:'arriba'};
+function avatarSvg(p){
+  const c=PCOLS[p.i%3],sk=PSKIN[p.i%3],w=p.work,pose=w?(LPOSE[w.labor]||'agachar'):'',fx=w?LFX[w.labor]||'spark':'';
+  const tool=w?{regar:`<g class="tool"><rect x="7" y="-15" width="8" height="6" rx="1.5" fill="#2e9e4f"/><path d="M15 -14 L20 -17" stroke="#2e9e4f" stroke-width="1.6"/></g>`,cosechar:`<g class="tool"><path d="M6 -12 h10 l-2 6 h-6z" fill="#b07a3a"/><path d="M7 -12 q4 -6 8 0" stroke="#8a5a2a" fill="none" stroke-width="1.2"/></g>`,abonar:`<g class="tool"><rect x="7" y="-14" width="8" height="7" rx="1" fill="#f2c12e"/></g>`,preparar:`<g class="tool"><path d="M12 -26 v18" stroke="#8a5a2a" stroke-width="1.6"/><rect x="9" y="-9" width="6" height="5" fill="#9aa3ad"/></g>`}[w.labor]||'':'';
+  const fxs=fx==='drops'?[0,1,2,3].map(k=>`<circle class="fx drop" cx="${18+k*1.5}" cy="-12" r="1.3" style="--k:${k}"/>`).join('')
+    :fx==='sprouts'?[0,1,2].map(k=>`<path class="fx sprout" d="M${8+k*6} 2 v-4 m0 0 q-3 -2 -4 0 m4 0 q3 -2 4 0" stroke="#3f9a3a" stroke-width="1.4" fill="none" style="--k:${k}"/>`).join('')
+    :fx==='fruits'?[0,1,2].map(k=>`<circle class="fx fruit" cx="${9+k*3}" cy="-4" r="2" fill="#e0452b" style="--k:${k}"/>`).join('')
+    :fx==='grains'?[0,1,2,3].map(k=>`<circle class="fx drop grain" cx="${10+k*2}" cy="-8" r="1" style="--k:${k}"/>`).join('')
+    :fx==='weeds'?[0,1].map(k=>`<path class="fx weed" d="M${10+k*5} 0 l-2 -5 m2 5 l2 -5" stroke="#6b8f2a" stroke-width="1.3" style="--k:${k}"/>`).join('')
+    :fx==='dirt'?[0,1,2].map(k=>`<circle class="fx dirt" cx="${10+k*3}" cy="0" r="1.4" style="--k:${k}"/>`).join('')
+    :fx==='look'?`<g class="fx lupa"><circle cx="16" cy="-14" r="3.5" fill="none" stroke="#1c1f2e" stroke-width="1.3"/><path d="M18.5 -11.5 l3 3" stroke="#1c1f2e" stroke-width="1.6"/></g>`
+    :fx?[0,1,2].map(k=>`<path class="fx spark" d="M${10+k*5} -18 l1 2 l2 1 l-2 1 l-1 2 l-1 -2 l-2 -1 l2 -1z" fill="#f2c12e" style="--k:${k}"/>`).join(''):'';
+  const flip=p.side<0?' scale(-1 1)':'';
+  const rest=w?Math.max(0,w.fin-Date.now()):0, tot=w?Math.max(1,w.fin-w.ini):1, pct=w?1-rest/tot:0;
+  const [x,y]=geo().P(p.L,p.W);
+  return `<g class="av ${pose?'work '+pose:''} ${p.path.length?'walk':''}" id="av-${p.i}" data-av="${p.i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" role="button" aria-label="${esc(p.name)}${w?' · '+esc(LMAP[w.labor]?.n||''):''}">
+   <ellipse cx="0" cy="1" rx="9" ry="3" fill="rgba(0,0,0,.22)"/>
+   <g class="av-in"${flip?` transform="${flip.trim()}"`:''}><g class="av-b">
+    <rect class="leg l" x="-5" y="-9" width="4" height="9" rx="1.5" fill="#3a3a46"/><rect class="leg r" x="1" y="-9" width="4" height="9" rx="1.5" fill="#3a3a46"/>
+    <rect x="-7" y="-21" width="14" height="13" rx="4" fill="${c}"/>
+    <rect class="arm" x="5" y="-20" width="4" height="10" rx="2" fill="${c}"/>${tool}
+    <circle cx="0" cy="-26" r="6" fill="${sk}"/><circle cx="2.2" cy="-26.5" r=".9" fill="#1a1a1a"/>
+    <ellipse cx="0" cy="-31" rx="9" ry="2" fill="#e6c25a"/><rect x="-4.5" y="-36" width="9" height="5" rx="2" fill="#e6c25a"/><rect x="-4.5" y="-32.5" width="9" height="1.4" fill="${c}"/>
+   </g>${fxs}</g>
+   <g class="av-tag"><rect x="-15" y="-49" width="30" height="10" rx="5" fill="var(--surface)" opacity=".92"/><text x="0" y="-41.6" text-anchor="middle" font-size="7.5" font-weight="700" fill="${c}">${esc(p.name.split(' ')[0])}</text></g>
+   ${w?`<g class="av-prog"><rect x="-12" y="4" width="24" height="3.5" rx="1.75" fill="var(--surface)" opacity=".9"/><rect x="-12" y="4" width="${(24*pct).toFixed(1)}" height="3.5" rx="1.75" fill="${c}"/></g>`:''}
+   <rect x="-12" y="-50" width="24" height="58" fill="transparent"/></g>`;
+}
+function p2Draw(){const svg=$('#area-svg');if(!svg||$('#area-wrap').hidden)return;let g=svg.querySelector('#team-layer');if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.id='team-layer';svg.appendChild(g)}
+  g.innerHTML=p2Team().map(avatarSvg).join('')}
+// labores en curso (anotadas con "Empezar ahora")
+const laborActiva=p=>{const now=Date.now();return S.registros.filter(r=>r.tipo==='trabajo'&&r.persona===p&&+r.inicio&&now<+r.inicio+(+r.horas||0)*36e5&&!r.fin).sort((a,b)=>b.inicio-a.inicio)[0]};
+function p2Sync(){
+  if(P2.playing)return; p2Team().forEach(p=>{const r=laborActiva(p.name);
+    if(r){const key=r.id;if(p.work&&p.work.key===key)return;const d=p2Dest(r.lugar||'',p);p.work=null;p2Walk(p,d).then(()=>{p.work={key,labor:r.labor||ACT2LAB[r.actividad]||'regar',ini:+r.inicio,fin:+r.inicio+(+r.horas||0)*36e5};p2Draw()})}
+    else if(p.work){p.work=null;p2Walk(p,HOME(p.i)).then(p2Draw)}});
+  p2Draw();
+}
+setInterval(()=>{if(!$('#v-area').hidden){p2Sync();p2Draw()}},30000);
+async function p2Play(){
+  if(P2.playing||!V3Q.length||$('#v-area').hidden)return;P2.playing=true;const cap=$('#p2-cap');
+  while(V3Q.length){const ev=V3Q.shift();const p=p2Team().find(x=>x.name===ev.persona)||P2.team[0];if(!p)break;
+    cap.hidden=false;cap.innerHTML=`${ev.dia?`<span class="v3-cap-d">${esc(ev.dia)}</span>`:''}<b>${esc(p.name.split(' ')[0])}</b> ${esc(ev.txt||LPAS[ev.labor]||'')} <span class="muted">· ${esc(lugarTxt(ev.lugar))}</span>`;
+    const prev=p.work;p.work=null;await p2Walk(p,p2Dest(ev.lugar,p));p.work={key:'demo',labor:ev.labor,ini:Date.now(),fin:Date.now()+2600};p2Draw();
+    await new Promise(r=>setTimeout(r,2600));p.work=prev&&prev.key!=='demo'?prev:null;p2Draw()}
+  cap.hidden=true;P2.playing=false;P2.team.forEach(p=>{if(!p.work&&(p.L>1||p.out))p2Walk(p,HOME(p.i)).then(p2Draw)});p2Sync();
+}
+async function terminarLabor(pi){const p=P2.team[pi];const r=p&&laborActiva(p.name);if(!r||!S.db)return;
+  const h=Math.max(.25,Math.round((Date.now()-r.inicio)/36e5*4)/4);try{await S.db.doc('registros/'+r.id).update({horas:h,fin:Date.now()});toast(`Labor terminada · ${HORAS.find(x=>+x[0]===h)?.[1]||h+' h'}`)}catch(e){toast('No se pudo guardar')}}
 
 /* =================== FICHA TÉCNICA =================== */
 // Valores agronómicos de referencia para hortalizas en invernadero frío (sin calefacción).
@@ -3905,7 +4035,7 @@ function renderArea(){
     })}
   }
   s+=extStrips(g)+over;
-  const svg=$('#area-svg'); svg.setAttribute('viewBox',g.vb); svg.innerHTML=s;}
+  const svg=$('#area-svg'); svg.setAttribute('viewBox',g.vb); svg.innerHTML=s; p2Draw();}
   const anyBed=LAY.camas.some(Boolean)&&Object.keys(LAY.mods).length; $('#area-empty').hidden=!!anyBed;
   const secs=allSectors().map(k=>({k,st:sectorState(k)}));
   const hoy=allOpenTasks(1).filter(t=>t.date<=addDays(today(),1)).length, listos=secs.filter(x=>x.st.stage===4).length, vac=secs.filter(x=>x.st.empty||x.st.stage===0||x.st.stage===5).length;
@@ -3997,6 +4127,7 @@ function actionsFor(sec){const st=sectorState(sec);
   if(st.empty)return ['plantar','cambiar','preparar','malla'];
   return ['plantar','asociar','regar','abonar','cosechar','plagas','malla','cambiar','ficha','quitar'];}
 function sectorSheet(sec){
+  if(P2.moving!=null){const p=P2.team[P2.moving];P2.moving=null;if(p){p.work=null;p2Walk(p,p2Dest('sec:'+sec,p))}return}
   const st=sectorState(sec), acts=actionsFor(sec);
   let head;
   if(st.empty)head=`<div class="sh-head"><span class="sh-ico empty">${aico('spade',30)}</span><div><span class="eyebrow">Sector ${sec}</span><h3>Vacío</h3><p class="small muted">Elijan un cultivo o planten directo.</p></div></div>`;
