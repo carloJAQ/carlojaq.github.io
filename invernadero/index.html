@@ -351,7 +351,7 @@ body.on-portada main{padding:0;max-width:none}
 .area-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:color-mix(in srgb,var(--surface) 82%,transparent);border-radius:16px;text-align:center;padding:16px}
 .legend i.lg-dot{width:10px;height:10px;border-radius:50%;display:inline-block}
 .legend i.lg-bar{width:18px;height:4px;border-radius:2px;background:var(--leaf);display:inline-block}
-.dock{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:6;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.dock{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:6;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
 .dock button,.dock a{font:inherit;font-size:.76rem;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border:0;background:transparent;color:var(--fg);border-radius:12px;cursor:pointer;text-decoration:none;position:relative}
 .dock button:hover,.dock a:hover{background:var(--surface-2)}
 .dk-ico{display:grid;place-items:center;color:var(--accent)}
@@ -418,8 +418,9 @@ a.chip.clchip{text-decoration:none;background:color-mix(in srgb,var(--sky) 15%,t
 #cl-chart svg,#bal-chart svg{touch-action:pan-y}
 .view-seg{margin-bottom:-4px}
 .area3d{position:relative;height:min(68vh,620px);min-height:360px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(180deg,#1f6fd1 0%,#4f9fe6 45%,#bfe0f7 75%,#e9f3dc 100%)}
+.area3d canvas.retro{image-rendering:pixelated;image-rendering:crisp-edges}
 .area3d canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-touch-callout:none;user-select:none}
-.v3-ctrl{position:absolute;left:10px;top:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px}
+.v3-ctrl{position:absolute;left:0;top:8px;right:0;display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding:0 10px 4px;scrollbar-width:none}.v3-ctrl::-webkit-scrollbar{display:none}.v3-ctrl button{flex:none}
 .v3-ctrl button{font:inherit;font-size:.8rem;font-weight:600;padding:6px 11px;border-radius:99px;border:0;background:rgba(255,255,255,.88);color:#1c1f2e;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .v3-ctrl button:hover{background:#fff}
 .v3-load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.4)}
@@ -512,6 +513,14 @@ svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 .zona-bar>span{display:flex;align-items:center;justify-content:center;gap:2px;overflow:hidden;background:color-mix(in srgb,var(--cc) 25%,var(--surface));min-width:4px}
 .zona-bar>span.libre{background:repeating-linear-gradient(45deg,var(--surface-2) 0 4px,transparent 4px 8px)}
 .pl-row.pl-int{padding-left:18px;border-top:1px dashed var(--line)}
+.v3-cap{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(20,24,34,.82);color:#fff;border-radius:12px;padding:8px 12px;font-size:.88rem;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:baseline}
+.v3-cap .muted{color:#c9cfdc}.v3-cap-d{background:#f2c12e;color:#1c1f2e;border-radius:99px;padding:0 8px;font-weight:700;font-size:.75rem}
+.lab-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.lab-pick button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-size:.74rem;line-height:1.15;cursor:pointer;text-align:center}
+.lab-pick button[aria-pressed="true"]{border-color:var(--leaf);background:color-mix(in srgb,var(--leaf) 14%,var(--surface));font-weight:700}
+.lb-dia{padding:8px 0;border-top:1px solid var(--line)}.lb-dia:first-child{border-top:0}
+.lb-items{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}.lb-items li{display:flex;gap:8px;align-items:flex-start;font-size:.88rem}.lb-items svg{flex:none;margin-top:3px;color:var(--leaf)}
+.lb-ico{color:var(--leaf);display:inline-flex;vertical-align:-4px}.lb-pasos{margin:4px 0 6px;padding-left:20px;display:grid;gap:3px}
 @media (max-width:520px){.hdr-ico .ico:nth-child(n+5){display:none}}
 @media (max-width:520px){.tl-row{grid-template-columns:92px 1fr}.kpi .val{font-size:1.25rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -536,6 +545,7 @@ svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
   <a href="#guia" data-v="guia" style="--tab:var(--sky)">Guía práctica</a>
   <a href="#siembras" data-v="siembras" style="--tab:var(--leaf)">Siembras</a>
   <a href="#bitacora" data-v="bitacora" style="--tab:var(--plum)">Bitácora</a>
+  <a href="#labores" data-v="labores" style="--tab:var(--leaf)">Labores</a>
   <a href="#ventas" data-v="ventas" style="--tab:var(--ok)">Ventas</a>
   <a href="#plagas" data-v="plagas" style="--tab:var(--bad)">Plagas</a>
   <a href="#balance" data-v="balance" style="--tab:var(--sun)">Balance</a>
@@ -557,7 +567,7 @@ svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
       <div class="cover-pills" id="cover-pills"></div>
       <a class="btn primary big" href="#area">Entrar al invernadero</a>
       <div class="cover-links">
-        <a href="#clima">Clima</a><a href="#inicio">Equipo y misiones</a><a href="#metas">Metas</a><a href="#cultivos">Cultivos</a><a href="#guia">Guía práctica</a><a href="#bitacora">Bitácora</a><a href="#ventas">Ventas</a><a href="#plagas">Plagas</a>
+        <a href="#clima">Clima</a><a href="#inicio">Equipo y misiones</a><a href="#metas">Metas</a><a href="#cultivos">Cultivos</a><a href="#guia">Guía práctica</a><a href="#labores">Labores</a><a href="#bitacora">Bitácora</a><a href="#ventas">Ventas</a><a href="#plagas">Plagas</a>
       </div>
     </div>
   </section>
@@ -573,9 +583,10 @@ svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
   <div class="area-tools"><button class="btn sm" type="button" data-tramos="">Dividir camas por octavos</button></div>
   <div class="seg view-seg" id="area-modo" aria-label="Vista"><button type="button" data-modo="3d" aria-pressed="true">Vista 3D</button><button type="button" data-modo="2d" aria-pressed="false">Plano</button></div>
   <div class="area3d" id="area3d" hidden><canvas id="v3-canvas" aria-label="Invernadero en 3D. Arrastra para girar, pellizca para acercar. Toca un sector para verlo; mantén presionado para acciones."></canvas>
-    <div class="v3-ctrl" id="v3-ctrl"><button type="button" data-v3="afuera">Afuera</button><button type="button" data-v3="adentro">Adentro</button><button type="button" data-v3="arriba">Arriba</button><button type="button" data-v3="lado">Lado</button><button type="button" data-v3="curt" id="v3-curt">Cerrar laterales</button></div>
+    <div class="v3-ctrl" id="v3-ctrl"><button type="button" data-v3="afuera">Afuera</button><button type="button" data-v3="adentro">Adentro</button><button type="button" data-v3="arriba">Arriba</button><button type="button" data-v3="lado">Lado</button><button type="button" data-v3="mas" aria-label="Acercar">＋</button><button type="button" data-v3="menos" aria-label="Alejar">－</button><button type="button" data-v3="recrear">Recrear un día</button><button type="button" data-v3="retro" id="v3-retro">Nítido</button><button type="button" data-v3="labor">Anotar labor</button><button type="button" data-v3="curt" id="v3-curt">Cerrar laterales</button></div>
     <div class="v3-load" id="v3-load" hidden>Cargando vista 3D…</div>
-    <div class="v3-hint small">Arrastra para girar · pellizca o rueda para acercar</div></div>
+    <div class="v3-cap" id="v3-cap" hidden></div>
+    <div class="v3-hint small" id="v3-hint">Arrastra para girar · ＋/－ o pellizca para acercar · doble toque: ir al sector · toca a una persona</div></div>
   <div class="area-scene" id="area-wrap"><svg id="area-svg" role="application" aria-label="Invernadero con sus sectores. Toca un sector para ver su estado; mantén presionado para acciones."></svg>
     <div class="area-empty" id="area-empty" hidden>
       <b>El invernadero está vacío</b><span class="small">Elijan cómo partir:</span>
@@ -596,6 +607,7 @@ svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
     <button type="button" data-sheet="hoy"><span class="dk-ico" data-ico="list"></span>Hoy<b class="dk-n" id="dk-hoy"></b></button>
     <button type="button" data-sheet="plantar"><span class="dk-ico" data-ico="sprout"></span>Plantar<b class="dk-n" id="dk-plantar"></b></button>
     <button type="button" data-sheet="cosechar"><span class="dk-ico" data-ico="basket"></span>Cosechar<b class="dk-n" id="dk-cosechar"></b></button>
+    <button type="button" data-labor="regar"><span class="dk-ico" data-ico="list"></span>Labor</button>
     <button type="button" data-sheet="vender"><span class="dk-ico" data-ico="coin"></span>Vender</button>
     <a href="#disenar"><span class="dk-ico" data-ico="swap"></span>Diseñar</a>
   </nav>
@@ -1041,6 +1053,17 @@ svg .pl.asoc{filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
   </section>
 </div>
 
+<!-- ============ LABORES ============ -->
+<div class="view" id="v-labores" hidden>
+  <section>
+    <div class="sec-head"><h2>Labores</h2><div class="filters"><button class="btn sm" type="button" id="lb-3d">Recrear un día en 3D</button><button class="btn primary sm" type="button" data-labor="regar">+ Anotar labor</button></div></div>
+    <p class="small muted">Anoten cada trabajo: quién, qué, dónde y cuánto rato. El equipo lo repite en la vista 3D.</p>
+  </section>
+  <section class="panel"><div class="sec-head"><h3>Para hoy</h3></div><div id="lb-hoy"></div></section>
+  <section class="panel"><div class="sec-head"><h3>Lo que hizo el equipo</h3><span class="small muted">últimos días con labores</span></div><div id="lb-log"></div></section>
+  <section><div class="sec-head"><h3>Guía de labores</h3><span class="small muted">qué es, cuándo y cómo hacer cada una</span></div><div class="panel" id="lb-guia"></div></section>
+</div>
+
 <!-- ============ VENTAS ============ -->
 <div class="view" id="v-ventas" hidden>
   <section>
@@ -1332,7 +1355,7 @@ const S={precios:{},config:{personas:['Persona 1','Persona 2','Persona 3'],valor
 let tipo='trabajo';
 
 /* ---------- Vistas ---------- */
-const VIEWS=['portada','area','clima','inicio','metas','disenar','cultivos','cultivo','plantines','guia','siembras','bitacora','ventas','plagas','balance','ajustes'];
+const VIEWS=['portada','area','clima','inicio','metas','disenar','cultivos','cultivo','plantines','guia','siembras','bitacora','ventas','plagas','labores','balance','ajustes'];
 function route(){
   let h=(location.hash||'').slice(1); let sub=null;
   if(h.startsWith('g-')){sub=h;h='guia'}
@@ -1570,7 +1593,7 @@ function fillPersonas(){
 }
 function renderAll(){
   fillPersonas(); fillMeses($('#fl-mes'),'Todos los meses'); fillMeses($('#bal-mes'),'Toda la temporada');
-  renderInicio(); renderSiembras(); renderBitacora(); renderBalance(); renderFichas(); renderDisenar(); fillPrecios(); renderPlantines(); renderCultivos(); renderCultivo(); renderMetas(); renderGame(); if(!$('#v-clima').hidden)renderClima(); renderVentas(); renderPlagas(); fillClientes(); renderPreguntas(); syncAgenda(); applyUnlock(); renderPushUI(); if(!$('#v-area').hidden)renderArea(); if(!$('#v-portada').hidden)renderPortada();
+  renderInicio(); renderSiembras(); renderBitacora(); renderBalance(); renderFichas(); renderDisenar(); fillPrecios(); renderPlantines(); renderCultivos(); renderCultivo(); renderMetas(); renderGame(); if(!$('#v-clima').hidden)renderClima(); renderVentas(); renderPlagas(); renderLabores(); fillClientes(); renderPreguntas(); syncAgenda(); applyUnlock(); renderPushUI(); if(!$('#v-area').hidden)renderArea(); if(!$('#v-portada').hidden)renderPortada();
   $('#ro').hidden=S.canWrite||!S.db;
   document.querySelectorAll('form#f-siembra button,form#f-reg button,form#f-conf button,form#f-precios button').forEach(b=>b.disabled=!S.canWrite||!S.db);
 }
@@ -2724,16 +2747,16 @@ async function v3Init(){
   if(V3.ready||V3.loading)return; V3.loading=true; $('#v3-load').hidden=false; $('#v3-load').textContent='Cargando vista 3D…';
   try{if(!window.THREE)await loadJs(V3SRC.three);if(!THREE.OrbitControls)await loadJs(V3SRC.orbit)}catch(e){V3.loading=false;$('#v3-load').hidden=true;$('#area3d').hidden=true;$('#area-wrap').hidden=false;document.querySelectorAll('#area-modo [data-modo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.modo==='2d'));toast('No se pudo cargar la vista 3D (revisa internet). Se muestra el plano.');return}
   const T=THREE, box=$('#area3d'), cv=$('#v3-canvas');
-  const R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:false}); R.setPixelRatio(Math.min(window.devicePixelRatio||1,2)); R.outputEncoding=T.sRGBEncoding; R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.05; R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap;
+  V3.retro=lsGet('inv-retro')!=='0'; const R=new T.WebGLRenderer({canvas:cv,antialias:!V3.retro,alpha:false}); const pxr=()=>V3.retro?Math.max(.3,Math.min(.5,320/Math.max(1,box.clientWidth||600))):Math.min(window.devicePixelRatio||1,2); R.setPixelRatio(pxr()); cv.classList.toggle('retro',V3.retro); R.outputEncoding=T.sRGBEncoding; R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=1.05; R.shadowMap.enabled=true; R.shadowMap.type=T.PCFSoftShadowMap;
   const S3=new T.Scene(); S3.fog=new T.Fog(0xbcdcf2,70,190);
   {const c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d');const gr=x.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#1c64c9');gr.addColorStop(.55,'#4f9fe6');gr.addColorStop(1,'#cfe6f5');x.fillStyle=gr;x.fillRect(0,0,4,256);const st=new T.CanvasTexture(c);st.encoding=T.sRGBEncoding;S3.background=st;}
   const cam=new T.PerspectiveCamera(45,1,0.1,300);
-  const ctl=new T.OrbitControls(cam,cv); ctl.enableDamping=true; ctl.dampingFactor=.08; ctl.maxPolarAngle=Math.PI*0.495; ctl.minDistance=2; ctl.maxDistance=40;
+  const ctl=new T.OrbitControls(cam,cv); ctl.enableDamping=true; ctl.dampingFactor=.08; ctl.maxPolarAngle=Math.PI*0.495; ctl.minDistance=.8; ctl.maxDistance=40; ctl.zoomSpeed=.8; ctl.rotateSpeed=.8; ctl.panSpeed=.8; ctl.screenSpacePanning=true;
   S3.add(new T.HemisphereLight(0xcfe8ff,0x5a4a32,.62));
   const sun=new T.DirectionalLight(0xfff6e5,1.0); sun.position.set(9,16,-6); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); const sc=sun.shadow.camera; sc.left=-12;sc.right=12;sc.top=14;sc.bottom=-6;sc.far=50; sun.target.position.set(0,0,6); S3.add(sun,sun.target);
   const M=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.9,metalness:0,...o});
-  const metal=M(0xc9ced6,{metalness:.75,roughness:.35}), film=new T.MeshStandardMaterial({color:0xf7f9fb,emissive:0x8a929c,emissiveIntensity:.35,transparent:true,opacity:.62,roughness:.3,side:T.DoubleSide,depthWrite:false});
-  const filmSide=new T.MeshStandardMaterial({color:0xf4f7fa,emissive:0x8a929c,emissiveIntensity:.3,transparent:true,opacity:.78,roughness:.4,side:T.DoubleSide,depthWrite:false});
+  const metal=M(0xc9ced6,{metalness:.75,roughness:.35}), film=new T.MeshStandardMaterial({color:0xf7f9fb,emissive:0x8a929c,emissiveIntensity:.18,transparent:true,opacity:.3,roughness:.3,side:T.DoubleSide,depthWrite:false});
+  const filmSide=new T.MeshStandardMaterial({color:0xf4f7fa,emissive:0x8a929c,emissiveIntensity:.15,transparent:true,opacity:.4,roughness:.4,side:T.DoubleSide,depthWrite:false});
   // suelo
   const grass=new T.Mesh(new T.PlaneGeometry(260,260),M(0x4c8a2a)); grass.rotation.x=-Math.PI/2; grass.receiveShadow=true; S3.add(grass);
   const apron=new T.Mesh(new T.PlaneGeometry(GH_W+4,GH_L+4.5),M(0x9a5a32)); apron.rotation.x=-Math.PI/2; apron.position.set(0,.005,6); apron.receiveShadow=true; S3.add(apron);
@@ -2775,7 +2798,9 @@ async function v3Init(){
   const textSprite=(txt,bg,fg,w=1)=>{const c=document.createElement('canvas');const ctx=c.getContext('2d');ctx.font='600 34px Inter, sans-serif';const tw=ctx.measureText(txt).width+28;c.width=Math.ceil(tw);c.height=52;ctx.font='600 34px Inter, sans-serif';ctx.fillStyle=bg;const r=24;ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(c.width-r,0);ctx.quadraticCurveTo(c.width,0,c.width,r);ctx.lineTo(c.width,52-r);ctx.quadraticCurveTo(c.width,52,c.width-r,52);ctx.lineTo(r,52);ctx.quadraticCurveTo(0,52,0,52-r);ctx.lineTo(0,r);ctx.quadraticCurveTo(0,0,r,0);ctx.fill();ctx.fillStyle=fg;ctx.textBaseline='middle';ctx.fillText(txt,14,27);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;const sp=new T.Sprite(new T.SpriteMaterial({map:t,depthTest:false,sizeAttenuation:false}));sp.scale.set(w*c.width/52*.038,.038,1);sp.renderOrder=5;sp.userData.lbl=1;return sp};
   const soilM=M(0x6e4b2f), soilEmpty=M(0x80593a), hitM=new T.MeshBasicMaterial({visible:false}), ringM=new T.MeshBasicMaterial({color:0xf2c12e,transparent:true,opacity:.85,side:T.DoubleSide});
   const BX=BED_W.map(w=>w+BW/2-GH_W/2);
+  V3.hide=new Set(); V3.pop=[];
   V3.build=()=>{
+    V3.setTeam&&V3.setTeam();
     while(dyn.children.length)dyn.remove(dyn.children[0]);
     V3.hits=[];
     for(let b=0;b<3;b++){if(!LAY.camas[b])continue;const x=BX[b];
@@ -2784,15 +2809,15 @@ async function v3Init(){
         const [L0,dL]=sectorRange(id); const zc=L0+dL/2; const st=sectorState(id);
         const bed=new T.Mesh(new T.BoxGeometry(BW,.12,dL-.02),st.empty?soilEmpty:soilM);bed.position.set(x,.06,zc);bed.receiveShadow=true;bed.castShadow=true;dyn.add(bed);
         const hit=new T.Mesh(new T.BoxGeometry(BW,1.2,dL),hitM);hit.position.set(x,.6,zc);hit.userData.sec=id;dyn.add(hit);V3.hits.push(hit);
-        if(st.empty){const lb=textSprite(`${id} · vacío`,'rgba(255,255,255,.75)','#5b4632');lb.position.set(x,.35,zc);dyn.add(lb);return}
+        if(st.empty)return;
         const c=st.c, fruto=['tomate','pimenton','aji'].includes(c.id), cols=fruto?2:3, rows=Math.max(2,Math.round(dL/(fruto?.5:.42)));
         const k=[.55,.4,.62,.85,1,1][st.stage], base=c.id==='tomate'?1.25:fruto?.8:.42, sz=base*k;
         const mat=new T.SpriteMaterial({map:tex(c.id),transparent:true,opacity:st.stage===0?.38:1,alphaTest:.05});
-        for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){const sp=new T.Sprite(mat);sp.center.set(.5,0);sp.scale.set(sz,sz,1);sp.position.set(x-BW/2+(q+.5)*BW/cols,.12,L0+(r+.5)*dL/rows);dyn.add(sp)}
+        if(!V3.hide.has(id))for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){const sp=new T.Sprite(mat);sp.center.set(.5,0);sp.scale.set(sz,sz,1);sp.position.set(x-BW/2+(q+.5)*BW/cols,.12,L0+(r+.5)*dL/rows);dyn.add(sp);if(V3.popSec===id){V3.pop.push({sp,s:sz,t:-(r*cols+q)*.08});sp.scale.set(.001,.001,1)}}
         {const A=asocDe(id);if(A.length){const az=.38*Math.max(.6,k);let n=0;for(let r=0;r<rows;r++)for(let q=0;q<=cols;q++){const aid=A[n++%A.length];const sp=new T.Sprite(new T.SpriteMaterial({map:tex(aid),transparent:true,alphaTest:.05}));sp.center.set(.5,0);sp.scale.set(az,az,1);sp.position.set(x-BW/2+.08+q*(BW-.16)/cols,.12,L0+(r+.5)*dL/rows+dL/rows*.28);dyn.add(sp)}}}
         if(fruto&&st.stage>0)for(let r=0;r<rows;r++)for(let q=0;q<cols;q++){const stk=new T.Mesh(new T.CylinderGeometry(.008,.008,2.0,4),M(0xd8d2c2));stk.position.set(x-BW/2+(q+.5)*BW/cols,1.0,L0+(r+.5)*dL/rows);dyn.add(stk)}
         if(st.stage===4){const ring=new T.Mesh(new T.RingGeometry(.72,.8,48),ringM);ring.rotation.x=-Math.PI/2;ring.scale.z=1;ring.scale.set(BW/1.3,dL/1.3,1);ring.position.set(x,.13,zc);dyn.add(ring)}
-        const tag=`${id} · ${EXTRA[c.id]?.corto||c.n}${asocDe(id).map(x=>' + '+(EXTRA[x]?.corto||'').toLowerCase()).join('')}${st.stage?` · día ${Math.max(0,st.dd)}`:''}`;const lb=textSprite(tag,'rgba(255,255,255,.88)','#1c1f2e');lb.position.set(x,(fruto?.2:.12)+sz+.18,zc);dyn.add(lb);
+        // sin letreros grandes: el nombre aparece al tocar el sector
         if(st.tk&&st.tk.length){const bd=textSprite(String(st.tk.length),st.late?'#c43a2c':'#b86e00','#ffffff',.7);bd.position.set(x+.5,(fruto?.2:.12)+sz+.5,zc);dyn.add(bd)}
         if(LAY.malla[id]){const sh=new T.Mesh(new T.PlaneGeometry(BW+.1,dL),new T.MeshBasicMaterial({color:0x223322,transparent:true,opacity:.28,side:T.DoubleSide,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.set(x,1.85,zc);dyn.add(sh)}
       })}
@@ -2810,33 +2835,246 @@ async function v3Init(){
   };
   const views={afuera:[[-8.5,4.6,-7.5],[0,1.2,5]],adentro:[[0,1.65,.4],[0,.7,8]],arriba:[[0,17,6.01],[0,0,6]],lado:[[11,3.5,6],[0,1,6]]};
   V3.view=k=>{let [p,t]=views[k];if(cam.aspect<1&&k!=='adentro'){p=p.map((v,i)=>t[i]+(v-t[i])*1.6)}cam.position.set(...p);ctl.target.set(...t);ctl.update();v3Render()};
-  const resize=()=>{const w=box.clientWidth||600,h=box.clientHeight||420;R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();ctl.maxDistance=cam.aspect<1?60:40;v3Render()};
+  const resize=()=>{const w=box.clientWidth||600,h=box.clientHeight||420;R.setPixelRatio(pxr());R.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();ctl.maxDistance=cam.aspect<1?60:40;v3Render()};
   new ResizeObserver(resize).observe(box);
-  let raf=0; const loop=()=>{raf=0;ctl.update();const far=cam.position.distanceTo(ctl.target)>13;const alto=cam.position.y>6.5;film.opacity=alto?.12:.62;filmSide.opacity=alto?.25:.78;dyn.children.forEach(o=>{if(o.userData.lbl)o.visible=!far});if(V3.anim){const d=V3.curtT-V3.curt;if(Math.abs(d)>.005){V3.curt+=d*.12;setCurt(V3.curt);v3Render()}else{V3.curt=V3.curtT;setCurt(V3.curt);V3.anim=false}}R.render(S3,cam);if(V3.anim)raf=requestAnimationFrame(loop)};
+  let raf=0; const loop=()=>{raf=0;ctl.update();const far=cam.position.distanceTo(ctl.target)>13;const alto=cam.position.y>6.5;film.opacity=alto?.08:.3;filmSide.opacity=alto?.16:.4;dyn.children.forEach(o=>{if(o.userData.lbl)o.visible=!far});const busy=V3.tick?V3.tick():false;if(V3.anim){const d=V3.curtT-V3.curt;if(Math.abs(d)>.005){V3.curt+=d*.12;setCurt(V3.curt);v3Render()}else{V3.curt=V3.curtT;setCurt(V3.curt);V3.anim=false}}R.render(S3,cam);if(V3.anim||busy)raf=requestAnimationFrame(loop)};
   window.v3Render=()=>{if(!raf)raf=requestAnimationFrame(loop)};
   ctl.addEventListener('change',v3Render);
+  V3.setRetro=v=>{V3.retro=v;lsSet('inv-retro',v?'1':'0');cv.classList.toggle('retro',v);resize();$('#v3-retro').textContent=v?'Nítido':'Retro'};
   V3.curtain=()=>{V3.curtT=V3.curtT>.5?0:1;V3.anim=true;v3Render();$('#v3-curt').textContent=V3.curtT>.5?'Cerrar laterales':'Abrir laterales'};
   // tocar y mantener presionado sobre un sector
-  const ray=new T.Raycaster(), mv=new T.Vector2(); let pd=null, lt=null;
+  const ray=new T.Raycaster(), mv=new T.Vector2(); let pd=null, lt=null, lastTap=0;
+  // ---------- equipo en 3D (estilo 64 bits: pocos polígonos, caras planas, colores vivos) ----------
+  const ppl=new T.Group(); S3.add(ppl); V3.phits=[]; V3.people=[];
+  const PCOL=[0xe0442a,0x2a7fd4,0x9b3fb0], SKIN=[0xf0c08a,0xe8b07a,0xd99f6c], PANTS=[0x2b4a8a,0x3a3a46,0x4a3a2a];
+  const FM=c=>new T.MeshLambertMaterial({color:c,flatShading:true});
+  const mkTool=k=>{const g=new T.Group();
+    if(k==='regadera'){const b=new T.Mesh(new T.CylinderGeometry(.09,.1,.16,6),FM(0x2e9e4f));g.add(b);const sp=new T.Mesh(new T.CylinderGeometry(.015,.025,.22,5),FM(0x2e9e4f));sp.rotation.x=Math.PI/2.6;sp.position.set(0,.05,.13);g.add(sp);g.userData.tip=new T.Vector3(0,.12,.24)}
+    if(k==='canasto'){const b=new T.Mesh(new T.CylinderGeometry(.13,.1,.12,7,1,true),new T.MeshLambertMaterial({color:0xb07a3a,flatShading:true,side:T.DoubleSide}));g.add(b);const h=new T.Mesh(new T.TorusGeometry(.11,.012,4,10,Math.PI),FM(0x8a5a2a));h.position.y=.04;g.add(h)}
+    if(k==='balde'){const b=new T.Mesh(new T.CylinderGeometry(.1,.08,.15,7),FM(0xf2c12e));g.add(b)}
+    if(k==='pala'){const st=new T.Mesh(new T.CylinderGeometry(.015,.015,.7,5),FM(0x8a5a2a));st.position.y=-.2;g.add(st);const bl=new T.Mesh(new T.BoxGeometry(.14,.18,.02),FM(0x9aa3ad));bl.position.y=-.58;g.add(bl)}
+    g.visible=false;return g};
+  const mkPerson=(i,name)=>{const g=new T.Group(),c=PCOL[i%3],sk=SKIN[i%3];
+    const hip=new T.Group();hip.position.y=.78;g.add(hip);
+    const torso=new T.Mesh(new T.CylinderGeometry(.17,.22,.56,6),FM(c));torso.position.y=.28;hip.add(torso);
+    const belt=new T.Mesh(new T.CylinderGeometry(.225,.225,.06,6),FM(0x3a2a1a));belt.position.y=.02;hip.add(belt);
+    const head=new T.Mesh(new T.IcosahedronGeometry(.19,0),FM(sk));head.position.y=.76;head.scale.set(1,1.05,1);hip.add(head);
+    [-1,1].forEach(s=>{const eye=new T.Mesh(new T.BoxGeometry(.035,.06,.02),FM(0x1a1a1a));eye.position.set(s*.065,.79,.165);hip.add(eye)});
+    const nose=new T.Mesh(new T.ConeGeometry(.035,.07,4),FM(sk));nose.rotation.x=Math.PI/2;nose.position.set(0,.74,.19);hip.add(nose);
+    const brim=new T.Mesh(new T.CylinderGeometry(.33,.33,.025,8),FM(0xe6c25a));brim.position.y=.9;hip.add(brim);
+    const crown=new T.Mesh(new T.CylinderGeometry(.15,.19,.16,8),FM(0xe6c25a));crown.position.y=.99;hip.add(crown);
+    const band=new T.Mesh(new T.CylinderGeometry(.192,.192,.04,8),FM(c));band.position.y=.93;hip.add(band);
+    const leg=s=>{const p=new T.Group();p.position.set(s*.1,.78,0);const m=new T.Mesh(new T.BoxGeometry(.14,.7,.15),FM(PANTS[i%3]));m.position.y=-.35;p.add(m);const boot=new T.Mesh(new T.BoxGeometry(.16,.12,.24),FM(0x3d4a2a));boot.position.set(0,-.72,.04);p.add(boot);g.add(p);return p};
+    const arm=s=>{const p=new T.Group();p.position.set(s*.27,.5,0);const m=new T.Mesh(new T.BoxGeometry(.11,.48,.11),FM(c));m.position.y=-.22;p.add(m);const hand=new T.Mesh(new T.IcosahedronGeometry(.065,0),FM(sk));hand.position.y=-.5;p.add(hand);hip.add(p);return p};
+    const legL=leg(-1),legR=leg(1),armL=arm(-1),armR=arm(1);
+    const tools={};['regadera','canasto','balde','pala'].forEach(k=>{const t=mkTool(k);t.position.set(0,-.56,.06);armR.add(t);tools[k]=t});
+    g.traverse(o=>{if(o.isMesh)o.castShadow=true});
+    const lbl=textSprite(name,'rgba(255,255,255,.92)','#'+c.toString(16).padStart(6,'0'),.85);lbl.position.y=2.05;lbl.userData.plbl=1;g.add(lbl);
+    const hit=new T.Mesh(new T.BoxGeometry(.6,2,.6),hitM);hit.position.y=1;hit.userData.pi=i;g.add(hit);V3.phits.push(hit);
+    ppl.add(g);return {i,name,g,hip,legL,legR,armL,armR,tools,path:[],act:null,t:0,out:false}};
+  const pasX=j=>j*(BW+PAS)+PAS/2-GH_W/2, HWo=GH_W/2+1.0, ZF=-1.0, ZB=GH_L+1.0;
+  const nearPas=x=>{let b=0,bd=99;for(let j=0;j<4;j++){const d=Math.abs(pasX(j)-x);if(d<bd){bd=d;b=j}}return b};
+  V3.setTeam=()=>{const ps=S.config.personas;if(V3.people.length===ps.length&&V3.people.every((p,i)=>p.name===ps[i]))return;
+    const old=V3.people.map(p=>[p.g.position.x,p.g.position.z]);V3.people.forEach(p=>ppl.remove(p.g));V3.phits=[];
+    V3.people=ps.map((n,i)=>{const p=mkPerson(i,n);const o=old[i];p.g.position.set(o?o[0]:pasX(i+1>3?3:i+1),0,o?o[1]:.5);return p});v3Render()};
+  // destino de una labor: sector, cama, zona de afuera o general
+  V3.destOf=(lugar,p)=>{
+    if(!lugar)return {x:pasX(2),z:GH_L/2,face:0};
+    if(lugar.startsWith('zona:')){const z=lugar.slice(5),r=(Math.random()-.5)*.6;
+      if(z==='frente')return {x:r*GH_W,z:ZF,face:0,out:'frente'};
+      if(z==='fondo')return {x:r*GH_W,z:ZB,face:Math.PI,out:'fondo'};
+      if(z==='c1')return {x:-HWo,z:GH_L/2+r*8,face:Math.PI/2,out:'c1'};
+      return {x:HWo,z:GH_L/2+r*8,face:-Math.PI/2,out:'c3'}}
+    let b,zc;
+    if(lugar.startsWith('cama:')){b=+lugar.slice(5);zc=GH_L/2}
+    else{const sec=lugar.replace(/^sec:/,'');if(!/^\d\.\d[ab]?$/.test(sec))return {x:pasX(2),z:GH_L/2,face:0};b=bedOf(sec);const [L0,dL]=sectorRange(sec);zc=L0+dL/2}
+    const cur=p?p.g.position.x:0, j=Math.abs(pasX(b)-cur)<=Math.abs(pasX(b+1)-cur)?b:b+1, bx=BX[b];
+    return {x:pasX(j),z:zc,face:bx>pasX(j)?Math.PI/2:-Math.PI/2};
+  };
+  const outPath=(z,x,zz)=>z==='frente'?[[x,ZF]]:z==='c1'?[[-HWo,ZF],[-HWo,zz]]:z==='c3'?[[HWo,ZF],[HWo,zz]]:[[HWo,ZF],[HWo,ZB],[x,ZB]];
+  V3.route=(p,d)=>{const P=[];let x=p.g.position.x,z=p.g.position.z;
+    if(p.out){P.push(...outPath(p.out,x,z).reverse().slice(1),[0,ZF]);if(!d.out)P.push([0,.5]);x=0;z=d.out?ZF:.5}
+    else{const j0=nearPas(x);if(Math.abs(pasX(j0)-x)>.05)P.push([pasX(j0),z]);x=pasX(j0);
+      if(d.out){P.push([x,.5],[0,.5],[0,ZF]);x=0;z=ZF}}
+    if(d.out){P.push(...outPath(d.out,d.x,d.z))}
+    else{if(Math.abs(d.x-x)>.05){const ze=(z+d.z)/2<GH_L/2?.5:GH_L-.5;P.push([x,ze],[d.x,ze])}P.push([d.x,d.z])}
+    p.path=P;p.out=d.out||false;p.face=d.face};
+  const POSE={preparar:'agachar',plantar:'agachar',sembrar:'agachar',abonar:'agachar',desmalezar:'agachar',ralear:'agachar',cosechar:'agachar',deshojar:'agachar',limpiar:'agachar',regar:'regar',plagas:'mirar',tutorar:'arriba',desbrotar:'arriba',despuntar:'arriba',ventilar:'arriba',malla:'arriba'};
+  const TOOL={regar:'regadera',cosechar:'canasto',abonar:'balde',preparar:'pala',limpiar:'pala'};
+  const drops=[];for(let k=0;k<14;k++){const d=new T.Mesh(new T.OctahedronGeometry(.025,0),new T.MeshBasicMaterial({color:0x5fb4ff}));d.visible=false;ppl.add(d);drops.push(d)}
+  const pose0=p=>{p.hip.rotation.x=0;p.hip.position.y=.78;[p.legL,p.legR,p.armL,p.armR].forEach(o=>o.rotation.set(0,0,0));Object.values(p.tools).forEach(t=>t.visible=false)};
+  V3.doLabor=(p,labor,dur=2.6)=>new Promise(res=>{p.act={k:POSE[labor]||'mirar',tool:TOOL[labor],t:0,dur,done:res};if(p.act.tool)p.tools[p.act.tool].visible=true;v3Render()});
+  V3.walk=(p,d)=>new Promise(res=>{V3.route(p,d);p.onArrive=res;v3Render()});
+  const stepP=(p,dt)=>{
+    if(p.path.length){const [tx,tz]=p.path[0],dx=tx-p.g.position.x,dz=tz-p.g.position.z,dd=Math.hypot(dx,dz),sp=1.5*dt;
+      if(dd<=sp){p.g.position.x=tx;p.g.position.z=tz;p.path.shift()}else{p.g.position.x+=dx/dd*sp;p.g.position.z+=dz/dd*sp;const ty=Math.atan2(dx,dz);let df=ty-p.g.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));p.g.rotation.y+=df*Math.min(1,dt*12)}
+      p.t+=dt;const s=Math.sin(p.t*10);p.legL.rotation.x=s*.7;p.legR.rotation.x=-s*.7;p.armL.rotation.x=-s*.6;p.armR.rotation.x=s*.6;p.hip.position.y=.78+Math.abs(Math.cos(p.t*10))*.04;
+      if(!p.path.length){pose0(p);if(p.face!=null)p.g.rotation.y=p.face;const f=p.onArrive;p.onArrive=null;f&&f()}return true}
+    if(p.act){const a=p.act;a.t+=dt;const k=a.t,e=Math.min(1,k*3),w=Math.sin(k*7);
+      if(a.k==='agachar'){p.hip.rotation.x=.95*e;p.hip.position.y=.78-.16*e;p.legL.rotation.x=-.5*e;p.legR.rotation.x=-.3*e;p.armL.rotation.x=(-1.1+w*.35)*e;p.armR.rotation.x=(-1.1-w*.35)*e}
+      if(a.k==='regar'){p.armR.rotation.x=-1.35*e;p.armR.rotation.z=.1;p.hip.rotation.x=.15*e;
+        const tip=new T.Vector3();if(p.tools.regadera.userData.tip){p.tools.regadera.localToWorld(tip.copy(p.tools.regadera.userData.tip))}
+        drops.forEach((d,n)=>{const ph=((k*1.6+n/drops.length)%1);d.visible=k>.3;d.position.set(tip.x+Math.sin(n*7)*.04,tip.y-ph*.9,tip.z+Math.cos(n*5)*.04+ph*.05)})}
+      if(a.k==='arriba'){p.armL.rotation.x=-2.5+w*.25;p.armR.rotation.x=-2.3-w*.25;p.hip.position.y=.78+Math.max(0,w)*.02}
+      if(a.k==='mirar'){p.hip.rotation.x=.45*e;p.armR.rotation.x=-1*e;p.armL.rotation.x=-.4*e;p.g.rotation.y=(p.face||0)+Math.sin(k*2)*.35}
+      if(a.t>=a.dur){p.act=null;pose0(p);drops.forEach(d=>d.visible=false);if(p.face!=null)p.g.rotation.y=p.face;a.done&&a.done()}return true}
+    return false};
+  // cámara que se desliza (para seguir a las personas y acercar)
+  V3.fly=(pos,tgt,ms=700)=>{V3.flyA={p0:cam.position.clone(),t0:ctl.target.clone(),p1:new T.Vector3(...pos),t1:new T.Vector3(...tgt),t:0,d:ms/1000};v3Render()};
+  V3.zoom=f=>{const off=cam.position.clone().sub(ctl.target).multiplyScalar(f);const L=off.length();if(L<ctl.minDistance)off.setLength(ctl.minDistance);if(L>ctl.maxDistance)off.setLength(ctl.maxDistance);V3.fly(ctl.target.clone().add(off).toArray(),ctl.target.toArray(),350)};
+  V3.focus=(x,z)=>{const off=cam.position.clone().sub(ctl.target);const L=Math.min(Math.max(off.length(),3),6);off.setLength(L);if(off.y<1.5)off.y=1.5;V3.fly([x+off.x,off.y,z+off.z],[x,.4,z],800)};
+  V3.follow=(x,z)=>{const off=cam.position.clone().sub(ctl.target);V3.fly([x+off.x,cam.position.y,z+off.z],[x,ctl.target.y,z],900)};
+  let lastT=performance.now();
+  V3.tick=()=>{const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now;let busy=false;
+    V3.people.forEach(p=>{if(stepP(p,dt))busy=true});
+    if(V3.flyA){const f=V3.flyA;f.t+=dt;const u=Math.min(1,f.t/f.d),s=u*u*(3-2*u);cam.position.lerpVectors(f.p0,f.p1,s);ctl.target.lerpVectors(f.t0,f.t1,s);if(u>=1)V3.flyA=null;busy=true}
+    if(V3.pop&&V3.pop.length){V3.pop=V3.pop.filter(o=>{o.t+=dt;const u=Math.max(0,Math.min(1,o.t/.9)),k=u<1?1+Math.sin(u*Math.PI)*.25:1,v=Math.max(.001,o.s*u*k);o.sp.scale.set(v,v,1);return u<1});busy=true}
+    // que la cámara no se pierda
+    ctl.target.x=Math.max(-9,Math.min(9,ctl.target.x));ctl.target.z=Math.max(-7,Math.min(GH_L+7,ctl.target.z));ctl.target.y=Math.max(0,Math.min(4,ctl.target.y));
+    return busy};
+  V3.pickPerson=e=>{const r=cv.getBoundingClientRect();mv.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mv,cam);const h=ray.intersectObjects(V3.phits||[]);return h[0]?V3.people[h[0].object.userData.pi]:null};
+
   const pick=e=>{const r=cv.getBoundingClientRect();mv.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mv,cam);const h=ray.intersectObjects(V3.hits||[]);return h[0]?h[0].object.userData.sec:null};
-  cv.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,t:Date.now(),sec:pick(e)};clearTimeout(lt);if(pd.sec)lt=setTimeout(()=>{if(pd&&pd.sec){radial(pd.sec,pd.x,pd.y);pd=null}},520)});
+  cv.addEventListener('pointerdown',e=>{const per=V3.pickPerson(e);pd={x:e.clientX,y:e.clientY,t:Date.now(),sec:per?null:pick(e),per};clearTimeout(lt);if(pd.sec)lt=setTimeout(()=>{if(pd&&pd.sec){radial(pd.sec,pd.x,pd.y);pd=null}},520)});
   cv.addEventListener('pointermove',e=>{if(pd&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>8){clearTimeout(lt);pd=null}
     if(e.pointerType==='mouse'&&!pd){const s=pick(e);cv.style.cursor=s?'pointer':'grab';if(s){const st=sectorState(s);showTip(`<b>Sector ${s}</b><span>${st.empty?'Vacío':esc(st.c.n)+' · '+STAGE[st.stage]}</span><span class="muted">Toca para ver · mantén presionado para acciones</span>`,e.clientX,e.clientY)}else hideTip()}});
-  cv.addEventListener('pointerup',()=>{clearTimeout(lt);if(pd&&pd.sec&&Date.now()-pd.t<520)sectorSheet(pd.sec);pd=null});
+  cv.addEventListener('pointerup',()=>{clearTimeout(lt);if(!pd)return;const quick=Date.now()-pd.t<520;
+    if(quick&&pd.per){personaSheet(pd.per);pd=null;return}
+    if(quick&&pd.sec&&V3.moving!=null){const p=V3.people[V3.moving];V3.moving=null;if(p){const d=V3.destOf('sec:'+pd.sec,p);V3.walk(p,d)}pd=null;return}
+    if(quick&&pd.sec){const now=Date.now();if(now-lastTap<350){const [L0,dL]=sectorRange(pd.sec);V3.focus(BX[bedOf(pd.sec)],L0+dL/2);lastTap=0;closeSheet()}else{lastTap=now;const s=pd.sec;setTimeout(()=>{if(lastTap===now)sectorSheet(s)},300)}}
+    pd=null});
   cv.addEventListener('pointerleave',()=>{clearTimeout(lt);hideTip()});
   cv.addEventListener('contextmenu',e=>{e.preventDefault();const s=pick(e);if(s)radial(s,e.clientX,e.clientY)});
-  V3.ready=true; V3.loading=false; $('#v3-load').hidden=true; resize(); V3.view('afuera'); V3.build();
+  V3.ready=true; V3.loading=false; $('#v3-load').hidden=true; $('#v3-retro').textContent=V3.retro?'Nítido':'Retro'; resize(); V3.view('afuera'); V3.build();
 }
 function setAreaModo(m){
   lsSet('inv-modo',m); const tres=m==='3d'&&webglOk();
   document.querySelectorAll('#area-modo [data-modo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.modo===(tres?'3d':'2d')));
   $('#area3d').hidden=!tres; $('#area-wrap').hidden=tres;
-  if(tres){if(!V3.ready)v3Init();else{V3.build()}}
+  if(tres){if(!V3.ready)v3Init();else{V3.build()}setTimeout(()=>V3play(),800)}
 }
 function initV3(){
   $('#area-modo').addEventListener('click',e=>{const b=e.target.closest('[data-modo]');if(b)setAreaModo(b.dataset.modo)});
-  $('#v3-ctrl').addEventListener('click',e=>{const b=e.target.closest('[data-v3]');if(!b||!V3.ready)return;const k=b.dataset.v3;if(k==='curt')V3.curtain();else V3.view(k)});
+  $('#v3-ctrl').addEventListener('click',e=>{const b=e.target.closest('[data-v3]');if(!b||!V3.ready)return;const k=b.dataset.v3;if(k==='curt')V3.curtain();else if(k==='mas')V3.zoom(.65);else if(k==='menos')V3.zoom(1.5);else if(k==='recrear')recrearSheet();else if(k==='retro')V3.setRetro(!V3.retro);else if(k==='labor')laborForm('regar');else V3.view(k)});
   if(!webglOk()){$('#area-modo').hidden=true}
+}
+
+/* =================== LABORES: guía, registro y recreación en 3D =================== */
+const LABORES=[
+ {id:'preparar',n:'Preparar el suelo',ico:'spade',act:'Preparación de camas',min:'1',cuando:'Una semana antes de cada plantación.',pasos:['Sacar malezas con raíz y restos del cultivo anterior.','Mullir 25–30 cm con horqueta o pala, sin dar vuelta toda la tierra.','Repartir guano o compost (3–4 kg/m²) y mezclar con los primeros 15 cm.','Emparejar con rastrillo y regar para que asiente.'],herr:'Pala, horqueta, rastrillo, carretilla',ojo:'No trabajar el suelo muy mojado: se compacta.'},
+ {id:'plantar',n:'Plantar (trasplante)',ico:'sprout',act:'Plantación / siembra',min:'0.5',cuando:'De tarde o en día nublado, con el suelo húmedo.',pasos:['Regar los plantines en su bandeja 1 hora antes.','Marcar la distancia con una varilla o pita (ver la ficha técnica).','Hacer el hoyo, poner el abono basal si corresponde y tapar con un poco de tierra.','Plantar a la misma altura que venía (el tomate, un poco más hondo).','Apretar suave alrededor y regar al pie.'],herr:'Plantador o pala de mano, pita, regadera',ojo:'Para que el cultivo aparezca en el sector, anótenlo también con "Plantar aquí" (con el n° de plantas).'},
+ {id:'sembrar',n:'Sembrar directo',ico:'sprout',act:'Plantación / siembra',min:'0.25',cuando:'Rabanito, rúcula, cilantro, eneldo, espinaca.',pasos:['Hacer surcos rectos a la distancia de la ficha.','Profundidad: 2 a 3 veces el tamaño de la semilla.','Repartir la semilla pareja y tapar con tierra fina.','Regar con lluvia fina (regadera con flor) hasta que germine.'],herr:'Rastrillo, varilla, regadera con flor',ojo:'No dejar que se seque la superficie hasta que germine.'},
+ {id:'regar',n:'Regar',ico:'drop',act:'Riego',min:'0.25',cuando:'Temprano en la mañana. En verano, todos los días o día por medio.',pasos:['Meter un dedo 5 cm en la tierra: si está seca, regar.','Regar al pie de las plantas, sin mojar las hojas.','Con cinta: abrir la llave del sector el tiempo indicado.','Revisar que el agua llegue al final de la cama.'],herr:'Cinta de goteo, regadera, manguera',ojo:'Regar de tarde favorece hongos y babosas.'},
+ {id:'abonar',n:'Abonar',ico:'sack',act:'Fertilización',min:'0.25',cuando:'Según las tareas de cada cultivo (ver la ficha).',pasos:['Medir la dosis con cuchara o vaso marcado (la app la calcula por sector).','Repartir alrededor de la planta, a 5–10 cm del tallo.','Mezclar apenas con la mano o el rastrillo.','Regar después para que se disuelva.'],herr:'Balde, cuchara medidora, guantes',ojo:'La urea en exceso quema las puntas y atrae pulgón.'},
+ {id:'desmalezar',n:'Desmalezar',ico:'spade',act:'Desmalezado',min:'0.5',cuando:'Cada 1 a 2 semanas, con el suelo húmedo.',pasos:['Sacar las malezas chicas con raíz, a mano o con azadón.','Revisar al pie de cada planta.','Sacar las malezas del invernadero (no dejarlas en el pasillo).'],herr:'Azadón, guantes, balde',ojo:'Las malezas chicas salen en minutos; las grandes, en horas.'},
+ {id:'tutorar',n:'Tutorar (amarrar con pita)',ico:'list',act:'Desbrote y tutorado',min:'0.5',cuando:'Tomate a la semana de plantado; morrón cuando carga fruta.',pasos:['Amarrar la pita al alambre de arriba, sobre cada planta.','Bajarla y atarla suelta en la base del tallo (nudo que no apriete).','Enrollar el tallo en la pita a medida que crece (1 vez por semana).'],herr:'Pita de polipropileno, tijera',ojo:'Nunca amarrar apretado: el tallo engruesa.'},
+ {id:'desbrotar',n:'Desbrotar (sacar chupones)',ico:'scissors',act:'Desbrote y tutorado',min:'0.25',cuando:'Tomate, 1 vez por semana.',pasos:['Buscar los brotes que salen entre la hoja y el tallo principal.','Sacarlos con los dedos cuando miden menos de 5 cm.','Dejar 1 o 2 ejes por planta.'],herr:'Manos limpias o tijera desinfectada',ojo:'Hacerlo en la mañana: las heridas secan rápido.'},
+ {id:'deshojar',n:'Deshojar',ico:'scissors',act:'Desbrote y tutorado',min:'0.25',cuando:'Tomate, desde la primera cosecha.',pasos:['Sacar las hojas bajas amarillas o que tocan el suelo.','Hasta el racimo que se está cosechando.','Sacar las hojas del invernadero.'],herr:'Tijera desinfectada',ojo:'Mejora la ventilación y baja la botritis.'},
+ {id:'despuntar',n:'Despuntar',ico:'scissors',act:'Desbrote y tutorado',min:'0.25',cuando:'Tomate a fines de febrero o al llegar al alambre; albahaca siempre.',pasos:['Tomate: cortar la punta del tallo sobre 2 hojas del último racimo.','Albahaca: cortar sobre un par de hojas para que ramifique.'],herr:'Tijera',ojo:'Así la planta usa su energía en madurar lo que ya tiene.'},
+ {id:'ralear',n:'Ralear',ico:'scissors',act:'Desmalezado',min:'0.25',cuando:'Siembras directas, 1–2 semanas después de germinar.',pasos:['Dejar una planta cada 3–5 cm (rabanito) o según la ficha.','Sacar las más débiles con cuidado o cortarlas a ras.'],herr:'Manos, tijera chica',ojo:'Lo raleado de rúcula y cilantro se puede vender como brotes.'},
+ {id:'plagas',n:'Revisar plagas',ico:'bug',act:'Control de plagas',min:'0.25',cuando:'1 vez por semana; al atardecer, para las babosas.',pasos:['Mirar el envés de las hojas y las puntas nuevas.','Contar insectos en las trampas amarillas.','Si hay algo, sacar una foto y anotarlo en Plagas.','Aplicar solo si hace falta y anotar el producto (días sin cosechar).'],herr:'Lupa, celular, trampas',ojo:'Detectarlo temprano ahorra plata y producto.'},
+ {id:'cosechar',n:'Cosechar',ico:'basket',act:'Cosecha',min:'0.5',cuando:'Temprano en la mañana, con fresco.',pasos:['Cosechar según el índice de la ficha (color, tamaño, firmeza).','Usar tijera limpia; el tomate, con el cáliz.','Dejar a la sombra en cajas limpias.','Anotar la cantidad en la app (Cosechar).'],herr:'Tijera, cajas, canasto',ojo:'Lo que se pasa de punto baja de precio.'},
+ {id:'ventilar',n:'Ventilar (abrir laterales)',ico:'shade',act:'Construcción / mantención',min:'0.25',cuando:'Todos los días: abrir en la mañana y cerrar al atardecer.',pasos:['Abrir laterales y puertas cuando adentro pase de 25 °C.','Cerrar al atardecer si viene noche fría o helada.'],herr:'Manivela',ojo:'Sobre 32 °C se caen las flores del tomate.'},
+ {id:'malla',n:'Poner malla sombra',ico:'shade',act:'Construcción / mantención',min:'0.25',cuando:'Días de calor, sobre lechuga, rúcula y cilantro.',pasos:['Extender la malla sobre arcos o alambres, a 40–50 cm de las hojas.','Sacarla en días nublados.'],herr:'Malla 35–50 %, pinzas, pita',ojo:'Evita que la lechuga se suba.'},
+ {id:'limpiar',n:'Limpiar y cerrar un cultivo',ico:'trash',act:'Preparación de camas',min:'1',cuando:'Al terminar un cultivo.',pasos:['Sacar las plantas con raíz y los restos.','Las enfermas, en bolsa y fuera del invernadero; lo sano, al compost.','Anotar "Quitar cultivo" en la app para liberar el sector.'],herr:'Pala, carretilla, bolsas',ojo:'Rotar: no repetir la misma familia en el sector.'}];
+const LMAP=Object.fromEntries(LABORES.map(l=>[l.id,l]));
+const LPAS={preparar:'preparó el suelo',plantar:'plantó',sembrar:'sembró',regar:'regó',abonar:'abonó',desmalezar:'desmalezó',tutorar:'tutoró',desbrotar:'desbrotó',deshojar:'deshojó',despuntar:'despuntó',ralear:'raleó',plagas:'revisó plagas',cosechar:'cosechó',ventilar:'ventiló',malla:'puso malla sombra',limpiar:'limpió el sector'};
+const ACT2LAB={'Riego':'regar','Fertilización':'abonar','Desmalezado':'desmalezar','Desbrote y tutorado':'desbrotar','Control de plagas':'plagas','Cosecha':'cosechar','Plantación / siembra':'plantar','Preparación de camas':'preparar','Construcción / mantención':'ventilar'};
+const HORAS=[['0.25','15 min'],['0.5','30 min'],['1','1 hora'],['1.5','1 h 30'],['2','2 horas'],['3','3 horas'],['4','4 horas']];
+function lugarOpts(sel){
+  const camas=[0,1,2].filter(b=>LAY.camas[b]).map(b=>`<optgroup label="Cama ${b+1}"><option value="cama:${b}" ${sel==='cama:'+b?'selected':''}>Cama ${b+1} completa</option>${sectorsOf(LAY).filter(k=>bedOf(k)===b&&LAY.mods[k]).map(k=>`<option value="sec:${k}" ${sel==='sec:'+k?'selected':''}>${k} · ${esc(EXTRA[LAY.mods[k]]?.corto||cname(LAY.mods[k]))}${asocDe(k).map(x=>' + '+esc((EXTRA[x]?.corto||'').toLowerCase())).join('')}</option>`).join('')}</optgroup>`).join('');
+  const afuera=`<optgroup label="Afuera">${Object.entries(ZONAS).map(([z,Z])=>`<option value="zona:${z}" ${sel==='zona:'+z?'selected':''}>${esc(Z.n)}</option>`).join('')}</optgroup>`;
+  return `<option value="">Todo el invernadero</option>${camas}${afuera}`;
+}
+const lugarTxt=l=>!l?'Todo el invernadero':l.startsWith('sec:')?'Sector '+l.slice(4):l.startsWith('cama:')?'Cama '+(+l.slice(5)+1):l.startsWith('zona:')?'Afuera · '+(ZONAS[l.slice(5)]?.c||''):l;
+const lugarDe=r=>r.lugar!=null?r.lugar:r.zona?'zona:'+r.zona:(r.modulo&&/^\d\.\d[ab]?$/.test(r.modulo))?'sec:'+r.modulo:r.sec?'sec:'+r.sec:((String(r.nota||'').match(/Sector (\d\.\d[ab]?)/)||[])[1]?'sec:'+String(r.nota).match(/Sector (\d\.\d[ab]?)/)[1]:'');
+function laborForm(lid,o={}){
+  const L=LMAP[lid]||LABORES[3], yo=o.persona||yoPersona(), ayer=iso(addDays(today(),-1)), hoy=iso(today());
+  openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--leaf)">${aico('list',30)}</span><div><span class="eyebrow">Anotar labor</span><h3>¿Qué hicieron?</h3></div></div>
+   <form class="f sheet-form" id="lb-f">
+    <div class="full lab-pick" id="lb-pick">${LABORES.map(x=>`<button type="button" data-l="${x.id}" aria-pressed="${x.id===L.id}">${aico(x.ico,20)}<span>${esc(x.n.replace(/ \(.*\)/,''))}</span></button>`).join('')}</div>
+    <div class="fld full"><span>¿Quiénes?</span><div class="seg" id="lb-who">${S.config.personas.map(p=>`<button type="button" data-p="${esc(p)}" aria-pressed="${p===yo}">${esc(p.split(' ')[0])}</button>`).join('')}</div></div>
+    <label class="fld full">¿Dónde?<select name="lugar">${lugarOpts(o.lugar||'')}</select></label>
+    <div class="fld"><span>¿Cuándo?</span><div class="seg" id="lb-dia"><button type="button" data-d="${hoy}" aria-pressed="${(o.fecha||hoy)===hoy}">Hoy</button><button type="button" data-d="${ayer}" aria-pressed="${o.fecha===ayer}">Ayer</button></div></div>
+    <label class="fld">Fecha<input type="date" name="fecha" id="lb-fecha" value="${o.fecha||hoy}"></label>
+    <label class="fld">Tiempo de cada uno<select name="horas" id="lb-h">${HORAS.map(([v,l])=>`<option value="${v}" ${v===L.min?'selected':''}>${l}</option>`).join('')}</select></label>
+    <label class="fld">Nota<input name="nota" maxlength="140" placeholder="Ej: quedó la mitad, faltó pita"></label>
+    <p class="small note full" id="lb-tip"></p>
+    <div class="form-actions"><button class="btn primary" type="submit">Guardar labor</button><button class="btn" type="button" data-close>Cancelar</button></div></form>`,{focus:false});
+  let lab=L.id;
+  const tip=()=>{const x=LMAP[lab];$('#lb-tip').innerHTML=`<b>${esc(x.n)}:</b> ${esc(x.cuando)} ${x.ojo?esc(x.ojo):''}`};
+  $('#lb-pick').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;lab=b.dataset.l;$('#lb-pick').querySelectorAll('button').forEach(z=>z.setAttribute('aria-pressed',z===b));$('#lb-h').value=LMAP[lab].min;tip()});
+  $('#lb-who').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')});
+  $('#lb-dia').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;$('#lb-fecha').value=b.dataset.d;$('#lb-dia').querySelectorAll('button').forEach(z=>z.setAttribute('aria-pressed',z===b))});
+  tip();
+  $('#lb-f').addEventListener('submit',async e=>{e.preventDefault();if(!S.db||!S.canWrite){toast('Sin conexión a los datos: no se guardó');return}
+    const f=e.target,who=[...$('#lb-who').querySelectorAll('[aria-pressed="true"]')].map(b=>b.dataset.p);if(!who.length){toast('Elijan quién hizo la labor');return}
+    const x=LMAP[lab],lugar=f.lugar.value,cid=lugar.startsWith('sec:')?LAY.mods[lugar.slice(4)]||'':'',nota=f.nota.value.trim();
+    try{for(const p of who)await S.db.collection('registros').add({tipo:'trabajo',persona:p,cultivo:cid,actividad:x.act,labor:x.id,lugar,horas:+f.horas.value||0,fecha:f.fecha.value||hoy,nota:lugarTxt(lugar)+(nota?' · '+nota:''),createdAt:Date.now()});
+      closeSheet();toast(`${x.n} anotado para ${who.map(p=>p.split(' ')[0]).join(' y ')} · +${xpReg({tipo:'trabajo',horas:+f.horas.value})} XP c/u`);
+      V3react(who.map(p=>({persona:p,labor:x.id,lugar})));
+    }catch(err){toast('No se pudo guardar')}});
+}
+// Eventos de un día para recrear en 3D
+function eventosDia(d){
+  const E=[],nm=p=>p||yoPersona();
+  S.siembras.filter(s=>s.fecha===d&&!s.intercalado).forEach(s=>E.push({persona:nm(s.persona),labor:'plantar',lugar:lugarDe(s),txt:`plantó ${(CMAP[s.cultivo]?.n||'').toLowerCase()}${s.cantidad?` (${nf.format(+s.cantidad)} plantas)`:''}`,sec:s.modulo,ca:s.createdAt||0}));
+  S.registros.filter(r=>r.fecha===d&&(r.tipo==='trabajo'||r.tipo==='cosecha')).forEach(r=>{const lab=r.tipo==='cosecha'?'cosechar':(r.labor||ACT2LAB[r.actividad]||'plagas');if(lab==='plantar'&&S.siembras.some(s=>s.fecha===d&&s.persona===r.persona))return;
+    E.push({persona:nm(r.persona),labor:lab,lugar:lugarDe(r),txt:r.tipo==='cosecha'?`cosechó ${nf.format(+r.cantidad||0)} ${r.unidad||''} de ${(CMAP[r.cultivo]?.n||'').toLowerCase()}`:`${LPAS[lab]||(r.actividad||'trabajó').toLowerCase()}${r.horas?` (${HORAS.find(h=>+h[0]===+r.horas)?.[1]||r.horas+' h'})`:''}`,ca:r.createdAt||0})});
+  (S.sanidad||[]).filter(x=>x.fecha===d).forEach(x=>E.push({persona:nm(x.persona),labor:'plagas',lugar:x.sec?'sec:'+x.sec:'',txt:`revisó plagas: ${(PMAP[x.plaga]?.n||'sano').toLowerCase()}`,ca:x.createdAt||0}));
+  return E.sort((a,b)=>a.ca-b.ca);
+}
+const diasConLabor=()=>{const s=new Set();S.siembras.forEach(x=>x.fecha&&s.add(x.fecha));S.registros.filter(r=>r.tipo==='trabajo'||r.tipo==='cosecha').forEach(r=>s.add(r.fecha));(S.sanidad||[]).forEach(x=>s.add(x.fecha));return [...s].filter(Boolean).sort().reverse()};
+let V3Q=[];
+function V3react(evs){evs.forEach(e=>V3Q.push(e));if(V3.ready&&!$('#area3d').hidden&&!$('#v-area').hidden)V3play()}
+async function V3play(cap){
+  if(!V3.ready||V3.playing||!V3Q.length)return;V3.playing=true;const capEl=$('#v3-cap');
+  while(V3Q.length){const ev=V3Q.shift();const p=V3.people.find(x=>x.name===ev.persona)||V3.people[0];if(!p)break;
+    capEl.hidden=false;$('#v3-hint').hidden=true;capEl.innerHTML=`${ev.dia?`<span class="v3-cap-d">${esc(ev.dia)}</span>`:''}<b>${esc(p.name.split(' ')[0])}</b> ${esc(ev.txt||LPAS[ev.labor]||'')} <span class="muted">· ${esc(lugarTxt(ev.lugar))}</span>`;
+    const d=V3.destOf(ev.lugar,p);V3.follow(d.x,d.z);
+    const sec=ev.labor==='plantar'&&ev.lugar.startsWith('sec:')?ev.lugar.slice(4):null;
+    if(sec&&ev.replay){V3.hide.add(sec);V3.build()}
+    await V3.walk(p,d);await V3.doLabor(p,ev.labor,ev.replay?2.4:2.2);
+    if(sec&&ev.replay){V3.hide.delete(sec);V3.popSec=sec;V3.build();V3.popSec=null}
+  }
+  capEl.hidden=true;$('#v3-hint').hidden=false;V3.playing=false;
+}
+function recrearDia(d){
+  const E=eventosDia(d);if(!E.length){toast('Ese día no hay labores anotadas');return}
+  const dia=d===iso(today())?'Hoy':d===iso(addDays(today(),-1))?'Ayer':fDateY(d);
+  closeSheet();if(location.hash!=='#area')location.hash='#area';if(AREA_MODO()!=='3d')setAreaModo('3d');
+  V3Q=E.map(e=>({...e,dia,replay:true}));
+  const go=()=>{if(V3.ready){setTimeout(()=>{$('#area3d').scrollIntoView({block:'center',behavior:'smooth'});V3play()},300)}else setTimeout(go,300)};go();
+}
+function recrearSheet(){
+  const D=diasConLabor().slice(0,14);
+  openSheet(`<div class="sh-head"><span class="sh-ico" style="color:var(--sky)">${aico('list',30)}</span><div><span class="eyebrow">Vista 3D</span><h3>Recrear un día</h3></div></div>
+    <p class="small muted">El equipo vuelve a hacer en el invernadero lo que se anotó ese día: caminan, plantan, riegan, cosechan…</p>
+    <div class="list">${D.length?D.map(d=>{const n=eventosDia(d).length;return `<div class="row"><div class="main"><b>${d===iso(today())?'Hoy':d===iso(addDays(today(),-1))?'Ayer':esc(fDateY(d))}</b><span class="small muted">${n} labor${n===1?'':'es'}</span></div><div class="side"><button class="btn sm primary" type="button" data-recrear="${d}">Ver en 3D</button></div></div>`}).join(''):'<p class="small muted">Aún no hay labores anotadas.</p>'}</div>`,{focus:false});
+}
+function personaSheet(p){
+  const ult=S.registros.filter(r=>r.persona===p.name&&r.tipo==='trabajo').sort((a,b)=>a.fecha<b.fecha?1:-1).slice(0,4);
+  openSheet(`<div class="sh-head"><span class="sh-ico" style="color:${['var(--bad)','var(--sky)','var(--plum)'][p.i%3]}">${aico('sprout',30)}</span><div><span class="eyebrow">Equipo</span><h3>${esc(p.name)}</h3></div></div>
+   ${ult.length?`<p class="eyebrow">Últimas labores</p><div class="list">${ult.map(r=>`<div class="row"><div class="main"><span>${esc(LMAP[r.labor]?.n||r.actividad||'')}</span><span class="small muted">${fDateY(r.fecha)} · ${esc(r.nota||'')}</span></div></div>`).join('')}</div>`:'<p class="small muted">Todavía no tiene labores anotadas.</p>'}
+   <div class="form-actions" style="margin-top:12px"><button class="btn primary" type="button" data-plab="${p.i}">Anotar labor</button><button class="btn" type="button" data-pmov="${p.i}">Mover a un sector</button>${ult.length?`<button class="btn" type="button" data-recrear="${ult[0].fecha}">Ver su último día</button>`:''}</div>`,{focus:false});
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-labor]');if(a){laborForm(a.dataset.labor||'regar');return}
+  const r=e.target.closest('[data-recrear]');if(r){recrearDia(r.dataset.recrear);return}
+  const pl=e.target.closest('[data-plab]');if(pl){const p=V3.people[+pl.dataset.plab];laborForm('regar',{persona:p&&p.name});return}
+  const pm=e.target.closest('[data-pmov]');if(pm){V3.moving=+pm.dataset.pmov;closeSheet();toast('Toca el sector adonde quieres que vaya');return}
+});
+function renderLabores(){
+  if(!$('#lb-hoy'))return; const T=allOpenTasks(1).filter(t=>t.date<=addDays(today(),1));
+  $('#lb-hoy').innerHTML=T.length?`<div class="tasks">${T.slice(0,8).map(t=>taskRow(t,{})).join('')}</div>${T.length>8?`<p class="small muted">Y ${T.length-8} más en Equipo.</p>`:''}`:'<p class="small muted">No hay tareas pendientes para hoy.</p>';
+  const D=diasConLabor().slice(0,7);
+  $('#lb-log').innerHTML=D.length?D.map(d=>{const E=eventosDia(d);return `<div class="lb-dia"><div class="cr-top"><b>${d===iso(today())?'Hoy':d===iso(addDays(today(),-1))?'Ayer':esc(fDateY(d))}</b><button class="btn sm" type="button" data-recrear="${d}">Ver en 3D</button></div>
+      <ul class="lb-items">${E.map(x=>`<li>${aico(LMAP[x.labor]?.ico||'list',16)}<span><b>${esc(x.persona.split(' ')[0])}</b> ${esc(x.txt)} <span class="muted">· ${esc(lugarTxt(x.lugar))}</span></span></li>`).join('')}</ul></div>`}).join('')
+    :'<p class="small muted">Cuando anoten labores aparecen aquí, día por día.</p>';
+  if(!$('#lb-guia').dataset.ok){$('#lb-guia').dataset.ok=1;$('#lb-guia').innerHTML=LABORES.map(x=>`<details class="acc pl-acc"><summary><span class="acc-t"><span class="lb-ico">${aico(x.ico,20)}</span> <b>${esc(x.n)}</b></span></summary><div class="acc-body">
+      <p class="small"><b>Cuándo:</b> ${esc(x.cuando)}</p><ol class="small lb-pasos">${x.pasos.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
+      <p class="small"><b>Herramientas:</b> ${esc(x.herr)}</p>${x.ojo?`<p class="small note">${esc(x.ojo)}</p>`:''}
+      <button class="btn sm primary" type="button" data-labor="${x.id}" style="margin-top:6px">Anotar esta labor</button></div></details>`).join('')}
 }
 
 /* =================== FICHA TÉCNICA =================== */
@@ -3097,6 +3335,7 @@ function hileraForm(z,cid0){
     const base={persona:f.persona.value,modulo:'Afuera · '+Z.c,zona:z,fecha:f.fecha.value||iso(today()),unidad:'plantas',origen:f.orig.value,terminada:false};
     try{await S.db.collection('siembras').add({...base,cultivo:id,metros:m,cantidad:+f.n.value||0,nota:f.nota.value.trim().slice(0,80),...(id2?{hil,doble:id2}:{}),createdAt:Date.now()});
       if(id2)await S.db.collection('siembras').add({...base,cultivo:id2,metros:0,cantidad:+f.n2.value||0,nota:(f.v2.value.trim()?f.v2.value.trim().slice(0,60)+' · ':'')+`intercalada con ${CMAP[id].n.toLowerCase()}`,hil,intercalado:true,asociado:id,createdAt:Date.now()+1});
+      try{V3react([{persona:f.persona.value,labor:'plantar',lugar:'zona:'+z}])}catch(_){}
       closeSheet();toast(`Hilera de ${CMAP[id].n.toLowerCase()}${id2?' + '+CMAP[id2].n.toLowerCase():''} en ${Z.c} · +25 XP`);renderArea()}catch(err){toast('No se pudo guardar')}});
 }
 function zonaHtml(z){const Z=ZONAS[z],H=hilerasDe(z),u=metrosUsados(z);
@@ -3564,7 +3803,7 @@ async function renderPushUI(){
 
 /* ---------- Menú por niveles: se abre de a poco ---------- */
 const NIVELES=[
- {tabs:['area','clima','inicio','guia','plagas','ajustes'],ok:()=>true},
+ {tabs:['area','clima','inicio','labores','guia','plagas','ajustes'],ok:()=>true},
  {n:'Cultivos, Siembras, Bitácora y Ventas',tabs:['cultivos','siembras','bitacora','ventas'],ok:()=>S.siembras.length>0,como:'Registren la primera siembra: en Invernadero, mantengan presionado un sector y elijan "Plantar aquí".'},
  {n:'Metas, Mi invernadero y Plantines',tabs:['metas','disenar','plantines'],ok:()=>xpBy().team>=100||S.registros.length>=5,como:'Junten 100 puntos o anoten 5 registros (riegos, abonos, cosechas…).'},
  {n:'Balance',tabs:['balance'],ok:()=>S.registros.some(r=>r.tipo==='venta'||r.tipo==='gasto'),como:'Anoten el primer gasto o la primera venta.'}];
@@ -3741,6 +3980,7 @@ function plantarForm(sec,asocMode){
     try{await S.db.collection('siembras').add({persona:fd.persona,cultivo:fd.cult,modulo:sec,fecha:fd.fecha||iso(today()),cantidad:+fd.cant||0,unidad:MAR?'plantas':'metros de hilera',origen:fd.orig,nota:esAsoc?`Asociado con ${CMAP[main].n.toLowerCase()}`:'',asociado:esAsoc?main:'',terminada:false,createdAt:Date.now()});
       if(esAsoc){LAY.asoc[sec]=[...new Set([...asocDe(sec),fd.cult])];saveLayout();renderDisenar()}
       else if(LAY.mods[sec]!==fd.cult){LAY.mods[sec]=fd.cult;delete LAY.asoc[sec];saveLayout();renderDisenar()}
+      try{V3react([{persona:fd.persona,labor:'plantar',lugar:'sec:'+sec}])}catch(_){}
       closeSheet();toast(esAsoc?`${CMAP[fd.cult].n} asociado con ${CMAP[main].n.toLowerCase()} en ${sec} · +25 XP`:`${CMAP[fd.cult].n} plantado en ${sec} · +25 XP`);renderArea()}catch(err){toast('No se pudo guardar')}});
 }
 function actionsFor(sec){const st=sectorState(sec);
@@ -3768,7 +4008,7 @@ function radial(sec,x,y){
 function closeRadial(){const rm=$('#radial');rm.classList.remove('on');setTimeout(()=>{rm.hidden=true;rm.innerHTML=''},150)}
 async function addReg(d,msg){
   if(!S.db||!S.canWrite){toast('Sin conexión a los datos: no se guardó');return false}
-  try{await S.db.collection('registros').add({...d,fecha:d.fecha||iso(today()),createdAt:Date.now()});toast(`${msg} · +${xpReg(d)} XP para ${d.persona}`);return true}catch(e){toast('No se pudo guardar');return false}
+  try{await S.db.collection('registros').add({...d,fecha:d.fecha||iso(today()),createdAt:Date.now()});toast(`${msg} · +${xpReg(d)} XP para ${d.persona}`);try{if(d.tipo==='trabajo'||d.tipo==='cosecha')V3react([{persona:d.persona,labor:d.tipo==='cosecha'?'cosechar':(d.labor||ACT2LAB[d.actividad]||'plagas'),lugar:lugarDe(d)}])}catch(_){}return true}catch(e){toast('No se pudo guardar');return false}
 }
 function doAction(a,sec){
   closeRadial(); const st=sectorState(sec), c=st.c, cid=c?c.id:'';
@@ -3854,6 +4094,7 @@ function initArea(){
 $('#hdr-ico').innerHTML=['tomate','lechuga','rabanito','albahaca','ciboulette','acelga','eneldo'].map(i=>icon(i,34)).join(''); renderPlano(); renderLinea(); renderCal(); initCalc(); initForms(); guideAccordion(); initDisenar(); initPlantines(); initMetas(); initGame(); initArea(); loadOM(); initCharts(); initV3();
 document.addEventListener('click',e=>{const p=e.target.closest('[data-push]');if(p){const k=p.dataset.push;if(k==='on')pushActivar();if(k==='off')pushDesactivar();if(k==='nocta'){lsSet('inv-push-cta','no');renderPushUI()}}});
 $('#vt-new').addEventListener('click',()=>clienteForm(null));
+$('#lb-3d').addEventListener('click',recrearSheet);
 $('#pg-new').addEventListener('click',()=>sanidadForm(null));
 $('#vt-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('#vt-msg').value);toast('Mensaje copiado')}catch(e){$('#vt-msg').select();toast('Selecciónalo y cópialo')}});
 const waUpd=()=>{$('#vt-wa').href='https://wa.me/?text='+encodeURIComponent($('#vt-msg').value)};$('#vt-msg').addEventListener('input',waUpd);$('#vt-wa').addEventListener('click',waUpd);
