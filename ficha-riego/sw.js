@@ -1,5 +1,5 @@
 /* Service worker: deja la app disponible sin conexión */
-const CACHE = 'ficha-riego-pri-v7';
+const CACHE = 'ficha-riego-pri-v8';
 const FILES = ['./', 'index.html', 'app.js', 'data.js', 'pdf.js', 'jspdf.umd.min.js', 'jspdf.plugin.autotable.min.js',
   'logo.png', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });

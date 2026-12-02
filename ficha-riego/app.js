@@ -661,7 +661,8 @@ function capturar(tipo, existente) {
   else watchId = navigator.geolocation.watchPosition(pos => {
     samples.push(pos.coords); if (!best || pos.coords.accuracy <= best.accuracy) best = pos.coords; upd();
   }, err => {
-    $('#gps-t').innerHTML = `<span class="bad">${err.code === 1 ? 'Permiso de ubicación denegado. Actívalo en Ajustes › Privacidad › Localización › Safari (o la app).' : 'No se pudo obtener la ubicación: ' + esc(err.message)}</span><div class="muted small">Puedes usar ✍️ Ingresar manual.</div>`;
+    const pl = $('.pulse'); if (pl) pl.remove();
+    $('#gps-t').innerHTML = `<span class="bad">${err.code === 1 ? 'Ubicación bloqueada.</span><ol class="gps-pasos"><li>Ajustes › Privacidad y seguridad › Localización: <b>activado</b>.</li><li>Ahí mismo › Sitios web de Safari: <b>Al usar la app</b> + <b>Ubicación exacta</b>.</li><li>Ajustes › Apps › Safari › Ubicación: <b>Preguntar</b> o <b>Permitir</b>.</li><li>Cierra y vuelve a abrir la app.</li></ol><span>' : 'No se pudo obtener la ubicación: ' + esc(err.message)}</span><div class="muted small">Puedes usar ✍️ Ingresar manual.</div>`;
   }, { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
   $('#cap-ok').onclick = () => {
     const v = JSON.parse($('#cap-ok').dataset.v);
