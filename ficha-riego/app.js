@@ -658,12 +658,28 @@ function capturar(tipo, existente) {
     $('#cap-ok').dataset.v = JSON.stringify({ lat, lon, acc: best.accuracy, alt: best.altitude });
   };
   if (!('geolocation' in navigator)) $('#gps-t').textContent = 'Este dispositivo no tiene GPS disponible. Usa el ingreso manual.';
-  else watchId = navigator.geolocation.watchPosition(pos => {
-    samples.push(pos.coords); if (!best || pos.coords.accuracy <= best.accuracy) best = pos.coords; upd();
-  }, err => {
+  else iniciarGPS();
+  function okPos(pos) { samples.push(pos.coords); if (!best || pos.coords.accuracy <= best.accuracy) best = pos.coords; upd(); }
+  async function errPos(err) {
+    if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
     const pl = $('.pulse'); if (pl) pl.remove();
-    $('#gps-t').innerHTML = `<span class="bad">${err.code === 1 ? 'Ubicación bloqueada.</span><ol class="gps-pasos"><li>Configuración › Privacidad y seguridad › Localización: <b>activado</b>.</li><li>Ahí mismo › Sitios web de Safari: <b>Al usar la app</b> + <b>Ubicación exacta</b>.</li><li>Configuración › Apps › Safari › Ubicación (o Configuración › Safari › Ubicación): <b>Preguntar</b> o <b>Permitir</b>.</li><li>Cierra y vuelve a abrir la app.</li></ol><span>' : 'No se pudo obtener la ubicación: ' + esc(err.message)}</span><div class="muted small">Puedes usar ✍️ Ingresar manual.</div>`;
-  }, { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 });
+    let perm = '¿?';
+    try { if (navigator.permissions) perm = (await navigator.permissions.query({ name: 'geolocation' })).state; } catch (e) {}
+    const ios = (navigator.userAgent.match(/OS (\d+)_(\d+)/) || []).slice(1).join('.') || '—';
+    const modo = navigator.standalone ? 'app instalada' : (/CriOS|FxiOS|WhatsApp|FBAN|Instagram/.test(navigator.userAgent) ? 'navegador dentro de otra app' : 'navegador');
+    const tit = err.code === 1 ? 'Ubicación bloqueada por el iPhone' : err.code === 3 ? 'El GPS no respondió a tiempo' : 'El GPS no está disponible';
+    const el = $('#gps-t'); if (!el) return;
+    el.innerHTML = `<span class="bad">${tit}.</span>
+      ${err.code === 1 ? '<ol class="gps-pasos"><li>Configuración › Privacidad y seguridad › Localización: <b>activado</b>.</li><li>Ahí mismo › Sitios web de Safari: <b>Al usar la app</b> + <b>Ubicación exacta</b>.</li><li>Configuración › Apps › Safari › Ubicación: <b>Preguntar</b> o <b>Permitir</b>.</li><li>Configuración › Tiempo en pantalla › Restricciones: Localización <b>Permitir cambios</b>.</li><li>Cierra la app por completo (desliza hacia arriba) y ábrela de nuevo.</li></ol>' : '<div class="small">Sal a cielo abierto y toca Reintentar.</div>'}
+      <button class="btn primary mt" id="gps-retry" type="button">🔄 Reintentar</button>
+      <div class="diag">Diagnóstico: código ${err.code} · permiso ${esc(perm)} · iOS ${esc(ios)} · ${modo} · ${esc(location.protocol)}<br>${esc(err.message || '')}</div>
+      <div class="muted small">Mientras tanto puedes usar ✍️ Ingresar manual.</div>`;
+    $('#gps-retry').onclick = () => {
+      el.innerHTML = 'Pidiendo ubicación…';
+      navigator.geolocation.getCurrentPosition(p => { okPos(p); iniciarGPS(); }, errPos, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+    };
+  }
+  function iniciarGPS() { watchId = navigator.geolocation.watchPosition(okPos, errPos, { enableHighAccuracy: true, maximumAge: 0, timeout: 60000 }); }
   $('#cap-ok').onclick = () => {
     const v = JSON.parse($('#cap-ok').dataset.v);
     guardarPunto(tipo, { ...v, manual: false }, existente);
