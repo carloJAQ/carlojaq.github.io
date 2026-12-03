@@ -181,6 +181,14 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
     <div class="fila" style="margin-top:10px"><button class="btn" id="bCopiarInf">Copiar informe</button><button class="btn" id="bReiniciarSalud">Reiniciar chequeo</button><button class="btn" id="bRefMezcla">Nueva referencia de mezcla</button></div>
   </div>
   <div class="card">
+    <h2>Ralentí: tibio vs. muy caliente</h2>
+    <p style="font-size:13px">Compara cómo tiembla el motor en ralentí con el motor tibio (80–91 °C) y muy caliente (94 °C o más, por ejemplo tras un viaje largo con calor). Se guarda un registro por viaje para ver si empeora con los meses.</p>
+    <table id="tRalT"></table>
+    <div id="ralTxt"></div>
+    <h2 style="margin-top:12px">Historial por viaje</h2>
+    <div id="ralHist"><p style="font-size:13px">Aún no hay viajes con datos de ralentí.</p></div>
+  </div>
+  <div class="card">
     <h2>Relaciones de marcha (rpm por km/h)</h2>
     <table id="tRel"></table>
     <p style="font-size:13px" id="relNota">Se miden solas al andar parejo en cada marcha.</p>
@@ -294,6 +302,13 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
     <button class="btn pri" id="bCerrarAj" style="margin-left:auto">Listo</button>
   </div>
   <p style="font-size:12px;color:var(--ink3);margin-top:14px">Salud Alto · Suzuki Alto 800 (F8D) con escáner Ediag Elite BLE · Lee la ECU por CAN, servicio 21 bloque 00. Solo lee datos: no cambia nada en el auto (salvo «Borrar códigos»).</p>
+</div></div>
+
+<div class="modal" id="mBt"><div class="hoja">
+  <h3 id="btTit">Bluetooth</h3>
+  <div id="btTxt" style="font-size:15px;color:var(--ink2)"></div>
+  <pre id="btTec" style="font-size:11px"></pre>
+  <div class="fila" style="margin-top:12px"><button class="btn pri" id="bBtOk" style="margin-left:auto">Entendido</button></div>
 </div></div>
 
 <div id="toast"></div>
@@ -497,17 +512,43 @@ function leer2100(r) {
 
 const conTiempo = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
 
+// ---- Explica por qué no aparece la lista de Bluetooth y qué hacer ----
+const esIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const esAndroid = /Android/i.test(navigator.userAgent);
+function infoTec(extra) {
+  return 'Navegador: ' + navigator.userAgent + '\nBluetooth web: ' + (navigator.bluetooth ? 'sí' : 'NO') + ' · página segura: ' + (window.isSecureContext ? 'sí' : 'NO') +
+    ' · instalada: ' + (matchMedia('(display-mode: standalone)').matches ? 'sí' : 'no') + (extra ? '\n' + extra : '');
+}
+function avisoBt(titulo, html, extra) {
+  $('btTit').textContent = titulo; $('btTxt').innerHTML = html; $('btTec').textContent = infoTec(extra);
+  $('mBt').classList.add('on'); logC('!', 'aviso Bluetooth: ' + titulo + (extra ? ' · ' + extra : ''));
+}
+$('bBtOk').onclick = () => $('mBt').classList.remove('on');
+function sinBluetoothWeb() {
+  if (esIOS) return avisoBt('El iPhone no permite esta conexión',
+    '<p>Apple no deja que Safari ni Chrome del iPhone usen el Bluetooth de una página web, por eso no aparece la lista del escáner.</p>' +
+    '<p><b>Opciones:</b></p><p>1. Usar un <b>celular Android</b> (Android 6 o más nuevo) con <b>Chrome</b>.</p>' +
+    '<p>2. En el iPhone, instalar el navegador gratuito <b>«Bluefy – Web BLE Browser»</b> desde la App Store y abrir ahí <b>carlojaq.github.io/alto-salud</b>. Bluefy sí permite el Bluetooth web (no lo he probado con el Ediag).</p>');
+  if (esAndroid) return avisoBt('Este navegador no tiene Bluetooth web',
+    '<p>Abre la app con <b>Google Chrome</b> (no con Samsung Internet ni otro navegador).</p><p>Si la instalaste desde otro navegador, bórrala de la pantalla de inicio, ábrela en Chrome y vuelve a instalarla desde el menú ⋮ de Chrome.</p><p>El Bluetooth web necesita Android 6 o más nuevo.</p>');
+  return avisoBt('Este navegador no tiene Bluetooth web', '<p>Usa Google Chrome en un celular Android.</p>');
+}
+function errorBt(err) {
+  const m = (err && err.message) || '', n = (err && err.name) || '';
+  if (n === 'NotFoundError' && /cancel/i.test(m)) { estado('Sin conexión'); return; }   // el usuario cerró la lista
+  if (/adapter|not available|unavailable|apagado|turned off/i.test(m)) return avisoBt('El Bluetooth está apagado', '<p>Enciende el <b>Bluetooth</b> del teléfono y vuelve a tocar <b>Conectar</b>.</p>', n + ': ' + m);
+  if (n === 'NotFoundError') return avisoBt('No se encontró el escáner', '<p>• Revisa que el Ediag esté enchufado y el contacto puesto (se enciende su luz).</p><p>• Enciende la <b>ubicación</b> (GPS) del teléfono: Android la pide para buscar Bluetooth.</p><p>• En Ajustes → Aplicaciones → Chrome → Permisos, permite <b>Dispositivos cercanos</b> y <b>Ubicación</b>.</p><p>• Si el Ediag está conectado a otra app (la de Ediag), ciérrala.</p>', n + ': ' + m);
+  if (n === 'SecurityError') return avisoBt('Toca Conectar otra vez', '<p>Chrome solo abre la lista de Bluetooth justo después de tocar un botón. Toca <b>Conectar</b> de nuevo.</p>', n + ': ' + m);
+  avisoBt('No pude abrir el Bluetooth', '<p>Revisa que el Bluetooth y la ubicación estén encendidos y que Chrome tenga permiso de <b>Dispositivos cercanos</b>. Luego toca <b>Conectar</b>.</p>', n + ': ' + m);
+}
 async function conectar() {
   if (conectado) return;
   pararDemo();
-  if (!navigator.bluetooth) {
-    toast('Este navegador no tiene Bluetooth web. Abre la página en Chrome de Android.', 5000);
-    estado('Sin Bluetooth web'); return;
-  }
+  if (!navigator.bluetooth) { estado('Sin Bluetooth web'); sinBluetoothWeb(); return; }
   manualDesc = false;
   if (dev) {   // ya elegido antes: reconecta directo, sin volver a mostrar la lista
     reintentos = 0;
-    try { await abrirGatt(); return; } catch (e) { logC('!', 'reconexión directa falló: ' + e.message); }
+    try { await abrirGatt(); return; } catch (e) { logC('!', 'reconexión directa falló: ' + e.message); dev = null; estado('Toca Conectar para elegir el escáner'); toast('No se pudo reconectar: toca Conectar otra vez para elegir el escáner', 5000); return; }
   }
   try {
     estado('Elige el Ediag…');
@@ -523,6 +564,7 @@ async function conectar() {
   } catch (err) {
     logC('!', 'conectar: ' + err.name + ' ' + err.message);
     estado(err.name === 'NotFoundError' ? 'Sin conexión' : 'Error: ' + err.message);
+    errorBt(err);
   }
 }
 const UUID_N = '49535343-1e4d-4bd9-ba61-23c647249616', UUID_W = '49535343-8841-43f4-a8d4-ecbe34729bb3';
@@ -1181,6 +1223,7 @@ const salud = {
     this.fondo = []; this.tpsMax = 0; this.caidas = 0; this.resb = 0; this.resbTramo = 0;
     this.rel = { 1: [], 2: [], 3: [], 4: [], 5: [] }; this.prev = null; this.n = 0;
     this.km = 0; this.L = 0; this.mapMinMov = null; this.kmG = [0, 0, 0, 0, 0, 0]; this.LG = [0, 0, 0, 0, 0, 0]; this.yaPartio = false; this.tMov = 0;
+    this.ralDif = []; this.ralPrev = null; this.banda = { t: nuevaBanda(), c: nuevaBanda() }; this.tGuardRal = 0;
   },
   relMed() {
     const r = {}; for (let g = 1; g <= 5; g++) { const a = this.rel[g]; if (a.length >= 15) r[g] = a.m ?? (a.m = med(a)); }
@@ -1208,7 +1251,17 @@ const salud = {
       const add = (a, x) => { a.push(x); if (a.length > 600) a.shift(); };
       add(this.ralRpm, s.rpm); add(this.ralMap, s.map); add(this.ralPw, s.pw); add(this.ralAdv, s.adv); add(this.ralTps, s.tps);
       this.ralBaro = s.baro;
-    }
+      // banda de temperatura: tibio 80–91 °C, muy caliente ≥ 94 °C (entre medio no se cuenta, para separar bien)
+      const bk = s.ect >= 94 ? 'c' : s.ect <= 91 ? 't' : null, q = this.ralPrev;
+      // variación rápida: sólo entre dos lecturas seguidas de la misma detención (< 1,5 s)
+      if (q && s.t - q.t < 1500) {
+        const d = Math.abs(s.rpm - q.rpm); add(this.ralDif, d);
+        if (bk && q.bk === bk) add(this.banda[bk].dif, d);
+      }
+      if (bk) { const B = this.banda[bk]; add(B.rpm, s.rpm); add(B.adv, s.adv); add(B.map, s.map); B.ect = s.ect; B.km = this.km; }
+      this.ralPrev = { t: s.t, rpm: s.rpm, bk };
+      if (!demo && s.t - this.tGuardRal > 30000) { this.tGuardRal = s.t; guardarViajeRal(); }
+    } else this.ralPrev = null;
     this.tpsMax = Math.max(this.tpsMax, s.tps);
     if (s.tps > 85 && s.rpm > 4000 && s.rpm < 6200) { this.fondo.push(s.map / Math.max(1, s.baro)); if (this.fondo.length > 400) this.fondo.shift(); }
     // relaciones: andando parejo en una marcha, poca carga
@@ -1264,18 +1317,24 @@ const salud = {
       const r = prom(this.ralRpm), sd = desv(this.ralRpm);
       add(r >= 800 && r <= 1000 ? 'ok' : r >= 730 && r <= 1150 ? 'warn' : 'bad', 'Ralentí (caliente)', Math.round(r) + ' rpm',
         r < 800 ? 'Ralentí bajo (normal ≈ 850–950): puede apagarse. Limpia el cuerpo de aceleración y la válvula de ralentí (IAC).' : r > 1000 ? 'Ralentí alto (normal ≈ 850–950). Si no tenías el aire acondicionado o las luces prendidas: entrada de aire o IAC sucia.' : 'Normal.');
-      add(sd <= 35 ? 'ok' : sd <= 70 ? 'warn' : 'bad', 'Estabilidad del ralentí', '±' + Math.round(sd) + ' rpm',
-        sd <= 35 ? 'Motor parejo.' : 'Motor tembloroso: revisa bujías, cables de bujía, bobina, inyectores o una fuga de vacío.');
+      // Motor de 3 cilindros: vibra más que uno de 4. Se separa la variación rápida (lectura a lectura: fallas de
+      // encendido) de la lenta (la ECU sube y baja el ralentí por el ventilador o el alternador: normal).
+      const dif = this.ralDif.length >= 20 ? this.ralDif : this.ralRpm.slice(1).map((x, i) => Math.abs(x - this.ralRpm[i]));
+      const rap = med(dif) / 0.954;   // equivale a la desviación de la variación rápida
+      add(rap <= 45 ? 'ok' : rap <= 90 ? 'warn' : 'bad', 'Estabilidad del ralentí (3 cil.)', '±' + Math.round(rap) + ' rpm',
+        rap <= 45 ? 'Parejo para un motor de 3 cilindros.' + (sd > 90 ? ' El ralentí sube y baja lento (±' + Math.round(sd) + '): es la ECU compensando el ventilador o el alternador; si molesta, limpia el cuerpo de aceleración y la válvula IAC.' : '')
+          : rap <= 90 ? 'Algo tembloroso aun para un 3 cilindros: revisa bujías, cables de bujía y que no haya mangueras de vacío sueltas.'
+          : 'Tiembla mucho: posible falla de encendido (bujía, cable, bobina) o inyector. Si la luz de check engine parpadea, revísalo pronto.');
       const mp = prom(this.ralMap);   // kPa absolutos (a ralentí casi no cambia con la altura)
       add(mp <= 38 ? 'ok' : mp <= 46 ? 'warn' : 'bad', 'Vacío en ralentí', Math.round(mp) + ' kPa (atm. ' + Math.round(this.ralBaro || 101) + ')',
-        mp <= 0.42 ? 'Buen vacío: el motor sella bien.' : 'Vacío pobre: puede haber una manguera de vacío suelta, compresión baja (anillos/válvulas) o el encendido atrasado.');
+        mp <= 38 ? 'Buen vacío: el motor sella bien.' : 'Vacío pobre: puede haber una manguera de vacío suelta, compresión baja (anillos/válvulas) o el encendido atrasado.');
       const pw = prom(this.ralPw);
       add(pw >= 1.4 && pw <= 3.6 ? 'info' : 'warn', 'Inyección en ralentí', pw.toFixed(2) + ' ms',
         pw < 1.4 ? 'Muy poca inyección: puede haber exceso de presión de bencina o la ECU está empobreciendo.' : pw > 3.6 ? 'Inyecta mucho en ralentí: entrada de aire, inyectores sucios o sensor de temperatura con error.' : 'Normal.');
       // índice de mezcla: inyección por cada kPa de admisión, comparado con la referencia guardada de este mismo auto
       let refR = null; try { refR = JSON.parse(leerAj('refRal') || 'null'); } catch (e) {}
       const idx = pw / Math.max(10, mp);
-      if (!refR && this.ralRpm.length >= 120 && sd <= 35 && r >= 800 && r <= 1000) guardarAj('refRal', JSON.stringify({ idx, rpm: r, f: Date.now() }));
+      if (!refR && this.ralRpm.length >= 120 && rap <= 45 && r >= 800 && r <= 1000) guardarAj('refRal', JSON.stringify({ idx, rpm: r, f: Date.now() }));
       else if (refR && Math.abs(r - refR.rpm) < 120) {
         const d = idx / refR.idx - 1;
         add(Math.abs(d) <= 0.12 ? 'ok' : Math.abs(d) <= 0.25 ? 'info' : 'warn', 'Mezcla vs. tu referencia', (d >= 0 ? '+' : '') + Math.round(d * 100) + ' %',
@@ -1313,7 +1372,53 @@ const salud = {
   }
 };
 salud.reset();
+function nuevaBanda() { return { dif: [], rpm: [], adv: [], map: [], ect: null, km: 0 }; }
+function resBanda(B) {
+  if (B.dif.length < 30) return null;
+  return { rap: med(B.dif) / 0.954, rpm: prom(B.rpm), adv: prom(B.adv), map: prom(B.map), ect: B.ect, km: B.km, n: B.dif.length };
+}
+function leerHistRal() { try { return JSON.parse(leerAj('ralHist') || '[]'); } catch (e) { return []; } }
+function guardarViajeRal() {
+  const t = resBanda(salud.banda.t), c = resBanda(salud.banda.c);
+  if (!t && !c) return;
+  const h = leerHistRal(), id = Math.round(Date.now() - (performance.now() - salud.tIni));
+  const corto = x => x && { rap: Math.round(x.rap), rpm: Math.round(x.rpm), adv: +x.adv.toFixed(1) };
+  const reg = { id, f: id, km: Math.round(salud.km), t: corto(t), c: corto(c) };
+  const i = h.findIndex(x => Math.abs(x.id - id) < 5000);
+  if (i >= 0) h[i] = reg; else h.unshift(reg);
+  guardarAj('ralHist', JSON.stringify(h.slice(0, 40)));
+}
+function pintarRalTemp() {
+  const t = resBanda(salud.banda.t), c = resBanda(salud.banda.c);
+  const fila = (n, x) => '<tr><td>' + n + '</td>' + (x ? '<td>' + Math.round(x.rpm) + '</td><td>±' + Math.round(x.rap) + '</td><td>' + x.adv.toFixed(1) + '°</td><td>' + Math.round(x.map) + '</td>' : '<td colspan="4" style="color:var(--ink3)">sin datos aún</td>') + '</tr>';
+  $('tRalT').innerHTML = '<tr><th>Motor</th><th>rpm</th><th>Temblor</th><th>Avance</th><th>kPa</th></tr>' + fila('Tibio 80–91 °C', t) + fila('Muy caliente ≥94 °C', c);
+  let nv = 'none', tit = 'Falta comparar', txt = 'Se necesitan unos 15 s de ralentí en cada temperatura (detenido, sin tocar el pedal).';
+  if (t && c) {
+    const d = c.rap - t.rap, pct = d / Math.max(10, t.rap) * 100, dAdv = c.adv - t.adv;
+    if (c.rap <= 45) { nv = 'ok'; tit = 'Normal para un 3 cilindros con calor'; txt = 'Caliente tiembla ' + (d > 2 ? Math.round(d) + ' rpm más' : 'casi igual') + '. Es lo esperable: aceite más delgado, aire de admisión caliente y soportes de goma más blandos.'; }
+    else if (c.rap <= 90) { nv = 'warn'; tit = d > 15 ? 'Con calor tiembla bastante más' : 'Tiembla algo, frío y caliente'; txt = 'Pasa de ±' + Math.round(t.rap) + ' a ±' + Math.round(c.rap) + ' rpm. Revisa nivel y estado del aceite, bujías y cables. Si además se oye un tic-tic metálico, toca calibrar válvulas.'; }
+    else { nv = 'bad'; tit = 'Muy caliente tiembla mucho'; txt = 'Posible falla de encendido con temperatura (bobina o cable de bujía que falla en caliente). Si el check engine parpadea, revísalo pronto.'; }
+    if (dAdv <= -4) txt += ' La ECU atrasa el encendido ' + Math.abs(dAdv).toFixed(1) + '° en caliente para evitar cascabeleo: es normal con aire muy caliente y explica parte del sonido más áspero.';
+  }
+  $('ralTxt').innerHTML = '<div class="chk ' + nv + '"><div class="dot"></div><div><div class="tt">' + tit + '</div><div class="dd">' + txt + '</div></div></div>';
+  const h = leerHistRal();
+  if (!h.length) return;
+  let tb = '<table><tr><th>Viaje</th><th>km</th><th>Tibio</th><th>Caliente</th></tr>';
+  h.slice(0, 8).forEach(r => {
+    const f = new Date(r.f);
+    tb += '<tr><td>' + f.toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit' }) + '</td><td>' + r.km + '</td><td>' + (r.t ? '±' + r.t.rap : '—') + '</td><td>' + (r.c ? '±' + r.c.rap : '—') + '</td></tr>';
+  });
+  tb += '</table>';
+  // tendencia: últimos 3 viajes vs. los 3 más antiguos (en caliente, o tibio si no hay)
+  const serie = h.map(r => (r.c || r.t) && (r.c || r.t).rap).filter(x => x != null);
+  if (serie.length >= 6) {
+    const nuevo = prom(serie.slice(0, 3)), viejo = prom(serie.slice(-3)), dd = nuevo - viejo;
+    tb += '<p style="font-size:13px">' + (dd > 15 ? '⚠️ Va empeorando: de ±' + Math.round(viejo) + ' a ±' + Math.round(nuevo) + ' rpm. Revisa bujías, cables y válvulas.' : 'Sin empeoramiento entre los primeros y los últimos viajes (±' + Math.round(viejo) + ' → ±' + Math.round(nuevo) + ' rpm).') + '</p>';
+  }
+  $('ralHist').innerHTML = tb;
+}
 function pintarSalud() {
+  pintarRalTemp();
   const C = salud.checks();
   const cnt = { ok: 0, warn: 0, bad: 0 };
   C.forEach(c => { if (cnt[c.nivel] != null) cnt[c.nivel]++; });
@@ -1762,6 +1867,7 @@ $('bDemo').onclick = () => demo ? pararDemo() : iniciarDemo();
 
 window.addEventListener('resize', () => { document.querySelectorAll('canvas').forEach(c => c._w = 0); pedirDibujo(); if (vista === 'acel' && ultimoRes) requestAnimationFrame(() => grafRun(ultimoRes)); });
 if (location.hash === '#demo') iniciarDemo();
+if (!navigator.bluetooth && !demo) estado(esIOS ? 'iPhone: sin Bluetooth web (toca Conectar)' : 'Sin Bluetooth web (toca Conectar)');
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
 </script>
 </body>
