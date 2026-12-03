@@ -280,6 +280,7 @@ $('nav').onclick = e => {
   vista = b.dataset.v;
   document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.vista').forEach(x => x.classList.toggle('on', x.id === 'v-' + vista));
+  document.querySelectorAll('canvas').forEach(c => c._w = 0);
   if (vista === 'salud') pintarSalud();
   if (vista === 'acel') { pintarHistorial(); if (ultimoRes && $('cardRes').style.display !== 'none') grafRun(ultimoRes); }
   if (vista === 'bytes') armarBytes();
@@ -720,9 +721,9 @@ function procesar(d, ahora = performance.now()) {
   s.lh = consumoLh(s);
   if (tUlt) { const dt = ahora - tUlt; if (dt > 20 && dt < 3000) hz = hz ? hz * 0.85 + 1000 / dt * 0.15 : 1000 / dt; }
   tUlt = ahora;
-  cur = s; ultD = d;
+  d = Uint8Array.from(d); cur = s; ultD = d;
   vivo.push(s); while (vivo.length && ahora - vivo[0].t > 600000) vivo.shift();
-  if (registro.length < 60000) registro.push({ s, raw: d.slice() });
+  if (registro.length < 60000) registro.push({ s, raw: d });
   salud.agregar(s);
   prueba.agregar(s);
   bytesAgregar(d, ahora);
@@ -732,7 +733,8 @@ function procesar(d, ahora = performance.now()) {
 function nuevaMuestraVolt(v) { salud.voltApagado(v); $('xVolt').textContent = v.toFixed(1); }
 
 // ---------------- Pintar "En vivo" ----------------
-function nivel(el, n) { const e = $(el); e.classList.remove('ok', 'warn', 'bad'); if (n) e.classList.add(n); }
+function nivel(el, n) { const e = $(el); if (e.dataset.n === (n || '')) return; e.dataset.n = n || ''; e.classList.remove('ok', 'warn', 'bad'); if (n) e.classList.add(n); }
+function pon(id, t) { const e = $(id); t = String(t); if (e.textContent !== t) e.textContent = t; }
 let kmlF = null, tSug = 0;
 // a carga parcial, subir de marcha baja las rpm y las pérdidas de bombeo (sin bajar de 1800 rpm en la siguiente)
 function sugerirMarcha(s) {
@@ -742,44 +744,44 @@ function sugerirMarcha(s) {
 }
 function pintarVivo() {
   const s = cur; if (!s) return;
-  $('xRpm').textContent = Math.round(s.rpm / 10) * 10;
+  pon('xRpm', Math.round(s.rpm / 10) * 10);
   $('bRpm').style.width = clamp(s.rpm / 7000 * 100, 0, 100) + '%';
   $('bRpm').style.background = s.rpm >= 6000 ? 'var(--bad)' : s.rpm >= 3500 ? 'var(--warn)' : 'var(--rpm)';
   const sug = sugerirMarcha(s);
   if (sug) { if (!tSug) tSug = s.t; } else tSug = 0;
-  $('xRpmS').textContent = s.rpm < 300 ? 'motor detenido' : (s.v === 0 && s.tps < 3 ? 'ralentí' : s.tps > 85 ? 'a fondo' : s.pw < 0.05 && s.rpm > 1200 ? 'freno motor (corte de inyección)' : tSug && s.t - tSug > 3000 ? '💡 ' + sug + ' para ahorrar' : ' ');
-  $('xVel').textContent = s.v;
-  $('xMar').textContent = s.g ? s.g + 'ª' : (s.v < 6 ? 'N' : '—');
-  $('xMarS').textContent = 'rpm por km/h: ' + (s.v >= 6 ? (s.rpm / s.v).toFixed(1) : '--');
-  $('xEct').textContent = Math.round(s.ect);
-  $('xEctS').textContent = s.ect < 70 ? 'frío, calentando' : s.ect <= 100 ? 'temperatura normal' : s.ect <= 105 ? 'alta, ojo' : '¡SOBRECALENTADO!';
+  pon('xRpmS', s.rpm < 300 ? 'motor detenido' : (s.v === 0 && s.tps < 3 ? 'ralentí' : s.tps > 85 ? 'a fondo' : s.pw < 0.05 && s.rpm > 1200 ? 'freno motor (corte de inyección)' : tSug && s.t - tSug > 3000 ? '💡 ' + sug + ' para ahorrar' : ' '));
+  pon('xVel', s.v);
+  pon('xMar', s.g ? s.g + 'ª' : (s.v < 6 ? 'N' : '—'));
+  pon('xMarS', 'rpm por km/h: ' + (s.v >= 6 ? (s.rpm / s.v).toFixed(1) : '--'));
+  pon('xEct', Math.round(s.ect));
+  pon('xEctS', s.ect < 70 ? 'frío, calentando' : s.ect <= 100 ? 'temperatura normal' : s.ect <= 105 ? 'alta, ojo' : '¡SOBRECALENTADO!');
   nivel('tEct', s.ect < 70 ? null : s.ect <= 100 ? 'ok' : s.ect <= 105 ? 'warn' : 'bad');
   if (s.volt != null) {
-    $('xVolt').textContent = s.volt.toFixed(1);
+    pon('xVolt', s.volt.toFixed(1));
     const carg = s.rpm > 1200;
     const n = carg ? (s.volt >= 13.5 && s.volt <= 14.8 ? 'ok' : s.volt >= 13.1 && s.volt <= 15.1 ? 'warn' : 'bad')
       : (s.rpm < 300 ? (s.volt >= 12.4 ? 'ok' : s.volt >= 12.0 ? 'warn' : 'bad') : (s.volt >= 13.0 ? 'ok' : 'warn'));
     nivel('tVolt', n);
-    $('xVoltS').textContent = s.rpm < 300 ? 'motor apagado' : carg ? (n === 'ok' ? 'alternador cargando' : n === 'warn' ? 'carga justa' : 'revisar carga') : 'en ralentí';
+    pon('xVoltS', s.rpm < 300 ? 'motor apagado' : carg ? (n === 'ok' ? 'alternador cargando' : n === 'warn' ? 'carga justa' : 'revisar carga') : 'en ralentí');
   }
-  $('xTps').textContent = Math.round(s.tps);
+  pon('xTps', Math.round(s.tps));
   $('bTps').style.width = clamp(s.tps, 0, 100) + '%';
-  $('xMap').textContent = s.map;
+  pon('xMap', s.map);
   const vac = s.baro > 50 ? (1 - s.map / s.baro) * 100 : null;
-  $('xMapS').textContent = vac != null ? 'vacío ' + Math.round(vac) + '% · atm ' + s.baro + ' kPa' : '';
-  $('xAdv').textContent = s.adv.toFixed(1);
-  $('xAdvS').textContent = s.adv >= 0 ? 'adelantado (normal)' : 'atrasado';
-  $('xPw').textContent = s.pw.toFixed(2);
-  $('xPwS').textContent = s.pw < 0.05 ? 'sin inyectar' : '';
-  if (s.pw < 0.05 && s.rpm > 1000) { $('xCons').textContent = '∞'; $('xConsU').textContent = 'km/L'; $('xConsS').textContent = 'no gasta (freno motor)'; }
-  else if (s.v < 5) { $('xCons').textContent = s.lh.toFixed(2); $('xConsU').textContent = 'L/h'; $('xConsS').textContent = 'detenido'; kmlF = null; }
+  pon('xMapS', vac != null ? 'vacío ' + Math.round(vac) + '% · atm ' + s.baro + ' kPa' : '');
+  pon('xAdv', s.adv.toFixed(1));
+  pon('xAdvS', s.adv >= 0 ? 'adelantado (normal)' : 'atrasado');
+  pon('xPw', s.pw.toFixed(2));
+  pon('xPwS', s.pw < 0.05 ? 'sin inyectar' : '');
+  if (s.pw < 0.05 && s.rpm > 1000) { pon('xCons', '∞'); pon('xConsU', 'km/L'); pon('xConsS', 'no gasta (freno motor)'); }
+  else if (s.v < 5) { pon('xCons', s.lh.toFixed(2)); pon('xConsU', 'L/h'); pon('xConsS', 'detenido'); kmlF = null; }
   else {
     const k = s.v / Math.max(0.05, s.lh); kmlF = kmlF == null ? k : kmlF + (k - kmlF) * 0.2;
-    $('xCons').textContent = kmlF > 99 ? '99' : kmlF.toFixed(1); $('xConsU').textContent = 'km/L'; $('xConsS').textContent = s.lh.toFixed(2) + ' L/h';
+    pon('xCons', kmlF > 99 ? '99' : kmlF.toFixed(1)); pon('xConsU', 'km/L'); pon('xConsS', s.lh.toFixed(2) + ' L/h');
   }
-  $('xLoad').textContent = s.load;
-  $('xFuel').textContent = s.fuel != null ? Math.round(s.fuel) : '--';
-  $('grabInfo').textContent = registro.length + ' lecturas en memoria (' + Math.round(registro.length / Math.max(0.5, hz || 4) / 60) + ' min).';
+  pon('xLoad', s.load);
+  pon('xFuel', s.fuel != null ? Math.round(s.fuel) : '--');
+  pon('grabInfo', registro.length + ' lecturas en memoria (' + Math.round(registro.length / Math.max(0.5, hz || 4) / 60) + ' min).');
   pedirDibujo();
 }
 
@@ -792,7 +794,7 @@ function dibujarTodo() {
 }
 function prepCanvas(c) {
   if (!c.dataset.h) c.dataset.h = c.getAttribute('height');   // alto base en px CSS (c.height cambia con el dpr)
-  const r = window.devicePixelRatio || 1, w = c.clientWidth, h = +c.dataset.h;
+  const r = window.devicePixelRatio || 1, w = c._w || (c._w = c.clientWidth), h = +c.dataset.h;
   if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); c.style.height = h + 'px'; }
   const x = c.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h);
   return { x, w, h };
@@ -826,7 +828,8 @@ function lineas(c, series, x0, x1, opt = {}) {
 }
 function grafVivo() {
   const c = $('cVivo'); const ahora = cur ? cur.t : performance.now(), x0 = ahora - 60000;
-  const d = vivo.filter(s => s.t >= x0);
+  let lo = 0, hi = vivo.length; while (lo < hi) { const m = (lo + hi) >> 1; if (vivo[m].t < x0) lo = m + 1; else hi = m; }
+  const d = vivo.slice(lo);
   lineas(c, [
     { pts: d.map(s => [s.t, s.tps]), color: '#7ee08a', min: 0, max: 100, ancho: 1.3 },
     { pts: d.map(s => [s.t, s.map]), color: '#f06aa8', min: 0, max: 110, ancho: 1.3 },
@@ -1131,7 +1134,7 @@ const salud = {
     this.km = 0; this.L = 0; this.mapMinMov = null; this.kmG = [0, 0, 0, 0, 0, 0]; this.LG = [0, 0, 0, 0, 0, 0]; this.yaPartio = false; this.tMov = 0;
   },
   relMed() {
-    const r = {}; for (let g = 1; g <= 5; g++) if (this.rel[g].length >= 15) r[g] = med(this.rel[g]);
+    const r = {}; for (let g = 1; g <= 5; g++) { const a = this.rel[g]; if (a.length >= 15) r[g] = a.m ?? (a.m = med(a)); }
     return r;
   },
   voltApagado(v) { if (!this.yaPartio) this.voltOff = v; },
@@ -1161,7 +1164,7 @@ const salud = {
     if (s.tps > 85 && s.rpm > 4000 && s.rpm < 6200) { this.fondo.push(s.map / Math.max(1, s.baro)); if (this.fondo.length > 400) this.fondo.shift(); }
     // relaciones: andando parejo en una marcha, poca carga
     if (s.g && s.v >= 15 && s.rpm > 1200 && s.tps > 3 && s.tps < 45 && p && Math.abs(s.v - p.v) <= 1 && Math.abs(s.rpm - p.rpm) < 120) {
-      const a = this.rel[s.g]; a.push(s.rpm / s.v); if (a.length > 300) a.shift();
+      const a = this.rel[s.g]; a.push(s.rpm / s.v); if (a.length > 300) a.shift(); a.m = null;
     }
     // embrague: a fondo, en marcha, rpm/km/h sube > 6 % sobre lo medido parejo, varias lecturas seguidas
     const ref = this.relMed();
@@ -1266,7 +1269,8 @@ function pintarSalud() {
   const cnt = { ok: 0, warn: 0, bad: 0 };
   C.forEach(c => { if (cnt[c.nivel] != null) cnt[c.nivel]++; });
   $('resumen').innerHTML = '<div class="ok"><b>' + cnt.ok + '</b>bien</div><div class="warn"><b>' + cnt.warn + '</b>revisar</div><div class="bad"><b>' + cnt.bad + '</b>problema</div>';
-  $('checks').innerHTML = C.map(c => '<div class="chk ' + c.nivel + '"><div class="dot"></div><div style="flex:1"><div class="tt">' + c.titulo + '<span class="vv">' + c.valor + '</span></div><div class="dd">' + c.detalle + '</div></div></div>').join('');
+  const hc = C.map(c => '<div class="chk ' + c.nivel + '"><div class="dot"></div><div style="flex:1"><div class="tt">' + c.titulo + '<span class="vv">' + c.valor + '</span></div><div class="dd">' + c.detalle + '</div></div></div>').join('');
+  if (pintarSalud.hc !== hc) { pintarSalud.hc = hc; $('checks').innerHTML = hc; }
   const rm = salud.relMed();
   let t = '<tr><th>Marcha</th><th>Fábrica</th><th>Medida</th><th>Dif.</th><th>km/h a 3000</th><th>km/L</th></tr>';
   for (let g = 1; g <= 5; g++) {
@@ -1440,11 +1444,11 @@ function pintarBytes() {
   armarBytes();
   for (let i = 0; i < BY.ult.length; i++) {
     const e = $('by' + i); if (!e) continue;
-    e.parentNode.style.opacity = i < ultD.length ? '' : '.55';   // dato de la última lectura larga
+    const op = i < ultD.length ? '' : '0.55'; if (e.parentNode.style.opacity !== op) e.parentNode.style.opacity = op;   // dato de la última lectura larga
     const v = BY.ult[i], t = BY.fmt === 'hex' ? v.toString(16).toUpperCase().padStart(2, '0') : String(v);
     if (e.textContent !== t) e.textContent = t;
     const rango = (BY.max[i] - BY.min[i]) || 0, a = Math.min(1, rango / 60);
-    e.parentNode.style.background = rango ? 'rgba(255,204,51,' + (0.08 + a * 0.35).toFixed(2) + ')' : '';
+    const fondo = rango ? (0.08 + a * 0.35).toFixed(2) : ''; if (e.dataset.f !== fondo) { e.dataset.f = fondo; e.parentNode.style.background = fondo ? 'rgba(255,204,51,' + fondo + ')' : ''; }
   }
 }
 function grafByte() {
@@ -1474,7 +1478,7 @@ $('bCsv').onclick = () => {
   let csv = 'seg;rpm;kmh;marcha;temp_c;map_kpa;baro_kpa;acel_pct;avance_grados;carga;iny_ms;bateria_v;combustible_pct;l_h;bytes\n';
   registro.forEach(({ s, raw }) => {
     csv += [((s.t - t0) / 1000).toFixed(2), s.rpm, s.v, s.g, s.ect.toFixed(0), s.map, s.baro, s.tps.toFixed(1), s.adv.toFixed(1), s.load, s.pw.toFixed(3),
-      s.volt != null ? s.volt.toFixed(2) : '', s.fuel != null ? s.fuel.toFixed(0) : '', s.lh.toFixed(2), raw.map(b => b.toString(16).padStart(2, '0')).join(' ')].join(';').replace(/\./g, ',') + '\n';
+      s.volt != null ? s.volt.toFixed(2) : '', s.fuel != null ? s.fuel.toFixed(0) : '', s.lh.toFixed(2), Array.from(raw, b => b.toString(16).padStart(2, '0')).join(' ')].join(';').replace(/\./g, ',') + '\n';
   });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -1577,7 +1581,7 @@ function pararDemo() {
 }
 $('bDemo').onclick = () => demo ? pararDemo() : iniciarDemo();
 
-window.addEventListener('resize', () => { pedirDibujo(); if (vista === 'acel' && ultimoRes) requestAnimationFrame(() => grafRun(ultimoRes)); });
+window.addEventListener('resize', () => { document.querySelectorAll('canvas').forEach(c => c._w = 0); pedirDibujo(); if (vista === 'acel' && ultimoRes) requestAnimationFrame(() => grafRun(ultimoRes)); });
 if (location.hash === '#demo') iniciarDemo();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
 </script>
