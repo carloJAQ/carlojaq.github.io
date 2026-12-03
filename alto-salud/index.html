@@ -33,7 +33,7 @@ header h1 span{color:var(--rpm)}
 main{padding:10px 10px calc(84px + env(safe-area-inset-bottom));max-width:900px;margin:0 auto}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:10;background:#0d1117;border-top:1px solid var(--line);
   display:flex;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;background:none;border:0;padding:8px 2px 9px;color:var(--ink3);font-size:11px;cursor:pointer}
+nav button{flex:1;min-width:0;background:none;border:0;padding:8px 1px 9px;color:var(--ink3);font-size:11px;cursor:pointer;white-space:nowrap}
 nav button b{display:block;font-size:19px;line-height:1.2;font-weight:400}
 nav button.on{color:var(--ink)}
 nav button.on b{color:var(--rpm)}
@@ -124,6 +124,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
     <div class="t" id="tCons"><div class="n">Consumo</div><div class="v"><span id="xCons">--</span><small id="xConsU">km/L</small></div><div class="s" id="xConsS">&nbsp;</div></div>
     <div class="t" id="tLoad"><div class="n">Carga motor</div><div class="v"><span id="xLoad">--</span></div><div class="s">valor de la ECU</div></div>
     <div class="t" id="tFuel"><div class="n">Combustible</div><div class="v"><span id="xFuel">--</span><small>%</small></div><div class="s">sin confirmar</div></div>
+    <div class="t" id="tEco"><div class="n">Ideal carretera</div><div class="v"><span id="xEco">--</span><small>km/h</small></div><div class="s" id="xEcoS">ver pestaña Ahorro</div></div>
   </div>
   <div class="card">
     <h2>Últimos 60 segundos</h2>
@@ -186,6 +187,49 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
   </div>
 </section>
 
+<!-- ================= AHORRO ================= -->
+<section class="vista" id="v-ahorro">
+  <div class="card">
+    <h2>Velocidad ideal en carretera</h2>
+    <div class="seg" id="segEco">
+      <button data-t="0">Máximo ahorro</button>
+      <button data-t="10" class="on">Equilibrio</button>
+      <button data-t="20">Más rápido</button>
+    </div>
+    <div class="gran" id="ecoVel" style="font-size:56px;color:var(--ok)">-- <small style="font-size:18px;color:var(--ink3)">km/h</small></div>
+    <div class="aviso" id="ecoTxt" style="color:var(--ink)">&nbsp;</div>
+    <p id="ecoSub" style="text-align:center"></p>
+    <canvas id="cEco" height="190" style="margin-top:6px"></canvas>
+    <div class="ley"><span style="color:var(--ok)">km/L (línea: estimado · puntos: medido en tu auto)</span><span style="color:var(--rpm)">recomendada</span></div>
+  </div>
+  <div class="card">
+    <h2>Cada 100 km, en 5ª</h2>
+    <table id="tEcoTab"></table>
+    <p style="font-size:13px" id="ecoMin"></p>
+  </div>
+  <div class="card">
+    <h2>Calcula tu viaje</h2>
+    <div class="fila"><label style="flex:1">Distancia (km)</label><input id="ecoKm" type="number" inputmode="numeric" value="200" style="width:90px;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;text-align:right"></div>
+    <div id="ecoViaje" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <h2>Cómo aprende</h2>
+    <p>Al principio usa un modelo físico del Alto (peso, aire, roce y el roce interno del motor). Cada vez que andas parejo en 5ª entre 65 y 105 km/h, guarda lo que realmente gastó tu auto a esa velocidad y corrige el modelo. Con unos 10 km por velocidad, los números ya son tuyos.</p>
+    <p id="ecoProg"></p>
+    <div class="nota">Para que sea justo: mide en caminos planos y, si puedes, de ida y de vuelta (la subida de ida se compensa con la bajada de vuelta). El viento en contra también sube el gasto.</div>
+    <div class="fila"><button class="btn" id="bEcoReset">Borrar lo medido</button></div>
+  </div>
+  <div class="card">
+    <h2>Consejos para gastar menos en el Alto</h2>
+    <p>• Sobre 60 km/h anda siempre en 5ª: a 80 km/h en 4ª el motor gira ~3400 rpm y en 5ª ~2850, con unos 8–12 % menos de bencina.</p>
+    <p>• Acelerador parejo: para mantener la velocidad casi no hay que mover el pie. Acelerar y soltar gasta más que ir constante.</p>
+    <p>• En bajadas suelta el acelerador con la marcha puesta: la inyección se corta y gasta cero (verás ∞ km/L). En neutro sigue gastando.</p>
+    <p>• Neumáticos con la presión correcta (mira la etiqueta de la puerta); 4–5 psi menos suben el roce y el gasto.</p>
+    <p>• Sobre 80 km/h, ventanas cerradas: abiertas suben el arrastre del aire más que el aire acondicionado.</p>
+    <p>• Sin carga en el techo ni peso extra en la maleta: en un auto de 730 kg, 50 kg se notan.</p>
+  </div>
+</section>
+
 <!-- ================= FALLAS ================= -->
 <section class="vista" id="v-fallas">
   <div class="card">
@@ -227,7 +271,8 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
 
 <nav id="nav">
   <button data-v="vivo" class="on"><b>◉</b>En vivo</button>
-  <button data-v="acel"><b>⏱</b>Aceleración</button>
+  <button data-v="acel"><b>⏱</b>Acelerar</button>
+  <button data-v="ahorro"><b>⛽</b>Ahorro</button>
   <button data-v="salud"><b>♥</b>Salud</button>
   <button data-v="fallas"><b>⚠</b>Fallas</button>
   <button data-v="bytes"><b>▦</b>Bytes</button>
@@ -238,6 +283,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
   <div class="campo"><label>Peso del auto con gente<small>Alto vacío ≈ 730 kg + ocupantes</small></label><input id="peso" type="number" inputmode="numeric" value="810"></div>
   <div class="campo"><label>Arrastre aerodinámico (Cd·A)<small>Alto ≈ 0.62 m²</small></label><input id="cda" type="number" step="0.01" inputmode="decimal" value="0.62"></div>
   <div class="campo"><label>Corrección de temperatura<small>déjalo en 40 si no sabes</small></label><input id="toff" type="number" inputmode="numeric" value="40"></div>
+  <div class="campo"><label>Precio de la bencina ($/L)<small>para calcular el costo del viaje</small></label><input id="precio" type="number" inputmode="numeric" value="1300"></div>
   <div class="campo"><label>Calibración de consumo (%)<small>la misma del Tablero Alto (≈100)</small></label><input id="kcal" type="number" inputmode="numeric" value="100"></div>
   <div class="campo"><label>Avisos con voz<small>en la prueba de aceleración</small></label><select id="voz"><option value="si">Sí</option><option value="no">No</option></select></div>
   <div class="campo"><label>Velocidad de lectura<small>«Rápida» prueba ajustes más veloces y vuelve sola a lo probado si fallan. Se aplica al conectar.</small></label><select id="vel"><option value="normal">Normal (probada)</option><option value="rapida">Rápida (prueba)</option></select></div>
@@ -264,7 +310,7 @@ const fx = (x, d = 0) => x == null || isNaN(x) ? '--' : x.toFixed(d);
 function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', ms); }
 
 // ---------------- Ajustes ----------------
-const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel'];
+const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio'];
 function leerAj(k) { try { return localStorage.getItem('sa_' + k); } catch (e) { return null; } }
 function guardarAj(k, v) { try { localStorage.setItem('sa_' + k, v); return true; } catch (e) { return false; } }
 AJ.forEach(k => { const v = leerAj(k); if (v != null && v !== '') $(k).value = v; $(k).onchange = () => { if ($(k).value.trim() === '') $(k).value = $(k).defaultValue; guardarAj(k, $(k).value); }; });
@@ -282,6 +328,7 @@ $('nav').onclick = e => {
   document.querySelectorAll('.vista').forEach(x => x.classList.toggle('on', x.id === 'v-' + vista));
   document.querySelectorAll('canvas').forEach(c => c._w = 0);
   if (vista === 'salud') pintarSalud();
+  if (vista === 'ahorro') pintarAhorro();
   if (vista === 'acel') { pintarHistorial(); if (ultimoRes && $('cardRes').style.display !== 'none') grafRun(ultimoRes); }
   if (vista === 'bytes') armarBytes();
   dibujarTodo();
@@ -725,6 +772,7 @@ function procesar(d, ahora = performance.now()) {
   vivo.push(s); while (vivo.length && ahora - vivo[0].t > 600000) vivo.shift();
   if (registro.length < 60000) registro.push({ s, raw: d });
   salud.agregar(s);
+  if (!demo) eco.agregar(s);   // la demo no ensucia lo medido en carretera
   prueba.agregar(s);
   bytesAgregar(d, ahora);
   pintarVivo();
@@ -781,6 +829,7 @@ function pintarVivo() {
   }
   pon('xLoad', s.load);
   pon('xFuel', s.fuel != null ? Math.round(s.fuel) : '--');
+  ecoVivo(s);
   pon('grabInfo', registro.length + ' lecturas en memoria (' + Math.round(registro.length / Math.max(0.5, hz || 4) / 60) + ' min).');
   pedirDibujo();
 }
@@ -1293,6 +1342,136 @@ function copiar(t) {
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Copiado'), () => {
     const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); toast('Copiado'); } catch (e) {} a.remove();
   });
+}
+
+
+// ================= Ahorro en carretera =================
+// Modelo físico del gasto en 5ª a velocidad constante (línea de Willans):
+//   potencia al motor = (roce de rodadura + arrastre del aire)·v / transmisión + accesorios
+//   bencina = (potencia al motor + roce interno del motor) / rendimiento indicado
+// El roce interno (fricción + bombeo) crece con las rpm: por eso ir más rápido en la misma marcha gasta más.
+const ECO_V = [70, 75, 80, 85, 90, 95, 100];
+function ecoModeloL100(v) {
+  const m = aj('peso') || 810, cda = aj('cda') || 0.62, baro = cur && cur.baro >= 55 && cur.baro <= 108 ? cur.baro : 101.3;
+  const rho = baro * 1000 / (287.05 * 293), vms = v / 3.6;
+  const k5 = salud.relMed()[5] || REL[5], rpm = v * k5;
+  const Pfreno = (0.012 * m * 9.81 + 0.5 * rho * cda * vms * vms) * vms / 0.9 + 400;   // W (400 W: alternador, bomba)
+  const fmep = (1.3 + 0.25 * rpm / 1000) * 1e5;                                        // Pa: fricción + bombeo a carga parcial
+  const Pfric = fmep * 0.000796 * rpm / 120;                                           // W (796 cc, 4 tiempos)
+  const Lh = (Pfreno + Pfric) / 0.34 / 34.2e6 * 3600;                                  // 34,2 MJ por litro de bencina
+  return Lh / v * 100;
+}
+const eco = {
+  datos: (() => { try { return JSON.parse(leerAj('eco') || '{}'); } catch (e) { return {}; } })(),
+  vent: [], tGuard: 0,
+  agregar(s) {
+    const V = this.vent;
+    V.push({ t: s.t, v: s.v });
+    while (V.length && s.t - V[0].t > 8000) V.shift();
+    const p = this.prev; this.prev = s;
+    if (!p || s.g !== 5 || s.v < 65 || s.v > 107) return;
+    const dt = (s.t - p.t) / 1000; if (dt <= 0 || dt > 2) return;
+    if (V.length < 8 || s.t - V[0].t < 6000) return;
+    let mn = 999, mx = 0; for (const x of V) { if (x.v < mn) mn = x.v; if (x.v > mx) mx = x.v; }
+    if (mx - mn > 3) return;                                         // sólo velocidad pareja (crucero)
+    const b = Math.round(s.v / 5) * 5, d = this.datos[b] || (this.datos[b] = { km: 0, L: 0 });
+    d.km += s.v * dt / 3600; d.L += s.lh * dt / 3600;
+    if (s.t - this.tGuard > 15000) { this.tGuard = s.t; this.guardar(); }
+  },
+  guardar() { guardarAj('eco', JSON.stringify(this.datos)); },
+  // factor que ajusta el modelo a lo medido en este auto (promedio pesado por km)
+  factor() {
+    let kmT = 0, Lm = 0, Lmod = 0;
+    for (const b in this.datos) { const d = this.datos[b]; if (d.km < 0.5) continue; kmT += d.km; Lm += d.L; Lmod += ecoModeloL100(+b) * d.km / 100; }
+    return kmT >= 2 && Lmod > 0 ? clamp(Lm / Lmod, 0.5, 2) : 1;
+  },
+  tabla() {
+    const f = this.factor();
+    return ECO_V.map(v => {
+      const d = this.datos[v], est = ecoModeloL100(v) * f;
+      const med = d && d.km >= 1 ? d.L / d.km * 100 : null;
+      // mezcla: lo medido pesa más mientras más km tenga (10 km ≈ 90 %)
+      const w = d ? clamp(d.km / 11, 0, 0.9) : 0;
+      const l100 = med != null ? med * w + est * (1 - w) : est;
+      return { v, l100, kml: 100 / l100, est, med, km: d ? d.km : 0 };
+    });
+  },
+  recomendar(tol) {
+    const T = this.tabla(), min = Math.min(...T.map(x => x.l100));
+    let r = T[0]; for (const x of T) if (x.l100 <= min * (1 + tol / 100) + 1e-9) r = x;
+    const mejor = T.reduce((a, x) => x.l100 < a.l100 ? x : a, T[0]);
+    return { r, mejor, T };
+  }
+};
+let ecoTol = +(leerAj('ecoTol') ?? 10); if (![0, 10, 20].includes(ecoTol)) ecoTol = 10;
+document.querySelectorAll('#segEco button').forEach(b => b.classList.toggle('on', +b.dataset.t === ecoTol));
+$('segEco').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  ecoTol = +b.dataset.t; guardarAj('ecoTol', String(ecoTol));
+  document.querySelectorAll('#segEco button').forEach(x => x.classList.toggle('on', x === b));
+  pintarAhorro();
+};
+$('ecoKm').oninput = () => pintarAhorro();
+$('bEcoReset').onclick = () => { if (confirm('¿Borrar lo medido en carretera? Vuelve a usar el modelo hasta que midas de nuevo.')) { eco.datos = {}; eco.guardar(); pintarAhorro(); } };
+const pesos = x => '$' + Math.round(x).toLocaleString('es-CL');
+const minutos = h => { const m = Math.round(h * 60); return m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min'; };
+function pintarAhorro() {
+  const { r, mejor, T } = eco.recomendar(ecoTol), precio = aj('precio') || 1300;
+  $('ecoVel').innerHTML = r.v + ' <small style="font-size:18px;color:var(--ink3)">km/h</small>';
+  $('ecoTxt').textContent = r.kml.toFixed(1) + ' km/L · ' + pesos(r.l100 * precio) + ' cada 100 km';
+  $('ecoSub').textContent = ecoTol === 0 ? 'La velocidad que menos gasta entre 70 y 100 km/h.'
+    : 'La más rápida que gasta como máximo ' + ecoTol + ' % más que la más económica (' + mejor.v + ' km/h, ' + mejor.kml.toFixed(1) + ' km/L).';
+  let h = '<tr><th>km/h</th><th>km/L</th><th>Litros</th><th>Costo</th><th>Tiempo</th><th>Dato</th></tr>';
+  T.forEach(x => {
+    const fuente = x.km >= 1 ? 'medido ' + x.km.toFixed(0) + ' km' : 'estimado';
+    const st = x.v === r.v ? ' style="color:var(--ok);font-weight:700"' : '';
+    h += '<tr' + st + '><td>' + x.v + '</td><td>' + x.kml.toFixed(1) + '</td><td>' + x.l100.toFixed(2) + '</td><td>' + pesos(x.l100 * precio) + '</td><td style="white-space:nowrap">' + minutos(100 / x.v) + '</td><td style="font-size:11px;color:var(--ink3)">' + fuente + '</td></tr>';
+  });
+  $('tEcoTab').innerHTML = h;
+  // costo de cada minuto ganado al subir de 5 en 5
+  const tramos = [];
+  for (let i = 1; i < T.length; i++) {
+    const a = T[i - 1], b = T[i], dMin = (100 / a.v - 100 / b.v) * 60, dPesos = (b.l100 - a.l100) * precio;
+    tramos.push(a.v + '→' + b.v + ': ' + (dMin > 0 ? pesos(dPesos / dMin) : '—'));
+  }
+  $('ecoMin').textContent = 'Cuánto te cuesta cada minuto que ganas (cada 100 km): ' + tramos.join(' · ') + '.';
+  // viaje
+  const km = Math.max(0, +$('ecoKm').value || 0), t100 = T[T.length - 1];
+  if (km > 0) {
+    const Lr = r.l100 * km / 100, L100v = t100.l100 * km / 100;
+    $('ecoViaje').innerHTML = '<table><tr><th></th><th>Litros</th><th>Costo</th><th>Tiempo</th></tr>' +
+      '<tr style="color:var(--ok);font-weight:700"><td>A ' + r.v + ' km/h</td><td>' + Lr.toFixed(1) + '</td><td>' + pesos(Lr * precio) + '</td><td>' + minutos(km / r.v) + '</td></tr>' +
+      '<tr><td>A 100 km/h</td><td>' + L100v.toFixed(1) + '</td><td>' + pesos(L100v * precio) + '</td><td>' + minutos(km / 100) + '</td></tr></table>' +
+      (r.v < 100 ? '<p>Yendo a ' + r.v + ' ahorras <b>' + pesos((L100v - Lr) * precio) + '</b> (' + (L100v - Lr).toFixed(1) + ' L) y llegas <b>' + minutos(km / r.v - km / 100) + '</b> más tarde.</p>' : '');
+  } else $('ecoViaje').innerHTML = '';
+  let kmT = 0; for (const b in eco.datos) kmT += eco.datos[b].km;
+  const f = eco.factor();
+  $('ecoProg').textContent = kmT < 0.5 ? 'Todavía no hay datos de tu auto: los números son del modelo.'
+    : 'Medido en crucero: ' + kmT.toFixed(1) + ' km. Tu auto gasta ' + Math.abs(Math.round((f - 1) * 100)) + ' % ' + (f >= 1 ? 'más' : 'menos') + ' que el modelo, y ya está corregido.';
+  requestAnimationFrame(() => grafEco(T, r));
+}
+function grafEco(T, r) {
+  const ys = T.map(x => x.kml).concat(T.filter(x => x.med).map(x => 100 / x.med));
+  const mn = Math.floor(Math.min(...ys) - 1), mx = Math.ceil(Math.max(...ys) + 1);
+  const { x, w, h } = lineas($('cEco'), [{ pts: T.map(t => [t.v, t.kml]), color: '#3ecf6e', min: mn, max: mx, ancho: 2.5 }], 67, 103,
+    { pb: 18, pl: 8, ejeX: ECO_V, fmtX: v => v, ejeY: [{ txt: 'km/L (' + mn + ' a ' + mx + ')', color: '#3ecf6e' }] });
+  const px = v => 8 + (v - 67) / 36 * (w - 16), py = y => 8 + (1 - (y - mn) / (mx - mn)) * (h - 26);
+  T.forEach(t => { if (t.med) { x.fillStyle = '#ffffff'; x.beginPath(); x.arc(px(t.v), py(100 / t.med), 4, 0, 7); x.fill(); } });
+  x.strokeStyle = '#ffcc33'; x.setLineDash([4, 4]); x.beginPath(); x.moveTo(px(r.v), 8); x.lineTo(px(r.v), h - 18); x.stroke(); x.setLineDash([]);
+  x.fillStyle = '#ffcc33'; x.beginPath(); x.arc(px(r.v), py(r.kml), 6, 0, 7); x.fill();
+}
+// Indicador en "En vivo": velocidad ideal y cuánto más gastas yendo más rápido
+let ecoCache = { t: 0, r: null };
+function ecoVivo(s) {
+  if (!ecoCache.r || s.t - ecoCache.t > 10000) { ecoCache = { t: s.t, r: eco.recomendar(ecoTol) }; }
+  const { r, T } = ecoCache.r;
+  pon('xEco', r.v);
+  if (s.v < 55) { pon('xEcoS', 'en carretera'); nivel('tEco', null); return; }
+  if (s.g && s.g < 5 && s.v >= 60) { pon('xEcoS', 'pasa a 5ª: gastas menos'); nivel('tEco', 'warn'); return; }
+  const vv = clamp(s.v, 70, 100), i = clamp(Math.floor((vv - 70) / 5), 0, T.length - 2), a = T[i], b = T[i + 1];
+  const l = a.l100 + (b.l100 - a.l100) * (vv - a.v) / 5, extra = (l / r.l100 - 1) * 100;
+  if (s.v > r.v + 2) { pon('xEcoS', '+' + Math.round(extra) + ' % de bencina'); nivel('tEco', extra > 12 ? 'bad' : 'warn'); }
+  else { pon('xEcoS', s.v < r.v - 5 ? 'puedes ir un poco más rápido' : 'vas en lo ideal'); nivel('tEco', 'ok'); }
 }
 
 // ================= Códigos de falla =================
