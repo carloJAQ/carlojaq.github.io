@@ -201,6 +201,12 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
     <div class="fila"><input id="manual" placeholder="ATRV" style="flex:1;min-width:0;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit"><button class="btn" id="bManual">Enviar</button></div>
     <pre id="manualRes" style="display:none"></pre>
   </div>
+  <div class="card">
+    <h2>Registro de comunicación</h2>
+    <p>Lo último que se habló con el escáner. Si algo falla en el auto, toca «Copiar registro» y mándamelo.</p>
+    <div class="fila"><button class="btn" id="bVerLog">Ver</button><button class="btn" id="bCopiarLog">Copiar registro</button></div>
+    <pre id="logRes" style="display:none;max-height:320px"></pre>
+  </div>
 </section>
 
 <!-- ================= BYTES ================= -->
@@ -234,6 +240,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
   <div class="campo"><label>Corrección de temperatura<small>déjalo en 40 si no sabes</small></label><input id="toff" type="number" inputmode="numeric" value="40"></div>
   <div class="campo"><label>Calibración de consumo (%)<small>la misma del Tablero Alto (≈100)</small></label><input id="kcal" type="number" inputmode="numeric" value="100"></div>
   <div class="campo"><label>Avisos con voz<small>en la prueba de aceleración</small></label><select id="voz"><option value="si">Sí</option><option value="no">No</option></select></div>
+  <div class="campo"><label>Velocidad de lectura<small>«Rápida» prueba ajustes más veloces y vuelve sola a lo probado si fallan. Se aplica al conectar.</small></label><select id="vel"><option value="normal">Normal (probada)</option><option value="rapida">Rápida (prueba)</option></select></div>
   <div class="campo"><label>Pantalla siempre encendida</label><select id="despierto"><option value="si">Sí</option><option value="no">No</option></select></div>
   <div class="fila" style="margin-top:14px">
     <button class="btn" id="bDemo">Modo demo (sin auto)</button>
@@ -257,7 +264,7 @@ const fx = (x, d = 0) => x == null || isNaN(x) ? '--' : x.toFixed(d);
 function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', ms); }
 
 // ---------------- Ajustes ----------------
-const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto'];
+const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel'];
 function leerAj(k) { try { return localStorage.getItem('sa_' + k); } catch (e) { return null; } }
 function guardarAj(k, v) { try { localStorage.setItem('sa_' + k, v); return true; } catch (e) { return false; } }
 AJ.forEach(k => { const v = leerAj(k); if (v != null && v !== '') $(k).value = v; $(k).onchange = () => { if ($(k).value.trim() === '') $(k).value = $(k).defaultValue; guardarAj(k, $(k).value); }; });
@@ -299,47 +306,148 @@ function estado(t, clase) {
 }
 
 // ================= Transporte Bluetooth (Web Bluetooth) =================
-let dev = null, chW = null, rx = '', pending = null, conectado = false, loopId = 0;
+let dev = null, chN = null, chW = null, rx = '', pending = null, conectado = false, loopId = 0;
+let sucio = false;                 // hubo un timeout: puede llegar tarde la respuesta del comando anterior
+let colaEsc = Promise.resolve();   // las escrituras GATT van de a una
+let drenarFin = null;
+const dec = new TextDecoder();
+
+// ---- Registro de comunicación (pestaña Fallas → Copiar registro) ----
+const LOG = [], LOG_MAX = 400, T0LOG = performance.now();
+const EST = { ok: 0, nodata: 0, timeout: 0, basura: 0, seq: 0, corto: 0, rango: 0, otro: 0, buffer: 0, can: 0, atrasada: 0, recon: 0, reinit: 0 };
+function logC(tipo, txt) {
+  LOG.push(((performance.now() - T0LOG) / 1000).toFixed(2).padStart(8) + ' ' + tipo + ' ' + String(txt).replace(/\r\n?|\n/g, '|').slice(0, 500));
+  if (LOG.length > LOG_MAX) LOG.splice(0, LOG.length - LOG_MAX);
+}
+
+function alNotificar(e) { onTexto(dec.decode(e.target.value, { stream: true })); }
 function onTexto(txt) {
   rx += txt;
-  if (rx.indexOf('>') >= 0) { const r = rx; rx = ''; if (pending) { const p = pending; pending = null; p(r); } }
+  const k = rx.indexOf('>');
+  if (k < 0) { if (rx.length > 8192) rx = rx.slice(-4096); return; }
+  const r = rx.slice(0, k + 1); rx = rx.slice(k + 1);       // lo que viene después del '>' se guarda
+  if (pending) { const p = pending; pending = null; p.fin(r); }
+  else { EST.atrasada++; logC('~', 'respuesta atrasada (se bota): ' + r); if (drenarFin) drenarFin(); }
+  if (rx.indexOf('>') >= 0) onTexto('');
 }
-async function escribir(txt) {
-  const data = new TextEncoder().encode(txt);
-  for (let i = 0; i < data.length; i += 20) {
-    const parte = data.slice(i, i + 20);
-    if (chW.properties.writeWithoutResponse) await chW.writeValueWithoutResponse(parte); else await chW.writeValue(parte);
-  }
+function escribir(txt) {
+  const data = new TextEncoder().encode(txt), w = chW;
+  const job = colaEsc.then(async () => {
+    if (!w) throw new Error('sin canal de escritura');
+    for (let i = 0; i < data.length; i += 20) {
+      const parte = data.slice(i, i + 20);
+      if (w.properties.writeWithoutResponse) await w.writeValueWithoutResponse(parte); else await w.writeValue(parte);
+    }
+  });
+  colaEsc = job.catch(() => {});
+  return job;
 }
-function enviar(cmd, timeout = 6000) {
+// Tras un timeout, espera (máx. 1,2 s) a que llegue y se bote la respuesta atrasada
+function drenar() {
+  sucio = false;
+  return new Promise(r => { const t = setTimeout(() => { drenarFin = null; r(); }, 1200); drenarFin = () => { clearTimeout(t); drenarFin = null; setTimeout(r, 30); }; });
+}
+let ultMs = 0;
+async function enviar(cmd, timeout = 6000, opt = {}) {
+  if (sucio) await drenar();
   return new Promise((res, rej) => {
-    const t = setTimeout(() => { pending = null; rej(new Error('sin respuesta a ' + cmd)); }, timeout);
-    pending = r => { clearTimeout(t); res(r); };
-    rx = '';
-    escribir(cmd + '\r').catch(err => { clearTimeout(t); pending = null; rej(err); });
+    const t0 = performance.now();
+    const p = {
+      fin: r => {
+        clearTimeout(t); ultMs = Math.round(performance.now() - t0);
+        if (opt.log !== false) logC('<', limpia(r) + '  (' + ultMs + ' ms)');
+        res(r);
+      }
+    };
+    const t = setTimeout(() => {
+      if (pending === p) pending = null;        // solo borra SU pedido, nunca el de otro comando
+      sucio = true; EST.timeout++;
+      logC('!', 'sin respuesta a ' + cmd + ' en ' + timeout + ' ms · rx="' + rx.slice(0, 80) + '"');
+      rej(new Error('sin respuesta a ' + cmd));
+    }, timeout);
+    if (pending) logC('!', 'comando cruzado: ' + cmd);
+    pending = p; rx = '';
+    if (opt.log !== false) logC('>', cmd);
+    escribir(cmd + '\r').catch(err => { clearTimeout(t); if (pending === p) pending = null; logC('!', 'escritura ' + cmd + ': ' + err.message); rej(err); });
   });
 }
 const limpia = r => r.replace(/[\r\n>]+/g, ' ').replace(/\s+/g, ' ').trim();
-// Junta las tramas de la ECU (7E8) en un solo arreglo de bytes
-function carga(t) {
-  const tk = limpia(t).split(' ');
-  let out = [], i = 0, total = 0;
-  while (i < tk.length) {
-    if (tk[i] === '7E8') {
-      i++; const fr = [];
-      while (i < tk.length && tk[i] !== '7E8') fr.push(tk[i++]);
-      if (!fr.length) continue;
-      const pci = parseInt(fr[0], 16);
-      if ((pci & 0xF0) === 0x10) { total = ((pci & 0x0F) << 8) + parseInt(fr[1], 16); out = out.concat(fr.slice(2)); }  // primera trama
-      else if ((pci & 0xF0) === 0x20) out = out.concat(fr.slice(1));     // continuación
-      else out = out.concat(fr.slice(1, 1 + (pci & 0x0F)));             // trama única
-    } else i++;
+
+// ---- Parser ISO-TP: por líneas, con o sin espacios (ATS1/ATS0), valida la secuencia ----
+function tramas(t) {
+  const out = [];
+  for (let ln of t.split(/[\r\n>]+/)) {
+    ln = ln.replace(/\s+/g, '').toUpperCase();
+    if (/^[0-9A-F]{3}(?:[0-9A-F]{2}){1,8}$/.test(ln)) out.push({ id: ln.slice(0, 3), b: ln.slice(3).match(/../g).map(h => parseInt(h, 16)) });
   }
-  if (total && out.length > total) out = out.slice(0, total);   // quita el relleno de la última trama
-  return out.map(x => parseInt(x, 16)).filter(x => !isNaN(x));
+  return out;   // las líneas con "<DATA ERROR", "<RX ERROR", etc. no calzan y se pierden → la secuencia queda rota
+}
+function mensajes(t, id = '7E8') {
+  const msgs = []; let m = null;
+  for (const f of tramas(t)) {
+    if (f.id !== id) continue;
+    const tipo = f.b[0] >> 4;
+    if (tipo === 0) { const L = f.b[0] & 15; msgs.push({ d: f.b.slice(1, 1 + L), total: L, cf: 0, ok: L > 0 && L < f.b.length }); m = null; }
+    else if (tipo === 1) { m = { d: f.b.slice(2), total: ((f.b[0] & 15) << 8) + f.b[1], sn: 1, cf: 0, ok: f.b.length === 8 }; msgs.push(m); }
+    else if (tipo === 2) {
+      if (!m) { msgs.push({ d: [], total: 0, cf: 0, ok: false, err: 'continuación sin inicio' }); continue; }
+      if (!m.ok) continue;
+      if ((f.b[0] & 15) !== (m.sn & 15)) { m.ok = false; m.err = 'secuencia ' + (m.sn & 15).toString(16) + '→' + (f.b[0] & 15).toString(16); continue; }
+      if (f.b.length !== 8 && m.d.length + f.b.length - 1 < m.total) { m.ok = false; m.err = 'trama corta'; continue; }   // solo la última puede venir sin relleno
+      m.d = m.d.concat(f.b.slice(1)); m.sn++; m.cf++;
+    }
+  }
+  for (const x of msgs) if (x.d.length > x.total) x.d = x.d.slice(0, x.total);   // quita el relleno
+  return msgs;
+}
+const es78 = d => d[0] === 0x7F && d[2] === 0x78;   // "respuesta pendiente": la ECU contestará después
+// Bytes del último mensaje válido de 7E8 que no sea "respuesta pendiente" (para DTC y comando manual)
+function carga(t) {
+  const ms = mensajes(t).filter(m => m.ok && !es78(m.d));
+  return ms.length ? ms[ms.length - 1].d : [];
 }
 const esBasura = r => /[^ -~\r\n]/.test(r);
 const diagMode = r => /Diag mode/i.test(r);
+const ERR_ELM = /NO DATA|CAN ERROR|BUS INIT|BUS ERROR|UNABLE TO CONNECT|BUFFER FULL|STOPPED|ERR\d\d|<DATA ERROR|<RX ERROR|FB ERROR|LV RESET|ACT ALERT/;
+
+// Valida una respuesta al 21 00. Devuelve { d } o { e: motivo }
+const BARO = [];
+let totalRef = null, totalDistinto = 0;
+function leer2100(r) {
+  if (diagMode(r)) return { e: 'diag' };
+  if (esBasura(r)) return { e: 'basura' };
+  if (/ELM327|SEARCHING/i.test(r)) return { e: 'reinicio' };       // el escáner se reinició (p. ej. al dar arranque)
+  const ms = mensajes(r).filter(m => m.d[0] === 0x61 || !m.ok);
+  if (!ms.length) {
+    const m = r.match(ERR_ELM);
+    if (m) return { e: /NO DATA/.test(m[0]) ? 'nodata' : /BUFFER/.test(m[0]) ? 'buffer' : /STOPPED/.test(m[0]) ? 'stopped' : 'can', txt: m[0] };
+    return { e: carga(r)[0] === 0x7F ? 'negativa' : 'otro' };
+  }
+  const m = ms[ms.length - 1];
+  if (!m.ok) return { e: 'seq', txt: m.err };
+  if (m.d[1] !== 0x00) return { e: 'otro' };
+  if (m.d.length < 2 + 46) return { e: 'corto', txt: m.d.length + ' bytes' };
+  // largo declarado en la 1ª trama: es fijo para este bloque; si cambia, la trama viene mal
+  if (totalRef == null || totalDistinto > 5) { totalRef = m.total; totalDistinto = 0; }
+  else if (m.total !== totalRef) { totalDistinto++; return { e: 'seq', txt: 'largo ' + m.total + '≠' + totalRef }; }
+  totalDistinto = 0;
+  const d = m.d.slice(2);
+  // rangos plausibles: un solo valor raro se acepta (podría ser un sensor malo), dos o más = trama corrupta
+  const rpm = (d[35] * 256 + d[36]) / 4;
+  let malos = 0;
+  if (d[40] > 200) malos++;                // km/h
+  if (d[42] > 190) malos++;                // temp > 150 °C
+  if (d[41] < 10 || d[41] > 120) malos++;  // MAP kPa
+  if (d[44] < 50 || d[44] > 110) malos++;  // presión atmosférica (Chile: 50 kPa ≈ 5500 m)
+  if (rpm > 8000 || malos >= 2) return { e: 'rango', txt: 'rpm ' + rpm + ' malos ' + malos };
+  // la presión atmosférica casi no cambia: si salta mucho, los bytes vienen corridos
+  const bm = med(BARO);
+  if (BARO.length >= 5 && Math.abs(d[44] - bm) > 8) { BARO.push(d[44]); if (BARO.length > 20) BARO.shift(); return { e: 'rango', txt: 'baro ' + d[44] + ' vs ' + bm }; }
+  BARO.push(d[44]); if (BARO.length > 20) BARO.shift();
+  return { d };
+}
+
+const conTiempo = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
 
 async function conectar() {
   if (conectado) return;
@@ -348,113 +456,222 @@ async function conectar() {
     toast('Este navegador no tiene Bluetooth web. Abre la página en Chrome de Android.', 5000);
     estado('Sin Bluetooth web'); return;
   }
+  manualDesc = false;
+  if (dev) {   // ya elegido antes: reconecta directo, sin volver a mostrar la lista
+    reintentos = 0;
+    try { await abrirGatt(); return; } catch (e) { logC('!', 'reconexión directa falló: ' + e.message); }
+  }
   try {
     estado('Elige el Ediag…');
-    dev = await navigator.bluetooth.requestDevice({
+    const d = await navigator.bluetooth.requestDevice({
       acceptAllDevices: true,
       optionalServices: ['49535343-fe7d-4ae5-8fa9-9fafd205e455', 0xfff0, 0xffe0, 0x18f0, 0xffe5, 0xfff1, 'e7810a71-73ae-499d-8c15-faa9aef0c3f2']
     });
+    if (dev && dev !== d) dev.removeEventListener('gattserverdisconnected', alDesconectar);
+    dev = d;
+    dev.removeEventListener('gattserverdisconnected', alDesconectar);
     dev.addEventListener('gattserverdisconnected', alDesconectar);
     await abrirGatt();
   } catch (err) {
+    logC('!', 'conectar: ' + err.name + ' ' + err.message);
     estado(err.name === 'NotFoundError' ? 'Sin conexión' : 'Error: ' + err.message);
   }
 }
+const UUID_N = '49535343-1e4d-4bd9-ba61-23c647249616', UUID_W = '49535343-8841-43f4-a8d4-ecbe34729bb3';
 async function abrirGatt() {
   estado('Conectando a ' + (dev.name || 'escáner') + '…');
-  const server = await dev.gatt.connect();
-  let chN = null; chW = null;
+  logC('*', 'conectando GATT a ' + (dev.name || '?'));
+  let server;
+  try { server = await conTiempo(dev.gatt.connect(), 12000, 'el escáner no contestó al conectar'); }
+  catch (e) { try { dev.gatt.disconnect(); } catch (_) {} throw e; }
+  if (chN) { chN.removeEventListener('characteristicvaluechanged', alNotificar); }   // evita oyentes duplicados (texto doble)
+  let n = null, w = null, n2 = null, w2 = null;
   for (const sv of await server.getPrimaryServices()) {
     for (const c of await sv.getCharacteristics()) {
       const p = c.properties;
-      if (!chN && (p.notify || p.indicate)) chN = c;
-      if (!chW && (p.write || p.writeWithoutResponse)) chW = c;
+      if (c.uuid === UUID_N) n = c;
+      if (c.uuid === UUID_W) w = c;
+      if (!n2 && (p.notify || p.indicate)) n2 = c;
+      if (!w2 && (p.write || p.writeWithoutResponse)) w2 = c;
     }
-    if (chN && chW) break;
   }
+  chN = n || n2; chW = w || w2;
   if (!chN || !chW) throw new Error('No encontré el canal de datos del escáner');
-  chN.addEventListener('characteristicvaluechanged', e => onTexto(new TextDecoder().decode(e.target.value)));
+  chN.addEventListener('characteristicvaluechanged', alNotificar);
   await chN.startNotifications();
+  rx = ''; pending = null; sucio = false; colaEsc = Promise.resolve();
   conectado = true; $('bCon').textContent = 'Conectado'; $('bCon').disabled = true;
+  logC('*', 'conectado (' + (chN.uuid || '').slice(4, 8) + '/' + (chW.uuid || '').slice(4, 8) + ')');
   despertar();
   bucle();
 }
-let reintentos = 0;
+let reintentos = 0, reconT = null, manualDesc = false;
 function alDesconectar() {
-  conectado = false; loopId++;
+  const estaba = conectado;
+  conectado = false; loopId++; chW = null;
+  while (tareas.length) tareas.shift().rej(new Error('Se cortó la conexión con el escáner'));
   $('bCon').textContent = 'Conectar'; $('bCon').disabled = false;
-  if (!dev || manualDesc) { estado('Desconectado'); manualDesc = false; return; }
-  estado('Se cortó el Bluetooth. Reconectando…');
-  setTimeout(async () => {
-    if (conectado || !dev) return;
-    try { await abrirGatt(); reintentos = 0; }
-    catch (e) { if (++reintentos < 5) alDesconectar(); else estado('No pude reconectar. Toca Conectar.'); }
-  }, 2500);
+  if (estaba) logC('!', 'Bluetooth desconectado');
+  if (!dev || manualDesc) { clearTimeout(reconT); estado('Desconectado'); return; }
+  programarReconexion();
 }
-let manualDesc = false;
+function programarReconexion() {
+  clearTimeout(reconT);
+  if (reintentos >= 40) { estado('No pude reconectar. Revisa el escáner y toca Conectar.'); return; }
+  const espera = Math.min(30000, 1500 * Math.pow(2, Math.min(reintentos, 5)));   // 1,5 · 3 · 6 · 12 · 24 · 30 s …
+  estado('Se cortó el Bluetooth. Reconectando en ' + Math.round(espera / 1000) + ' s…', '');
+  reconT = setTimeout(reconectar, espera);
+}
+async function reconectar() {
+  clearTimeout(reconT); reconT = null;
+  if (conectado || !dev || manualDesc) return;
+  reintentos++; EST.recon++;
+  try { await abrirGatt(); reintentos = 0; }
+  catch (e) { logC('!', 'reintento ' + reintentos + ': ' + e.message); if (!conectado) programarReconexion(); }
+}
 $('bCon').onclick = conectar;
 $('bDesc').onclick = () => {
-  pararDemo();
-  if (dev && dev.gatt.connected) { manualDesc = true; dev.gatt.disconnect(); }
+  pararDemo(); clearTimeout(reconT);
+  if (dev) { manualDesc = true; if (dev.gatt.connected) dev.gatt.disconnect(); else alDesconectar(); }
   $('mAj').classList.remove('on');
 };
+// Al volver a la app (pantalla desbloqueada): si se había cortado, reintenta altiro
+document.addEventListener('visibilitychange', () => {
+  logC('*', 'pantalla ' + document.visibilityState);
+  if (document.visibilityState === 'visible' && dev && !conectado && !manualDesc && !$('bCon').disabled) { reintentos = 0; reconectar(); }
+});
 
 // Tareas que piden pausar la lectura continua (códigos de falla, comando manual)
 const tareas = [];
+let bucleVivo = false;
 function enCola(fn) {
-  if (!conectado) return Promise.reject(new Error('Primero conecta el escáner'));
-  return new Promise((res, rej) => tareas.push({ fn, res, rej }));
+  if (!conectado || !bucleVivo) return Promise.reject(new Error(conectado ? 'El escáner no está leyendo (mira el estado arriba)' : 'Primero conecta el escáner'));
+  return new Promise((res, rej) => {
+    const t = { fn, res: x => { clearTimeout(h); res(x); }, rej: e => { clearTimeout(h); rej(e); } };
+    const h = setTimeout(() => { const i = tareas.indexOf(t); if (i >= 0) tareas.splice(i, 1); rej(new Error('El escáner no atendió el pedido (tiempo agotado)')); }, 45000);
+    tareas.push(t);
+  });
 }
 
 const INIT = ['ATZ', 'ATE0', 'ATL0', 'ATS1', 'ATH1', 'ATCAF1', 'ATSP6', 'ATSH7E0', 'ATFCSH7E0', 'ATFCSD300600', 'ATFCSM1', 'ATAT0', 'ATST10'];
 const MSG_DIAG = 'El escáner quedó en modo Ediag: desenchúfalo 10 s, enchúfalo y vuelve a conectar';
-async function bucle() {
-  const mi = ++loopId;
-  estado('Iniciando escáner…');
+const MSG_MUDO = 'El escáner no contesta: desenchúfalo 10 s y vuelve a enchufarlo';
+// Velocidad: 'normal' = configuración probada en el auto; 'rapida' = prueba ATS0, ATST08 y "2100 7" (cada una se apaga sola si falla)
+const VEL = { st: '10', s0: false, cnt: '', bs: 6 };
+async function iniciarElm(mi) {
+  let resp = 0;
   for (const c of INIT) {
     let r = '';
-    try { r = await enviar(c, c === 'ATZ' ? 8000 : 4000); } catch (e) {}
-    if (mi !== loopId) return;
-    if (diagMode(r)) { estado(MSG_DIAG, ''); toast(MSG_DIAG, 8000); return; }
+    try { r = await enviar(c, c === 'ATZ' ? 8000 : 2500); resp++; } catch (e) {}
+    if (mi !== loopId) return 'fin';
+    if (diagMode(r)) return 'diag';
+    if (c === 'ATZ' && r) await sleep(300);   // el ELM tarda un poco en quedar listo tras el reset
   }
+  VEL.st = '10'; VEL.s0 = false; VEL.cnt = ''; VEL.bs = 6;
+  if (resp < 3) return 'mudo';
+  if ($('vel').value === 'rapida') {
+    try { if (/OK/.test(await enviar('ATS0', 2000))) VEL.s0 = true; } catch (e) {}
+    // "2100" + número de tramas esperadas: el ELM contesta apenas llegan, sin esperar el ATST
+    try {
+      const r = await enviar('21007', 2000);
+      if (leer2100(r).d) VEL.cnt = '7'; else logC('*', 'el escáner no acepta "2100 7": se usa 2100');
+    } catch (e) { logC('*', '"2100 7" sin respuesta: se usa 2100'); }
+  }
+  logC('*', 'listo · vel=' + $('vel').value + ' S0=' + VEL.s0 + ' cnt=' + (VEL.cnt || '-') + ' ATST' + VEL.st);
+  return 'ok';
+}
+// Tras varios errores: ¿el ELM sigue vivo? (ATI no depende de la ECU)
+async function sincronizar() {
+  for (let k = 0; k < 2; k++) { try { if (/ELM|v\d/i.test(await enviar('ATI', 2000))) return true; } catch (e) {} }
+  return false;
+}
+async function bucle() {
+  const mi = ++loopId;
+  const sigue = () => mi === loopId && conectado;
+  bucleVivo = false;
+  estado('Iniciando escáner…');
+  let ini = await iniciarElm(mi);
+  while (sigue() && ini !== 'ok') {
+    if (ini === 'diag') { estado(MSG_DIAG, ''); toast(MSG_DIAG, 8000); logC('!', 'Diag mode'); return; }   // al desenchufar se corta el BLE y reconecta solo
+    estado(MSG_MUDO, ''); logC('!', 'ELM mudo en el inicio');
+    await sleep(5000); if (!sigue()) return;
+    EST.reinit++; ini = await iniciarElm(mi);
+  }
+  if (!sigue()) return;
+  bucleVivo = true;
   estado('Leyendo la ECU…');
-  let fallos = 0, n = 0, largoOk = true;
-  while (mi === loopId && conectado) {
+  let fallos = 0, raros = 0, timeouts = 0, n = 0, largoOk = true, bsMal = false;
+  const cadaLargo = $('vel').value === 'rapida' ? 40 : 10;   // lectura larga (combustible): normal = cada 10, como se probó
+  let rapOk = 0, rapMal = 0;
+  let eraLargo = false;
+  while (sigue()) {
     if (tareas.length) {
       const t = tareas.shift();
       try { t.res(await t.fn()); } catch (e) { t.rej(e); }
-      try { await enviar('ATFCSD300600', 2000); } catch (e) {}
+      try { await enviar('ATFCSD300600', 2000); bsMal = false; await enviar('ATST' + VEL.st, 2000); } catch (e) { bsMal = true; }
       continue;
     }
     try {
-      if (n % 20 === 0) {   // voltaje de la batería (lo mide el propio escáner)
+      if (bsMal) { await enviar('ATFCSD300600', 2000); bsMal = false; }   // no seguir leyendo el bloque largo si falló la vuelta a BS=6
+      if (n % 40 === 0 || (fallos > 3 && n % 6 === 0)) {   // voltaje de la batería (lo mide el propio escáner)
         try { const v = parseFloat(limpia(await enviar('ATRV', 2000)).replace(/[^0-9.]/g, '')); if (v > 5 && v < 20) volt = v; } catch (e) {}
       }
-      const largo = largoOk && n % 10 === 0;
+      const largo = eraLargo = largoOk && fallos === 0 && n % cadaLargo === 0;
       n++;
-      if (largo) await enviar('ATFCSD300F00', 2000);
-      const r = await enviar('2100', 4000);
-      if (largo) { try { await enviar('ATFCSD300600', 2000); } catch (e) {} }
-      if (diagMode(r)) { estado(MSG_DIAG, ''); return; }
-      if (esBasura(r)) {
-        if (largo) largoOk = false;
-        estado('Respuesta rara, recuperando…');
-        await sleep(2500); rx = ''; pending = null;
-        try { await enviar('ATFCSD300600', 3000); } catch (e) {}
+      if (largo) { await enviar('ATFCSD300F00', 2000); bsMal = true; }
+      let r;
+      try { r = await enviar(largo ? '2100' : '2100' + VEL.cnt, largo ? 3000 : 1500, { log: false }); }
+      finally { if (largo) { try { await enviar('ATFCSD300600', 2000); bsMal = false; } catch (e) {} } }
+      timeouts = 0;
+      const v = leer2100(r);
+      if (!v.e) {
+        if (fallos > 3) logC('*', 'la ECU volvió a contestar');
+        fallos = 0; raros = 0; EST.ok++;
+        if (EST.ok % 50 === 1) logC('<', '2100 ok ' + limpia(r).slice(0, 300) + '  (' + ultMs + ' ms)');
+        procesar(v.d);
+        if ($('vel').value === 'rapida' && ++rapOk === 200 && VEL.st === '10' && !rapMal) { try { await enviar('ATST08', 2000); VEL.st = '08'; rapOk = 0; logC('*', 'prueba ATST08'); } catch (e) {} }
         continue;
       }
-      const p = carga(r);
-      if (p[0] !== 0x61 || p[1] !== 0x00 || p.length < 2 + 46) {
-        if (++fallos > 3) { estado('Sin datos de la ECU (¿contacto apagado?)'); medirVoltSolo(); }
-        await sleep(500); continue;
+      EST[v.e] = (EST[v.e] || 0) + 1;
+      logC('?', '2100 ' + v.e + (v.txt ? ' (' + v.txt + ')' : '') + ': ' + limpia(r).slice(0, 300) + '  (' + ultMs + ' ms)');
+      if (v.e === 'diag') { bucleVivo = false; estado(MSG_DIAG, ''); toast(MSG_DIAG, 8000); return; }
+      if (v.e === 'nodata' || v.e === 'can') {
+        // con el modo rápido, un NO DATA puede ser culpa del ATST corto: vuelve a lo probado
+        if (VEL.st !== '10') { rapMal++; VEL.st = '10'; await enviar('ATST10', 2000).catch(() => {}); logC('*', 'NO DATA con ATST08: vuelvo a ATST10'); }
+        if (++fallos > 3) { estado(v.e === 'can' ? 'Error en el bus CAN (' + v.txt + '). ¿Contacto apagado?' : 'Sin datos de la ECU (¿contacto apagado?)', ''); medirVoltSolo(); }
+        await sleep(Math.min(3000, 250 * fallos));   // motor apagado: pregunta cada vez más lento, máx. cada 3 s
+        continue;
       }
-      fallos = 0;
-      procesar(p.slice(2));
+      if (v.e === 'buffer') { largoOk = largoOk && !largo; await sleep(300); continue; }
+      if (v.e === 'basura') { if (largo) largoOk = false; estado('Respuesta rara, recuperando…', ''); await sleep(1500); sucio = true; bsMal = true; continue; }
+      if (v.e === 'reinicio' || ++raros >= 8) {   // el escáner perdió la configuración, o 8 tramas malas seguidas
+        logC('!', 'reinicio el escáner (' + v.e + ', raros=' + raros + ')'); EST.reinit++;
+        estado('Reiniciando el escáner…', ''); raros = 0; bucleVivo = false;
+        const x = await iniciarElm(mi); if (x === 'diag') { estado(MSG_DIAG, ''); return; }
+        bucleVivo = true; continue;
+      }
+      // seq / corto / rango / otro / negativa / stopped: se descarta la lectura y se sigue
+      if (VEL.cnt && v.e === 'corto' && ++rapMal >= 5) { VEL.cnt = ''; logC('*', 'desactivo "2100 7"'); }
+      await sleep(60);
     } catch (err) {
-      estado('Error: ' + err.message + ' · reintento');
-      await sleep(2000); rx = ''; pending = null;
+      if (!sigue()) return;
+      logC('!', 'error: ' + err.message);
+      if (eraLargo && largoOk) { largoOk = false; logC('!', 'el escáner no contestó la lectura larga: no la pido más en esta sesión'); }
+      if (++timeouts >= 3) {
+        timeouts = 0;
+        estado('El escáner no responde, revisando…', '');
+        if (!(await sincronizar())) {
+          if (!sigue()) return;
+          EST.reinit++; bucleVivo = false;
+          const x = await iniciarElm(mi);
+          if (x !== 'ok') { estado(x === 'diag' ? MSG_DIAG : MSG_MUDO, ''); await sleep(5000); }
+          bucleVivo = true;
+        }
+        bsMal = true;
+      } else { estado('Error: sin respuesta a 2100 · reintento', ''); await sleep(300); }
     }
   }
+  bucleVivo = false;
 }
 function medirVoltSolo() { if (volt != null) { nuevaMuestraVolt(volt); } }
 
@@ -574,7 +791,8 @@ function dibujarTodo() {
   if (vista === 'bytes') { pintarBytes(); grafByte(); }
 }
 function prepCanvas(c) {
-  const r = window.devicePixelRatio || 1, w = c.clientWidth, h = +c.getAttribute('height');
+  if (!c.dataset.h) c.dataset.h = c.getAttribute('height');   // alto base en px CSS (c.height cambia con el dpr)
+  const r = window.devicePixelRatio || 1, w = c.clientWidth, h = +c.dataset.h;
   if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); c.style.height = h + 'px'; }
   const x = c.getContext('2d'); x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h);
   return { x, w, h };
@@ -1112,23 +1330,43 @@ function codigoDtc(a, b) {
   const L = 'PCBU'[a >> 6];
   return L + ((a >> 4) & 3) + (a & 15).toString(16).toUpperCase() + (b >> 4).toString(16).toUpperCase() + (b & 15).toString(16).toUpperCase();
 }
+// Pide un servicio de diagnóstico tolerando "7F xx 78" (respuesta pendiente). Devuelve { p, r } con p = bytes del mensaje final
+async function pedirKwp(cmd, log) {
+  for (let k = 0; k < 2; k++) {
+    let r = '';
+    try { r = await enviar(cmd, 7000); } catch (e) { log.push('> ' + cmd + '\n< (sin respuesta)'); return { p: [], r: '' }; }
+    log.push('> ' + cmd + '\n< ' + limpia(r));
+    const ms = mensajes(r);
+    const fin = ms.filter(m => m.ok && !es78(m.d));
+    if (fin.length) return { p: fin[fin.length - 1].d, r };
+    if (!ms.some(m => m.ok && es78(m.d))) return { p: [], r };
+    await sleep(500);   // solo llegó "78" y el ELM dejó de escuchar: se pregunta otra vez
+  }
+  return { p: [], r: '' };
+}
 async function pedirFallas() {
   const log = [], codigos = new Set(); let respondio = null;
   await enviar('ATFCSD300F00', 2000).catch(() => {});
+  await enviar('ATSTFF', 2000).catch(() => {});   // espera hasta ~1 s entre tramas: da tiempo a la ECU tras un 7F xx 78
+  const lista = (p, i0, paso, n) => {           // n = cantidad declarada por la ECU (o null)
+    const out = [];
+    for (let i = i0, k = 0; i + 1 < p.length && (n == null || k < n); i += paso, k++) if (p[i] || p[i + 1]) out.push(codigoDtc(p[i], p[i + 1]));
+    return out;
+  };
   const intentos = [
-    ['03', 0x43, p => { const out = []; let i = 1; if (p.length % 2 === 0) i = 2; for (; i + 1 < p.length; i += 2) if (p[i] || p[i + 1]) out.push(codigoDtc(p[i], p[i + 1])); return out; }],
-    ['1800FF00', 0x58, p => { const out = []; for (let i = 2; i + 2 < p.length; i += 3) if (p[i] || p[i + 1]) out.push(codigoDtc(p[i], p[i + 1])); return out; }],
-    ['13', 0x53, p => { const out = []; for (let i = 2; i + 1 < p.length; i += 2) if (p[i] || p[i + 1]) out.push(codigoDtc(p[i], p[i + 1])); return out; }],
-    ['19020D', 0x59, p => { const out = []; for (let i = 3; i + 3 < p.length; i += 4) if (p[i] || p[i + 1]) out.push(codigoDtc(p[i], p[i + 1])); return out; }]
+    ['03', 0x43, p => lista(p, 2, 2, p[1])],                 // OBD modo 03 sobre CAN: 43 N [hi lo]…
+    ['1800FF00', 0x58, p => lista(p, 2, 3, p[1])],           // KWP2000: 58 N [hi lo estado]…
+    ['1802FF00', 0x58, p => lista(p, 2, 3, p[1])],
+    ['13', 0x53, p => lista(p, 2, 2, p[1])],
+    ['19020D', 0x59, p => lista(p, 3, 4, null)]             // UDS: 59 02 máscara [hi mid lo estado]…
   ];
   for (const [cmd, ok, parse] of intentos) {
-    let r = '';
-    try { r = await enviar(cmd, 6000); } catch (e) { log.push('> ' + cmd + '\n< (sin respuesta)'); continue; }
-    log.push('> ' + cmd + '\n< ' + limpia(r));
-    const p = carga(r);
+    const { p } = await pedirKwp(cmd, log);
     if (p[0] === ok) { respondio = cmd; parse(p).forEach(c => codigos.add(c)); break; }
+    if (p[0] === 0x7F) log.push('  (la ECU rechazó ' + cmd + ': código ' + (p[2] != null ? p[2].toString(16).toUpperCase() : '?') + ')');
   }
-  return { respondio, codigos: [...codigos], log };
+  logC('*', 'códigos: ' + (respondio || 'sin respuesta') + ' ' + [...codigos].join(','));
+  return { respondio, codigos: [...codigos], log };   // el bucle restaura ATST y ATFCSD al terminar la tarea
 }
 $('bLeerDtc').onclick = async () => {
   const box = $('dtcRes');
@@ -1147,18 +1385,27 @@ $('bBorrarDtc').onclick = async () => {
   if (demo) { toast('Modo demo: nada que borrar'); return; }
   try {
     const r = await enCola(async () => {
+      const log = [];
+      await enviar('ATSTFF', 2000).catch(() => {});   // el borrado suele contestar 7F 14 78 antes del 54
       for (const [c, ok] of [['14FF00', 0x54], ['04', 0x44]]) {
-        const x = await enviar(c, 6000).catch(() => '');
-        if (carga(x)[0] === ok) return 'Códigos borrados (' + c + ')';
+        const { p } = await pedirKwp(c, log);
+        if (p[0] === ok) { logC('*', 'borrado ok ' + c); return 'Códigos borrados (' + c + ')'; }
       }
+      logC('*', 'borrado rechazado: ' + log.join(' | '));
       return 'La ECU no aceptó el borrado (prueba con el motor apagado y el contacto puesto)';
     });
     toast(r, 5000);
   } catch (e) { toast(e.message); }
 };
+function textoLog() {
+  const e = Object.keys(EST).filter(k => EST[k]).map(k => k + '=' + EST[k]).join(' ');
+  return 'Salud Alto · registro ' + new Date().toLocaleString('es-CL') + '\n' + (conectado ? 'conectado' : 'desconectado') + ' · ' + (hz ? hz.toFixed(1) : '0') + ' lect/s · vel=' + $('vel').value + ' S0=' + VEL.s0 + ' cnt=' + (VEL.cnt || '-') + ' ATST' + VEL.st + '\n' + e + '\n' + navigator.userAgent + '\n\n' + LOG.join('\n');
+}
+$('bVerLog').onclick = () => { const p = $('logRes'); p.style.display = 'block'; p.textContent = textoLog(); p.scrollTop = p.scrollHeight; };
+$('bCopiarLog').onclick = () => copiar(textoLog());
 $('bManual').onclick = async () => {
   const c = $('manual').value.trim().toUpperCase(); if (!c) return;
-  if (/^(AT)?(PP|MA|BRD|BRT|WS|D)\b/.test(c) || /^(2E|3B|31|27|10|11|34|36|3D)/.test(c)) { toast('Ese comando no está permitido desde aquí (puede cambiar cosas)'); return; }
+  if (/^(AT)?(PP|MA|BRD|BRT|WS|D|Z)\b/.test(c) || /^(2E|3B|31|27|10|11|34|36|3D)/.test(c)) { toast('Ese comando no está permitido desde aquí (puede cambiar cosas)'); return; }
   $('manualRes').style.display = 'block'; $('manualRes').textContent = '…';
   try { const r = await enCola(() => enviar(c, 6000)); $('manualRes').textContent = '> ' + c + '\n' + r.replace(/\r/g, '\n').replace(/>/g, '').trim(); }
   catch (e) { $('manualRes').textContent = e.message; }

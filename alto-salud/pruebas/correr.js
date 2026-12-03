@@ -78,6 +78,8 @@ ESC.principal = async () => {
     `pantalla ${ui.rpm} rpm ${ui.ect} °C ${ui.volt} V ${ui.vel} km/h · motor ${Math.round(ui.simRpm)} rpm ${ui.simEct.toFixed(1)} °C`);
   let cr = await corruptas(p);
   chk(E, 'ninguna lectura con datos corridos', cr.n === 0, cr.n + ' de ' + cr.total);
+  const cv = await p.evaluate(() => { const c = document.getElementById('cVivo'); return { css: Math.round(c.getBoundingClientRect().height), px: c.height, dpr: devicePixelRatio, doc: document.documentElement.scrollHeight }; });
+  chk(E, 'el gráfico «Últimos 60 s» mantiene su alto (190 px) en pantalla con devicePixelRatio ' + cv.dpr, cv.css === 190 && cv.px <= Math.ceil(190 * cv.dpr), `alto en pantalla ${cv.css} px · lienzo ${cv.px} px · página ${cv.doc} px`);
 
   // 3. lectura larga (combustible)
   E = 'lectura larga';
@@ -233,9 +235,9 @@ ESC.perdida = async () => {
   const t = Date.now();
   const r = await recuperar(p, 12000);
   chk(E, 'último trozo perdido: se recupera tras el timeout (< 8 s)', r.ok && r.ms < 8000, seg(r.ms));
-  await p.waitForTimeout(4000);
-  const s = await p.evaluate(() => ({ l: __ediag.stats.largos, c: __ediag.stats.cortos, ult: __ediag.log.slice(-12).map(x => x.c).join(' ') }));
-  info(E, 'después: largas/cortas', `${s.l}/${s.c} · últimos comandos: ${s.ult}`);
+  await p.waitForTimeout(500);
+  const s = await p.evaluate(() => ({ fc: __ediag.fc(), ult: __ediag.log.slice(-8).map(x => x.c).join(' ') }));
+  chk(E, 'después del timeout vuelve a BS=6 (no sigue pidiendo bloques largos)', s.fc === 6, `BS vigente ${s.fc} · últimos: ${s.ult}`);
   await p._ctx.close();
 };
 
@@ -295,12 +297,13 @@ ESC.lenta = async () => {
 ESC.cuelgaLargo = async () => {
   const E = 'Ediag se cuelga en lectura larga', p = await conectada(E); if (!p) return;
   await p.evaluate(() => { __ediag.falla.cuelgaLargo = true; });
-  const n0 = await lect(p), t = Date.now();
   await p.waitForTimeout(16000);
-  const s = await p.evaluate(() => ({ c: __ediag.stats.colgadas, n: vivo.length }));
-  const tasa = (s.n - n0) / ((Date.now() - t) / 1000);
-  chk(E, 'deja de pedir la lectura larga tras colgarse una vez', s.c <= 1, `${s.c} cuelgues en 16 s · ${tasa.toFixed(2)} lecturas/s · estado: ${await est(p)}`);
-  chk(E, 'sigue leyendo al menos 2 lecturas/s', tasa >= 2, tasa.toFixed(2) + ' lecturas/s');
+  const a = await p.evaluate(() => ({ c: __ediag.stats.colgadas, n: vivo.length })), t = Date.now();
+  await p.waitForTimeout(5000);
+  const b = await p.evaluate(() => ({ c: __ediag.stats.colgadas, n: vivo.length }));
+  const tasa = (b.n - a.n) / ((Date.now() - t) / 1000);
+  chk(E, 'deja de pedir la lectura larga (máx. 2 cuelgues)', b.c <= 2 && b.c === a.c, `${b.c} cuelgues en 21 s · estado: ${await est(p)}`);
+  chk(E, 'después sigue leyendo ≥ 3 lecturas/s', tasa >= 3, tasa.toFixed(2) + ' lecturas/s');
   await p._ctx.close();
 };
 
