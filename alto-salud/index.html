@@ -296,6 +296,13 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
   <p style="font-size:12px;color:var(--ink3);margin-top:14px">Salud Alto · Suzuki Alto 800 (F8D) con escáner Ediag Elite BLE · Lee la ECU por CAN, servicio 21 bloque 00. Solo lee datos: no cambia nada en el auto (salvo «Borrar códigos»).</p>
 </div></div>
 
+<div class="modal" id="mBt"><div class="hoja">
+  <h3 id="btTit">Bluetooth</h3>
+  <div id="btTxt" style="font-size:15px;color:var(--ink2)"></div>
+  <pre id="btTec" style="font-size:11px"></pre>
+  <div class="fila" style="margin-top:12px"><button class="btn pri" id="bBtOk" style="margin-left:auto">Entendido</button></div>
+</div></div>
+
 <div id="toast"></div>
 
 <script>
@@ -497,17 +504,43 @@ function leer2100(r) {
 
 const conTiempo = (p, ms, msg) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(msg)), ms))]);
 
+// ---- Explica por qué no aparece la lista de Bluetooth y qué hacer ----
+const esIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const esAndroid = /Android/i.test(navigator.userAgent);
+function infoTec(extra) {
+  return 'Navegador: ' + navigator.userAgent + '\nBluetooth web: ' + (navigator.bluetooth ? 'sí' : 'NO') + ' · página segura: ' + (window.isSecureContext ? 'sí' : 'NO') +
+    ' · instalada: ' + (matchMedia('(display-mode: standalone)').matches ? 'sí' : 'no') + (extra ? '\n' + extra : '');
+}
+function avisoBt(titulo, html, extra) {
+  $('btTit').textContent = titulo; $('btTxt').innerHTML = html; $('btTec').textContent = infoTec(extra);
+  $('mBt').classList.add('on'); logC('!', 'aviso Bluetooth: ' + titulo + (extra ? ' · ' + extra : ''));
+}
+$('bBtOk').onclick = () => $('mBt').classList.remove('on');
+function sinBluetoothWeb() {
+  if (esIOS) return avisoBt('El iPhone no permite esta conexión',
+    '<p>Apple no deja que Safari ni Chrome del iPhone usen el Bluetooth de una página web, por eso no aparece la lista del escáner.</p>' +
+    '<p><b>Opciones:</b></p><p>1. Usar un <b>celular Android</b> (Android 6 o más nuevo) con <b>Chrome</b>.</p>' +
+    '<p>2. En el iPhone, instalar el navegador gratuito <b>«Bluefy – Web BLE Browser»</b> desde la App Store y abrir ahí <b>carlojaq.github.io/alto-salud</b>. Bluefy sí permite el Bluetooth web (no lo he probado con el Ediag).</p>');
+  if (esAndroid) return avisoBt('Este navegador no tiene Bluetooth web',
+    '<p>Abre la app con <b>Google Chrome</b> (no con Samsung Internet ni otro navegador).</p><p>Si la instalaste desde otro navegador, bórrala de la pantalla de inicio, ábrela en Chrome y vuelve a instalarla desde el menú ⋮ de Chrome.</p><p>El Bluetooth web necesita Android 6 o más nuevo.</p>');
+  return avisoBt('Este navegador no tiene Bluetooth web', '<p>Usa Google Chrome en un celular Android.</p>');
+}
+function errorBt(err) {
+  const m = (err && err.message) || '', n = (err && err.name) || '';
+  if (n === 'NotFoundError' && /cancel/i.test(m)) { estado('Sin conexión'); return; }   // el usuario cerró la lista
+  if (/adapter|not available|unavailable|apagado|turned off/i.test(m)) return avisoBt('El Bluetooth está apagado', '<p>Enciende el <b>Bluetooth</b> del teléfono y vuelve a tocar <b>Conectar</b>.</p>', n + ': ' + m);
+  if (n === 'NotFoundError') return avisoBt('No se encontró el escáner', '<p>• Revisa que el Ediag esté enchufado y el contacto puesto (se enciende su luz).</p><p>• Enciende la <b>ubicación</b> (GPS) del teléfono: Android la pide para buscar Bluetooth.</p><p>• En Ajustes → Aplicaciones → Chrome → Permisos, permite <b>Dispositivos cercanos</b> y <b>Ubicación</b>.</p><p>• Si el Ediag está conectado a otra app (la de Ediag), ciérrala.</p>', n + ': ' + m);
+  if (n === 'SecurityError') return avisoBt('Toca Conectar otra vez', '<p>Chrome solo abre la lista de Bluetooth justo después de tocar un botón. Toca <b>Conectar</b> de nuevo.</p>', n + ': ' + m);
+  avisoBt('No pude abrir el Bluetooth', '<p>Revisa que el Bluetooth y la ubicación estén encendidos y que Chrome tenga permiso de <b>Dispositivos cercanos</b>. Luego toca <b>Conectar</b>.</p>', n + ': ' + m);
+}
 async function conectar() {
   if (conectado) return;
   pararDemo();
-  if (!navigator.bluetooth) {
-    toast('Este navegador no tiene Bluetooth web. Abre la página en Chrome de Android.', 5000);
-    estado('Sin Bluetooth web'); return;
-  }
+  if (!navigator.bluetooth) { estado('Sin Bluetooth web'); sinBluetoothWeb(); return; }
   manualDesc = false;
   if (dev) {   // ya elegido antes: reconecta directo, sin volver a mostrar la lista
     reintentos = 0;
-    try { await abrirGatt(); return; } catch (e) { logC('!', 'reconexión directa falló: ' + e.message); }
+    try { await abrirGatt(); return; } catch (e) { logC('!', 'reconexión directa falló: ' + e.message); dev = null; estado('Toca Conectar para elegir el escáner'); toast('No se pudo reconectar: toca Conectar otra vez para elegir el escáner', 5000); return; }
   }
   try {
     estado('Elige el Ediag…');
@@ -523,6 +556,7 @@ async function conectar() {
   } catch (err) {
     logC('!', 'conectar: ' + err.name + ' ' + err.message);
     estado(err.name === 'NotFoundError' ? 'Sin conexión' : 'Error: ' + err.message);
+    errorBt(err);
   }
 }
 const UUID_N = '49535343-1e4d-4bd9-ba61-23c647249616', UUID_W = '49535343-8841-43f4-a8d4-ecbe34729bb3';
@@ -1762,6 +1796,7 @@ $('bDemo').onclick = () => demo ? pararDemo() : iniciarDemo();
 
 window.addEventListener('resize', () => { document.querySelectorAll('canvas').forEach(c => c._w = 0); pedirDibujo(); if (vista === 'acel' && ultimoRes) requestAnimationFrame(() => grafRun(ultimoRes)); });
 if (location.hash === '#demo') iniciarDemo();
+if (!navigator.bluetooth && !demo) estado(esIOS ? 'iPhone: sin Bluetooth web (toca Conectar)' : 'Sin Bluetooth web (toca Conectar)');
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
 </script>
 </body>
