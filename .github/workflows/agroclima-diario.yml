@@ -1,7 +1,40 @@
 name: AgroClima diario (mantener Supabase y avisos)
-on: {schedule: [{cron: '13 10 * * *'}, {cron: '*/15 * * * *'}], workflow_dispatch: {inputs: {forzar: {description: 'Enviar el aviso hoy aunque no toque (1 = si)', default: '1'}}}}
+on:
+  schedule:
+    - cron: '13 10 * * *'   # aviso diario
+    - cron: '*/15 * * * *'  # mensajes programados
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: 'Enviar el aviso hoy aunque no toque (1 = si)'
+        default: '1'
+
+# Si una pasada se atrasa, la siguiente espera en vez de mandar avisos repetidos
+concurrency:
+  group: agroclima-avisos
+  cancel-in-progress: false
+
 jobs:
   diario:
     runs-on: ubuntu-latest
-    env: {TZ: America/Santiago, VAPID_PUBLIC: BOFEEIOhoh97wakKWasLzJ4GdjyERsobcOLSWLEW8s6Pb2WDPHgEBoLcJhRwUO6_mFy305gXsoJn4Yl5RaG8Ux4, VAPID_PRIVATE: '${{ secrets.VAPID_PRIVATE }}', FORZAR: "${{ github.event.inputs.forzar || '0' }}", CRON: '${{ github.event.schedule }}'}
-    steps: [{uses: actions/setup-node@v4, with: {node-version: 20}}, {name: Bajar el programa de avisos, run: 'curl -fsSL "https://carlojaq.github.io/agroclima/notificar.js?x=$(date +%s)" -o n.js'}, {name: Instalar web-push, run: 'npm install --no-save web-push || true'}, {name: Consultar la base y enviar avisos y mensajes, run: 'node n.js'}]
+    timeout-minutes: 15
+    env:
+      TZ: America/Santiago
+      VAPID_PUBLIC: BOFEEIOhoh97wakKWasLzJ4GdjyERsobcOLSWLEW8s6Pb2WDPHgEBoLcJhRwUO6_mFy305gXsoJn4Yl5RaG8Ux4
+      VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+      FORZAR: ${{ github.event.inputs.forzar || '0' }}
+      CRON: ${{ github.event.schedule }}
+      APP_DIR: ${{ github.workspace }}/agroclima
+    steps:
+      # Usa el código del repositorio (no el de la página publicada): no depende de que GitHub Pages ya se haya actualizado
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: agroclima
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Instalar web-push
+        run: |
+          for i in 1 2 3; do npm install --no-save --no-audit --no-fund web-push && break; echo "Reintento $i"; sleep 10; done
+      - name: Consultar la base y enviar avisos y mensajes
+        run: node agroclima/notificar.js

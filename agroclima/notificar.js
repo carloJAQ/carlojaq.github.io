@@ -3,8 +3,11 @@
 // 2) Todos los días (o si FORZAR=1) calcula el resumen completo y manda la notificación
 //    a los teléfonos que activaron los avisos en la app.
 // 3) Cada 15 minutos manda los mensajes escritos a mano en la app (tabla ac_mensajes) cuando llega su hora.
-// Usa el mismo código de cálculo que la app: lo baja de la página publicada.
+// Usa el mismo código de cálculo que la app (js/modelos.js y js/guia.js): lo lee del repositorio
+// si corre junto a él (APP_DIR), y si no lo baja de la página publicada.
 const vm = require('vm');
+const fs = require('fs');
+const path = require('path');
 let webpush = null;
 
 const APP = process.env.APP_URL || 'https://carlojaq.github.io/agroclima/';
@@ -12,6 +15,28 @@ const SB_URL = 'https://gdrnstimuliiyxsmvujq.supabase.co';
 const VAPID_PUB = process.env.VAPID_PUBLIC;
 const VAPID_PRIV = process.env.VAPID_PRIVATE;
 const DIAS_AVISO = [0, 1, 2, 3, 4, 5, 6]; // todos los días
+const APP_DIR = process.env.APP_DIR || __dirname;
+
+// fetch con reintentos (la red de GitHub o las APIs a veces fallan un momento)
+async function traer(url, opts, intentos = 4) {
+  let ult;
+  for (let i = 0; i < intentos; i++) {
+    try {
+      const r = await fetch(url, Object.assign({ signal: AbortSignal.timeout(45000) }, opts || {}));
+      if (r.status >= 500 || r.status === 429) throw new Error(`HTTP ${r.status}`);
+      return r;
+    } catch (e) { ult = e; if (i < intentos - 1) { const ms = 2000 * 2 ** i; console.log(`Reintento ${i + 1} (${String(url).split('?')[0]}): ${e.message}; espero ${ms / 1000} s`); await new Promise(ok => setTimeout(ok, ms)); } }
+  }
+  throw new Error(`No respondió ${String(url).split('?')[0]}: ${ult && ult.message}`);
+}
+// Lee un archivo de la app: del disco si está, si no de la página publicada
+async function leerApp(nombre) {
+  const f = path.join(APP_DIR, nombre);
+  if (fs.existsSync(f)) return fs.readFileSync(f, 'utf8');
+  const r = await traer(APP + nombre + '?x=' + Date.now());
+  if (!r.ok) throw new Error(`No pude leer ${nombre} (${r.status})`);
+  return r.text();
+}
 
 const pad = n => String(n).padStart(2, '0');
 const hoyStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
@@ -20,11 +45,11 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 const fCorta = s => { const [y, m, d] = s.split('-').map(Number); return `${DIAS[new Date(y, m - 1, d).getDay()]} ${d}/${m}`; };
 
 async function main() {
-  const html = await (await fetch(APP + 'index.html?x=' + Date.now())).text();
-  const KEY = (html.match(/sb_publishable_[A-Za-z0-9_-]+/) || [])[0];
-  if (!KEY) throw new Error('No encontré la clave pública en la app publicada.');
+  const appJs = await leerApp('js/app.js');
+  const KEY = (appJs.match(/sb_publishable_[A-Za-z0-9_-]+/) || [])[0];
+  if (!KEY) throw new Error('No encontré la clave pública en js/app.js.');
   const sb = async (method, path, body) => {
-    const r = await fetch(`${SB_URL}/rest/v1/${path}`, { method, headers: { apikey: KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: body ? JSON.stringify(body) : undefined });
+    const r = await traer(`${SB_URL}/rest/v1/${path}`, { method, headers: { apikey: KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: body ? JSON.stringify(body) : undefined });
     if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0, 200)}`);
     return method === 'GET' ? r.json() : null;
   };
@@ -49,9 +74,8 @@ async function main() {
   if (!VAPID_PRIV) { console.log('Falta el secreto VAPID_PRIVATE: no se envían avisos.'); return; }
 
   // 2) cargar el código de cálculo de la app (modelos + contenido + calendario)
-  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-  const mod = scripts.find(s => s.includes('const M = (() =>'));
-  const con = scripts.find(s => s.includes('const G = (() =>'));
+  const mod = await leerApp('js/modelos.js'), con = await leerApp('js/guia.js');
+  if (!mod.includes('const M = (() =>') || !con.includes('const G = (() =>')) throw new Error('js/modelos.js o js/guia.js no tienen el código esperado.');
   const ctx = vm.createContext({ console, Math, Date, JSON, Intl, Object, Array, String, Number, RegExp, Set, Map, isFinite, isNaN });
   vm.runInContext(mod + '\n' + con + '\nglobalThis.__X = { M, G, CAL };', ctx);
   const { M, G, CAL } = ctx.__X;
@@ -73,9 +97,9 @@ async function main() {
   const aSerie = j => { const h = { time: j.hourly.time }; for (const k in CAL.CLAVES) h[CAL.CLAVES[k]] = j.hourly[k] || []; return h; };
   async function clima(lat, lon, desde) {
     const atras = Math.max(1, M.difDias(desde, hoy) + 1);
-    const F = aSerie(await (await fetch(`https://api.open-meteo.com/v1/forecast?${base(lat, lon)}&past_days=${Math.min(92, atras)}&forecast_days=7`)).json());
+    const F = aSerie(await (await traer(`https://api.open-meteo.com/v1/forecast?${base(lat, lon)}&past_days=${Math.min(92, atras)}&forecast_days=7`)).json());
     if (atras <= 92) return F;
-    const A = aSerie(await (await fetch(`https://archive-api.open-meteo.com/v1/archive?${base(lat, lon)}&start_date=${desde}&end_date=${M.sumarDias(hoy, -91)}`)).json());
+    const A = aSerie(await (await traer(`https://archive-api.open-meteo.com/v1/archive?${base(lat, lon)}&start_date=${desde}&end_date=${M.sumarDias(hoy, -91)}`)).json());
     const set = new Set(F.time), h = { time: [] }; Object.values(CAL.CLAVES).forEach(k => h[k] = []);
     A.time.forEach((t, i) => { if (set.has(t)) return; h.time.push(t); Object.values(CAL.CLAVES).forEach(k => h[k].push(A[k][i])); });
     F.time.forEach((t, i) => { h.time.push(t); Object.values(CAL.CLAVES).forEach(k => h[k].push(F[k][i])); });
