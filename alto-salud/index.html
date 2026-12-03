@@ -24,11 +24,12 @@ header h1 span{color:var(--rpm)}
 #est i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#555;margin-right:5px;vertical-align:1px}
 #est.on i{background:var(--ok);box-shadow:0 0 6px var(--ok)}
 #est.demo i{background:var(--info)}
-.btn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+.btn{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;min-height:44px}
+#bArmar,#bCancelar{min-height:58px;min-width:140px;font-size:18px}
 .btn.pri{background:#1f6feb;border-color:#1f6feb;color:#fff;font-weight:600}
 .btn.rojo{background:#3a1414;border-color:#6b2020;color:#ffb3ad}
 .btn:disabled{opacity:.45}
-.ico{background:none;border:0;font-size:20px;padding:4px 6px;cursor:pointer}
+.ico{background:none;border:0;font-size:22px;padding:4px 6px;cursor:pointer;min-width:44px;min-height:44px}
 main{padding:10px 10px calc(84px + env(safe-area-inset-bottom));max-width:900px;margin:0 auto}
 nav{position:fixed;bottom:0;left:0;right:0;z-index:10;background:#0d1117;border-top:1px solid var(--line);
   display:flex;padding-bottom:env(safe-area-inset-bottom)}
@@ -58,7 +59,7 @@ canvas{display:block;width:100%;background:#0f131a;border-radius:10px}
 .ley span:before{content:"";display:inline-block;width:10px;height:3px;border-radius:2px;background:currentColor;margin-right:5px;vertical-align:3px}
 .fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
-.seg button{flex:1;background:none;border:0;border-radius:8px;padding:7px 10px;color:var(--ink2);cursor:pointer;font-size:14px}
+.seg button{flex:1;background:none;border:0;border-radius:8px;padding:7px 10px;color:var(--ink2);cursor:pointer;font-size:14px;min-height:40px}
 .seg button.on{background:#2b3442;color:var(--ink);font-weight:600}
 .gran{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;margin:6px 0 2px}
 .aviso{font-size:16px;text-align:center;color:var(--warn);font-weight:600;min-height:22px}
@@ -176,7 +177,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
     <div class="resumen" id="resumen"></div>
     <p style="font-size:13px">Se arma solo con lo que la app ve mientras manejas. Para un chequeo completo: deja el motor en ralentí 1 minuto ya caliente, anda unos minutos y haz una prueba de aceleración.</p>
     <div id="checks"></div>
-    <div class="fila" style="margin-top:10px"><button class="btn" id="bCopiarInf">Copiar informe</button><button class="btn" id="bReiniciarSalud">Reiniciar chequeo</button></div>
+    <div class="fila" style="margin-top:10px"><button class="btn" id="bCopiarInf">Copiar informe</button><button class="btn" id="bReiniciarSalud">Reiniciar chequeo</button><button class="btn" id="bRefMezcla">Nueva referencia de mezcla</button></div>
   </div>
   <div class="card">
     <h2>Relaciones de marcha (rpm por km/h)</h2>
@@ -230,7 +231,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
   <h3>Ajustes</h3>
   <div class="campo"><label>Peso del auto con gente<small>Alto vacío ≈ 730 kg + ocupantes</small></label><input id="peso" type="number" inputmode="numeric" value="810"></div>
   <div class="campo"><label>Arrastre aerodinámico (Cd·A)<small>Alto ≈ 0.62 m²</small></label><input id="cda" type="number" step="0.01" inputmode="decimal" value="0.62"></div>
-  <div class="campo"><label>Offset de temperatura<small>temperatura = byte 42 − este valor</small></label><input id="toff" type="number" inputmode="numeric" value="40"></div>
+  <div class="campo"><label>Corrección de temperatura<small>déjalo en 40 si no sabes</small></label><input id="toff" type="number" inputmode="numeric" value="40"></div>
   <div class="campo"><label>Calibración de consumo (%)<small>la misma del Tablero Alto (≈100)</small></label><input id="kcal" type="number" inputmode="numeric" value="100"></div>
   <div class="campo"><label>Avisos con voz<small>en la prueba de aceleración</small></label><select id="voz"><option value="si">Sí</option><option value="no">No</option></select></div>
   <div class="campo"><label>Pantalla siempre encendida</label><select id="despierto"><option value="si">Sí</option><option value="no">No</option></select></div>
@@ -258,8 +259,8 @@ function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.style.
 // ---------------- Ajustes ----------------
 const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto'];
 function leerAj(k) { try { return localStorage.getItem('sa_' + k); } catch (e) { return null; } }
-function guardarAj(k, v) { try { localStorage.setItem('sa_' + k, v); } catch (e) {} }
-AJ.forEach(k => { const v = leerAj(k); if (v != null) $(k).value = v; $(k).onchange = () => guardarAj(k, $(k).value); });
+function guardarAj(k, v) { try { localStorage.setItem('sa_' + k, v); return true; } catch (e) { return false; } }
+AJ.forEach(k => { const v = leerAj(k); if (v != null && v !== '') $(k).value = v; $(k).onchange = () => { if ($(k).value.trim() === '') $(k).value = $(k).defaultValue; guardarAj(k, $(k).value); }; });
 const aj = k => +$(k).value;
 $('bAj').onclick = () => $('mAj').classList.add('on');
 $('bCerrarAj').onclick = () => $('mAj').classList.remove('on');
@@ -273,7 +274,7 @@ $('nav').onclick = e => {
   document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.vista').forEach(x => x.classList.toggle('on', x.id === 'v-' + vista));
   if (vista === 'salud') pintarSalud();
-  if (vista === 'acel') pintarHistorial();
+  if (vista === 'acel') { pintarHistorial(); if (ultimoRes && $('cardRes').style.display !== 'none') grafRun(ultimoRes); }
   if (vista === 'bytes') armarBytes();
   dibujarTodo();
 };
@@ -465,7 +466,7 @@ const vivo = [];          // últimos 10 min (para gráficos)
 const registro = [];      // sesión completa (CSV)
 let tUlt = 0, hz = 0;
 function decodificar(d) {
-  const off = isNaN(aj('toff')) ? 40 : aj('toff');
+  const ot = $('toff').value.trim(), off = ot === '' || isNaN(+ot) ? 40 : +ot;
   return {
     rpm: (d[35] * 256 + d[36]) / 4,
     v: d[40],
@@ -481,7 +482,7 @@ function decodificar(d) {
 }
 // ---- Marchas del Alto 800 (5 vel.): rpm por cada km/h ----
 const REL = [null, 160, 89, 60, 43, 35.6];
-function marchaDe(rpm, v, refs) {
+function marchaDe(rpm, v, refs, gPrev) {
   if (v < 6 || rpm < 900) return 0;
   const x = rpm / v; let mejor = 0, err = 1;
   for (let g = 1; g <= 5; g++) {
@@ -489,7 +490,8 @@ function marchaDe(rpm, v, refs) {
     const e = Math.abs(x / ref - 1);
     if (e < err) { err = e; mejor = g; }
   }
-  return err < 0.13 ? mejor : 0;
+  if (err < 0.13) return mejor;
+  return gPrev && Math.abs(x / ((refs && refs[gPrev]) || REL[gPrev]) - 1) < 0.2 ? gPrev : 0;
 }
 function consumoLh(s) { return s.pw * s.rpm * 3.0e-4 * ((aj('kcal') || 100) / 100); }
 
@@ -497,7 +499,7 @@ function procesar(d, ahora = performance.now()) {
   const s = decodificar(d);
   s.t = ahora; s.volt = volt;
   if (s.fuel != null) ultLargo = s.fuel; else s.fuel = ultLargo;
-  s.g = marchaDe(s.rpm, s.v, salud.relMed());
+  s.g = marchaDe(s.rpm, s.v, salud.relMed(), cur && cur.g);
   s.lh = consumoLh(s);
   if (tUlt) { const dt = ahora - tUlt; if (dt > 20 && dt < 3000) hz = hz ? hz * 0.85 + 1000 / dt * 0.15 : 1000 / dt; }
   tUlt = ahora;
@@ -514,13 +516,21 @@ function nuevaMuestraVolt(v) { salud.voltApagado(v); $('xVolt').textContent = v.
 
 // ---------------- Pintar "En vivo" ----------------
 function nivel(el, n) { const e = $(el); e.classList.remove('ok', 'warn', 'bad'); if (n) e.classList.add(n); }
-let kmlF = null;
+let kmlF = null, tSug = 0;
+// a carga parcial, subir de marcha baja las rpm y las pérdidas de bombeo (sin bajar de 1800 rpm en la siguiente)
+function sugerirMarcha(s) {
+  if (!s.g || s.g >= 5 || s.tps > 50 || s.rpm < 2700) return null;
+  const k = salud.relMed()[s.g + 1] || REL[s.g + 1];
+  return s.v * k >= 1800 ? 'Sube a ' + (s.g + 1) + 'ª' : null;
+}
 function pintarVivo() {
   const s = cur; if (!s) return;
   $('xRpm').textContent = Math.round(s.rpm / 10) * 10;
   $('bRpm').style.width = clamp(s.rpm / 7000 * 100, 0, 100) + '%';
   $('bRpm').style.background = s.rpm >= 6000 ? 'var(--bad)' : s.rpm >= 3500 ? 'var(--warn)' : 'var(--rpm)';
-  $('xRpmS').textContent = s.rpm < 300 ? 'motor detenido' : (s.v === 0 && s.tps < 3 ? 'ralentí' : s.tps > 85 ? 'a fondo' : s.pw < 0.05 && s.rpm > 1200 ? 'freno motor (corte de inyección)' : ' ');
+  const sug = sugerirMarcha(s);
+  if (sug) { if (!tSug) tSug = s.t; } else tSug = 0;
+  $('xRpmS').textContent = s.rpm < 300 ? 'motor detenido' : (s.v === 0 && s.tps < 3 ? 'ralentí' : s.tps > 85 ? 'a fondo' : s.pw < 0.05 && s.rpm > 1200 ? 'freno motor (corte de inyección)' : tSug && s.t - tSug > 3000 ? '💡 ' + sug + ' para ahorrar' : ' ');
   $('xVel').textContent = s.v;
   $('xMar').textContent = s.g ? s.g + 'ª' : (s.v < 6 ? 'N' : '—');
   $('xMarS').textContent = 'rpm por km/h: ' + (s.v >= 6 ? (s.rpm / s.v).toFixed(1) : '--');
@@ -541,7 +551,7 @@ function pintarVivo() {
   const vac = s.baro > 50 ? (1 - s.map / s.baro) * 100 : null;
   $('xMapS').textContent = vac != null ? 'vacío ' + Math.round(vac) + '% · atm ' + s.baro + ' kPa' : '';
   $('xAdv').textContent = s.adv.toFixed(1);
-  $('xAdvS').textContent = s.adv >= 0 ? 'antes del PMS' : 'después del PMS';
+  $('xAdvS').textContent = s.adv >= 0 ? 'adelantado (normal)' : 'atrasado';
   $('xPw').textContent = s.pw.toFixed(2);
   $('xPwS').textContent = s.pw < 0.05 ? 'sin inyectar' : '';
   if (s.pw < 0.05 && s.rpm > 1000) { $('xCons').textContent = '∞'; $('xConsU').textContent = 'km/L'; $('xConsS').textContent = 'no gasta (freno motor)'; }
@@ -626,7 +636,7 @@ const prueba = {
   estado: 'quieto', pts: [], t0: 0, modo: '0100', timer: null,
   armar() {
     if (!conectado && !demo) { toast('Primero conecta el escáner (o activa el modo demo en ⚙)'); return; }
-    this.modo = modoPrueba; this.pts = []; this.estado = 'armado'; this.t0 = 0;
+    this.modo = modoPrueba; this.pts = []; this.estado = 'armado'; this.t0 = 0; this.previo = null; this.vmax = 0;
     $('bArmar').disabled = true; $('bCancelar').disabled = false;
     $('aCrono').textContent = '0.0 s';
     if (this.modo === '0100') { $('aAviso').textContent = 'Detén el auto. Parte cuando quieras.'; decir('Listo. Acelera cuando quieras'); }
@@ -674,13 +684,18 @@ const prueba = {
     this.estado = 'corriendo'; this.vmax = 0; vibrar(80);
     const t0 = this.t0;
     clearInterval(this.timer);
-    this.timer = setInterval(() => { if (this.estado === 'corriendo') $('aCrono').textContent = ((performance.now() - t0) / 1000).toFixed(1) + ' s'; }, 100);
+    this.timer = setInterval(() => {
+      if (this.estado !== 'corriendo') return;
+      const ult = this.pts[this.pts.length - 1];
+      if (ult && performance.now() - ult.t > 3000) { decir('Se perdió la señal'); return this.cancelar('Se perdió la señal de la ECU. Repite la prueba.'); }
+      $('aCrono').textContent = ((performance.now() - t0) / 1000).toFixed(1) + ' s';
+    }, 100);
   },
   terminar(motivo) {
     clearInterval(this.timer);
     this.estado = 'quieto';
     $('bArmar').disabled = false; $('bCancelar').disabled = true;
-    const r = analizarPrueba(this.pts, this.t0, this.modo);
+    const r = analizarPrueba(this.pts, this.t0, this.modo, salud.relMed());
     $('aAviso').textContent = motivo;
     if (!r) { $('aAviso').textContent = motivo + ' · muy pocos datos'; return; }
     $('aCrono').textContent = (r.tiempoTotal).toFixed(1) + ' s';
@@ -692,43 +707,72 @@ const prueba = {
 $('bArmar').onclick = () => prueba.armar();
 $('bCancelar').onclick = () => prueba.cancelar();
 
-// Velocidad fina: dentro de una marcha la velocidad = rpm / relación (las rpm tienen mucha más resolución que los km/h)
-function analizarPrueba(P, t0, modo) {
+// ---- Dinamómetro por aceleración ----
+// Constantes físicas del Alto (ajustables en ⚙ si se agregan): inercia del motor+volante+embrague ≈ 0.08 kg·m²,
+// 4 ruedas+neumáticos 12" ≈ 1.4 kg·m² → ≈ 20 kg equivalentes. ω_motor/v = 0.377·k (k en rpm por km/h).
+const J_MOTOR = 0.08, M_RUEDAS = 20, EFI_TRANS = 0.88, T_AIRE = 298;
+function masaEq(m, k) { return m + M_RUEDAS + J_MOTOR * Math.pow(0.377 * k, 2); }
+// SAE J1349 (simplificado, sin humedad): CF = 1.18·(99/Pd)·√(T/298) − 0.18, Pd ≈ baro − 1 kPa
+function factorSAE(baro, T = T_AIRE) {
+  if (!(baro >= 55 && baro <= 108)) return 1;
+  return 1.18 * (99 / (baro - 1)) * Math.sqrt(T / 298) - 0.18;
+}
+// regresión lineal y = a + b·x
+function regLin(X, Y) {
+  const n = X.length; if (n < 3) return null;
+  let sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (let i = 0; i < n; i++) { sx += X[i]; sy += Y[i]; sxx += X[i] * X[i]; sxy += X[i] * Y[i]; }
+  const den = n * sxx - sx * sx; if (den <= 0) return null;
+  const b = (n * sxy - sx * sy) / den; return { a: (sy - b * sx) / n, b };
+}
+function analizarPrueba(P, t0, modo, refs) {
   if (P.length < 6) return null;
   const pts = P.map(s => ({ t: (s.t - t0) / 1000, rpm: s.rpm, v: s.v, g: s.g, map: s.map, baro: s.baro, adv: s.adv, tps: s.tps }));
-  const m = aj('peso') || 810, cda = aj('cda') || 0.62, crr = 0.013, rho = 1.2, gr = 9.81, efi = 0.85;
-  // tramos por marcha
+  const m = aj('peso') || 810, cda = aj('cda') || 0.62, crr = 0.012, gr = 9.81, efi = EFI_TRANS;
+  const baros = pts.map(p => p.baro).filter(b => b >= 55 && b <= 108);
+  const baro = baros.length ? med(baros) : 101.3;
+  const rho = baro * 1000 / (287.05 * T_AIRE);              // densidad real del aire (altura)
+  const cf = factorSAE(baro);
+  refs = refs || {};
+  // tramos por marcha (se descartan los 0.75 s siguientes a un cambio: embrague todavía acoplando)
   const tramos = []; let tr = null;
   for (const p of pts) {
+    // una lectura suelta sin marcha (redondeo de km/h o retraso del velocímetro) no corta el tramo
+    if (!p.g && tr && p.v >= 8 && Math.abs(p.rpm / p.v / (refs[tr.g] || REL[tr.g]) - 1) < 0.2) p.g = tr.g;
     if (!p.g || p.v < 8) { tr = null; continue; }
-    if (!tr || tr.g !== p.g) { tr = { g: p.g, pts: [] }; tramos.push(tr); }
-    tr.pts.push(p);
+    if (!tr || tr.g !== p.g) { tr = { g: p.g, tIni: p.t, pts: [] }; tramos.push(tr); }
+    if (p.t - tr.tIni >= 0.75) tr.pts.push(p);
   }
-  const dyno = []; const relaciones = {}; let resbalones = 0;
+  const dyno = []; const relaciones = {}; let resbalones = 0; const patina = [];
   for (const tr of tramos) {
-    if (tr.pts.length < 5) continue;
-    const k = med(tr.pts.map(p => p.rpm / p.v));
-    relaciones[tr.g] = k;
-    // embrague: las rpm suben más rápido que la velocidad dentro de la misma marcha
-    const ks = tr.pts.map(p => p.rpm / p.v);
-    const kIni = med(ks.slice(0, 3)), kMax = Math.max(...ks.slice(2));
-    if (kIni && kMax / kIni > 1.06 && tr.pts.some(p => p.tps > 70)) resbalones++;
-    const vf = tr.pts.map(p => ({ t: p.t, v: p.rpm / k / 3.6, rpm: p.rpm }));
-    const W = 3;
+    const Q = tr.pts.filter(p => p.v >= 12 && p.tps > 70);   // sin las lecturas del cambio (pie levantado)
+    if (Q.length < 6) continue;
+    // relación: regresión rpm = a + b·v (inmune al redondeo de km/h y al retraso del velocímetro)
+    const rl = regLin(Q.map(p => p.v), Q.map(p => p.rpm));
+    const vRango = Q[Q.length - 1].v - Q[0].v;
+    const kRef = refs[tr.g] || REL[tr.g];
+    const kTr = rl && vRango >= 10 ? rl.b : Q.reduce((s, p) => s + p.rpm, 0) / Q.reduce((s, p) => s + p.v + 0.5, 0);
+    relaciones[tr.g] = kTr;
+    // embrague: sólo 2ª o más alta, con rango de velocidad útil y a fondo
+    const aFondo = Q.filter(p => p.tps > 70).length >= Q.length * 0.7;
+    const desliz = kTr / kRef - 1, umbral = refs[tr.g] ? 0.05 : 0.08;   // sin relación medida en crucero, más tolerancia
+    if (tr.g >= 2 && aFondo && vRango >= 10 && desliz > umbral) { resbalones++; patina.push({ g: tr.g, pct: desliz * 100 }); }
+    // velocidad fina desde rpm con la relación de referencia (no con la del tramo, que se infla si patina)
+    const k = desliz > umbral ? kRef : (Math.abs(kTr / kRef - 1) < 0.04 ? kTr : kRef);
+    const vf = tr.pts.map(p => ({ t: p.t, v: p.rpm / k / 3.6, rpm: p.rpm, tps: p.tps }));
+    const W = tr.g >= 4 ? 4 : 3;                              // 4ª/5ª aceleran lento: ventana más larga (≈2.2 s)
+    const meq = masaEq(m, k);
     for (let i = W; i < vf.length - W; i++) {
-      let sx = 0, sy = 0, sxx = 0, sxy = 0, n = 0;
-      for (let j = i - W; j <= i + W; j++) { const a = vf[j].t, b = vf[j].v; sx += a; sy += b; sxx += a * a; sxy += a * b; n++; }
-      const den = n * sxx - sx * sx; if (den <= 0) continue;
-      const acc = (n * sxy - sx * sy) / den;              // m/s²
-      const v = vf[i].v;
-      const F = m * acc + crr * m * gr + 0.5 * rho * cda * v * v;
-      const Pw = F * v;                                    // W en la rueda
-      const Pm = Pw / efi;                                 // al motor
+      const seg = vf.slice(i - W, i + W + 1);
+      if (seg.some(q => q.tps < 70)) continue;
+      const rr = regLin(seg.map(q => q.t), seg.map(q => q.v)); if (!rr) continue;
+      const acc = rr.b, v = vf[i].v;
+      const F = meq * acc + crr * m * gr + 0.5 * rho * cda * v * v;
+      const Pm = F * v / efi;
       const T = Pm / (vf[i].rpm * 2 * Math.PI / 60);
-      if (acc > 0 && vf[i].rpm > 1500) dyno.push({ rpm: vf[i].rpm, hp: Pm / 745.7, nm: T, g: tr.g });
+      if (acc > 0 && vf[i].rpm > 1500 && tr.g >= 2) dyno.push({ rpm: vf[i].rpm, hp: Pm / 745.7, nm: T, g: tr.g });
     }
   }
-  // tiempos parciales (interpolados)
   function cruce(vObj) {
     for (let i = 1; i < pts.length; i++) if (pts[i].v >= vObj && pts[i - 1].v < vObj) {
       const a = pts[i - 1], b = pts[i]; return a.t + (vObj - a.v) / Math.max(1, b.v - a.v) * (b.t - a.t);
@@ -749,33 +793,43 @@ function analizarPrueba(P, t0, modo) {
     const a = cruceRpm(2500), b = cruceRpm(5000);
     if (a != null && b != null) parciales.push(['2500 a 5000 rpm', b - a]);
   }
-  // potencia: suavizar por tramos de 250 rpm
   const bins = {};
   dyno.forEach(d => { const b = Math.round(d.rpm / 250) * 250; (bins[b] = bins[b] || []).push(d); });
-  const curva = Object.keys(bins).map(Number).sort((a, b) => a - b).map(b => ({ rpm: b, hp: med(bins[b].map(d => d.hp)), nm: med(bins[b].map(d => d.nm)) }));
+  const curva = Object.keys(bins).map(Number).sort((a, b) => a - b).filter(b => bins[b].length >= 2)
+    .map(b => ({ rpm: b, hp: med(bins[b].map(d => d.hp)), nm: med(bins[b].map(d => d.nm)) }));
   const pico = curva.reduce((a, c) => c.hp > (a ? a.hp : 0) ? c : a, null);
   const picoT = curva.reduce((a, c) => c.nm > (a ? a.nm : 0) ? c : a, null);
   const fondo = pts.filter(p => p.tps > 85 && p.rpm > 2500);
-  const admFondo = fondo.length ? Math.max(...fondo.map(p => p.map / Math.max(1, p.baro))) : null;
+  const alto = fondo.filter(p => p.rpm > 4000);
+  const admFondo = alto.length >= 3 ? med(alto.map(p => p.map / Math.max(1, p.baro))) : fondo.length ? Math.max(...fondo.map(p => p.map / Math.max(1, p.baro))) : null;
   const advs = fondo.map(p => p.adv);
   let caidas = 0;
-  for (let i = 1; i < fondo.length; i++) if (fondo[i - 1].adv - fondo[i].adv >= 4 && Math.abs(fondo[i].rpm - fondo[i - 1].rpm) < 400) caidas++;
+  for (let i = 1; i < fondo.length; i++) {
+    const a = fondo[i - 1], b = fondo[i];
+    if (b.t - a.t < 0.6 && a.g && a.g === b.g && a.adv - b.adv >= 4 && Math.abs(b.map - a.map) <= 3 && b.rpm >= a.rpm - 100) caidas++;
+  }
   const tiempoTotal = pts[pts.length - 1].t;
   const r = {
-    fecha: Date.now(), modo, tiempoTotal, parciales, curva, pico, picoT, relaciones, resbalones, admFondo, caidas,
+    fecha: Date.now(), modo, tiempoTotal, parciales, curva, pico, picoT, relaciones, resbalones, patina, admFondo, caidas,
+    baro, cf, picoSAE: pico ? pico.hp * cf : null, gTiron: tramos.length ? tramos[0].g : null,
     advMin: advs.length ? Math.min(...advs) : null, advMax: advs.length ? Math.max(...advs) : null,
     vmax: Math.max(...pts.map(p => p.v)), rpmMax: Math.max(...pts.map(p => p.rpm)), peso: m,
     serie: pts.map(p => [+p.t.toFixed(2), Math.round(p.rpm), p.v, p.map, +p.adv.toFixed(1)])
   };
   const t100 = parciales.find(p => p[0] === '0 a 100 km/h');
   r.voz = modo === '0100' && t100 && t100[1] != null ? 'Cero a cien en ' + t100[1].toFixed(1).replace('.', ' coma ') + ' segundos'
-    : pico ? 'Potencia estimada ' + Math.round(pico.hp) + ' caballos' : 'Prueba terminada';
+    : pico ? 'Potencia estimada ' + Math.round(r.picoSAE) + ' caballos' : 'Prueba terminada';
   return r;
 }
 function guardarPrueba(r) {
   let h = []; try { h = JSON.parse(leerAj('pruebas') || '[]'); } catch (e) {}
+  const ant = h[0];
+  if (ant && r.pico && ant.pico && ant.modo === r.modo && ant.gTiron === r.gTiron && r.fecha - ant.fecha < 20 * 60000) {
+    const a = ant.picoSAE || ant.pico.hp, b = r.picoSAE || r.pico.hp;
+    r.idaVuelta = { prom: (a + b) / 2, dif: Math.abs(a - b) / ((a + b) / 2) };
+  }
   h.unshift(r); h = h.slice(0, 15);
-  try { guardarAj('pruebas', JSON.stringify(h)); } catch (e) { h.length = 5; guardarAj('pruebas', JSON.stringify(h)); }
+  if (!guardarAj('pruebas', JSON.stringify(h))) { h.length = Math.min(h.length, 5); if (!guardarAj('pruebas', JSON.stringify(h))) toast('No pude guardar la prueba (memoria del navegador llena)'); }
   pintarHistorial();
 }
 function mostrarResultado(r) {
@@ -783,20 +837,24 @@ function mostrarResultado(r) {
   let h = '<tr><th>Medición</th><th>Valor</th></tr>';
   r.parciales.forEach(([n, v]) => h += '<tr><td>' + n + '</td><td>' + (v == null ? '—' : v.toFixed(1) + ' s') + '</td></tr>');
   if (r.pico) h += '<tr><td>Potencia máx. estimada</td><td><b>' + r.pico.hp.toFixed(0) + ' HP</b> a ' + r.pico.rpm + ' rpm</td></tr>';
+  if (r.picoSAE && r.cf && Math.abs(r.cf - 1) > 0.01) h += '<tr><td>Corregida a nivel del mar, 25 °C (SAE)</td><td><b>' + r.picoSAE.toFixed(0) + ' HP</b> (aire ' + Math.round(r.baro) + ' kPa, ×' + r.cf.toFixed(2) + ')</td></tr>';
+  if (r.idaVuelta) h += '<tr><td>Promedio ida y vuelta</td><td><b>' + r.idaVuelta.prom.toFixed(0) + ' HP</b> (dif. ' + Math.round(r.idaVuelta.dif * 100) + ' %)</td></tr>';
   if (r.picoT) h += '<tr><td>Torque máx. estimado</td><td>' + r.picoT.nm.toFixed(0) + ' Nm a ' + r.picoT.rpm + ' rpm</td></tr>';
   h += '<tr><td>Velocidad / rpm máx.</td><td>' + r.vmax + ' km/h · ' + Math.round(r.rpmMax) + ' rpm</td></tr>';
-  if (r.admFondo != null) h += '<tr><td>Llenado a fondo (admisión ÷ atm.)</td><td>' + Math.round(r.admFondo * 100) + ' %</td></tr>';
+  if (r.admFondo != null) h += '<tr><td>Respiración a fondo (100 % = ideal)</td><td>' + Math.round(r.admFondo * 100) + ' %</td></tr>';
   if (r.advMin != null) h += '<tr><td>Avance a fondo</td><td>' + r.advMin.toFixed(1) + '° a ' + r.advMax.toFixed(1) + '°</td></tr>';
   Object.keys(r.relaciones).forEach(g => h += '<tr><td>Relación ' + g + 'ª medida</td><td>' + r.relaciones[g].toFixed(1) + ' rpm/(km/h)</td></tr>');
   $('tRes').innerHTML = h;
   const notas = [];
   if (r.pico) {
-    const pct = r.pico.hp / 47 * 100;
+    const pct = (r.idaVuelta ? r.idaVuelta.prom : r.picoSAE || r.pico.hp) / 47 * 100;
     notas.push([pct >= 78 ? 'ok' : pct >= 62 ? 'warn' : 'bad', 'Potencia: ' + Math.round(pct) + ' % de la de fábrica',
       pct >= 78 ? 'Normal para un motor con sus años y kilómetros.' : 'Más baja de lo esperado. Revisa: filtro de aire, bujías, cables, presión de bencina, embrague. (Ojo: si el camino tenía subida o el peso no está bien puesto en ⚙, el número cambia).']);
   }
   notas.push([r.resbalones ? 'bad' : 'ok', r.resbalones ? 'El embrague parece patinar' : 'Embrague firme',
-    r.resbalones ? 'A fondo, las rpm subieron más rápido que la velocidad dentro de la misma marcha. Repite la prueba en 4ª para confirmar.' : 'Las rpm y la velocidad subieron juntas.']);
+    r.resbalones ? 'A fondo, las rpm por km/h quedaron sobre lo normal' + ((r.patina || []).length ? ' en ' + r.patina.map(x => x.g + 'ª (+' + x.pct.toFixed(0) + ' %)').join(', ') : '') + '. Repite en 4ª desde 2000 rpm para confirmar.' : 'Las rpm y la velocidad subieron juntas.']);
+  if (r.pico && !r.idaVuelta) notas.push(['info', 'Para descartar pendiente', 'Una subida de 1 % le quita ~2–3 HP al resultado. Repite el mismo tirón en sentido contrario antes de 20 min: la app promedia las dos.']);
+  if (r.idaVuelta && r.idaVuelta.dif > 0.08) notas.push(['warn', 'Camino con pendiente o viento', 'Ida y vuelta difieren ' + Math.round(r.idaVuelta.dif * 100) + ' %. Usa el promedio.']);
   if (r.admFondo != null) notas.push([r.admFondo >= 0.9 ? 'ok' : r.admFondo >= 0.83 ? 'warn' : 'bad', 'Respiración del motor a fondo',
     r.admFondo >= 0.9 ? 'La admisión llega casi a la presión del aire: el filtro y la mariposa están bien.' : 'La admisión queda baja a fondo: filtro de aire sucio, mariposa que no abre completa (cable del acelerador) o ducto tapado.']);
   if (r.caidas) notas.push(['warn', 'Retrasos de avance a fondo: ' + r.caidas, 'La ECU bajó el avance de golpe; puede ser cascabeleo (detonación). Prueba con bencina de 95 y revisa bujías.']);
@@ -836,7 +894,7 @@ function pintarHistorial() {
   h.forEach((r, i) => {
     const f = new Date(r.fecha), p = n => { const x = r.parciales.find(q => q[0] === n); return x && x[1] != null ? x[1].toFixed(1) : '—'; };
     t += '<tr><td>' + f.toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit' }) + ' ' + f.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) + '</td><td>' + (r.modo === '0100' ? '0-100' : 'Tirón') +
-      '</td><td>' + p('0 a 100 km/h') + '</td><td>' + p('40 a 80 km/h') + '</td><td>' + (r.pico ? Math.round(r.pico.hp) : '—') + '</td><td><button class="btn" style="padding:3px 8px" data-i="' + i + '">Ver</button></td></tr>';
+      '</td><td>' + p('0 a 100 km/h') + '</td><td>' + p('40 a 80 km/h') + '</td><td>' + (r.pico ? Math.round(r.idaVuelta ? r.idaVuelta.prom : r.picoSAE || r.pico.hp) : '—') + '</td><td><button class="btn" style="padding:3px 8px" data-i="' + i + '">Ver</button></td></tr>';
   });
   t += '</table><div class="fila" style="margin-top:8px"><button class="btn" id="bBorrarHist">Borrar historial</button></div>';
   $('historial').innerHTML = t;
@@ -852,44 +910,52 @@ const salud = {
     this.ectMax = null; this.ectIni = null; this.tIni = null; this.t80 = null; this.minCaminoFrio = 0; this.minCamino = 0;
     this.fondo = []; this.tpsMax = 0; this.caidas = 0; this.resb = 0; this.resbTramo = 0;
     this.rel = { 1: [], 2: [], 3: [], 4: [], 5: [] }; this.prev = null; this.n = 0;
-    this.km = 0; this.L = 0; this.mapMinMov = null;
+    this.km = 0; this.L = 0; this.mapMinMov = null; this.kmG = [0, 0, 0, 0, 0, 0]; this.LG = [0, 0, 0, 0, 0, 0]; this.yaPartio = false; this.tMov = 0;
   },
   relMed() {
     const r = {}; for (let g = 1; g <= 5; g++) if (this.rel[g].length >= 15) r[g] = med(this.rel[g]);
     return r;
   },
-  voltApagado(v) { this.voltOff = v; },
+  voltApagado(v) { if (!this.yaPartio) this.voltOff = v; },
   agregar(s) {
     this.n++;
     const p = this.prev, dt = p ? clamp((s.t - p.t) / 1000, 0, 2) : 0;
     if (this.tIni == null) { this.tIni = s.t; this.ectIni = s.ect; }
     this.ectMax = this.ectMax == null ? s.ect : Math.max(this.ectMax, s.ect);
     if (this.t80 == null && s.ect >= 80) this.t80 = s.t;
-    if (s.v > 40) { this.minCamino += dt / 60; if (s.ect < 75) this.minCaminoFrio += dt / 60; }
+    const yaCaliente = this.t80 != null ? s.t - this.t80 > 120000 : s.t - this.tIni > 900000;
+    if (s.v > 50 && yaCaliente) { this.minCamino += dt / 60; if (s.ect < 78) this.minCaminoFrio += dt / 60; }
     this.km += s.v * dt / 3600; this.L += s.lh * dt / 3600;
+    if (s.g) { this.kmG[s.g] += s.v * dt / 3600; this.LG[s.g] += s.lh * dt / 3600; }
     if (s.volt != null) {
-      if (s.rpm < 300) this.voltOff = s.volt;
+      if (s.rpm > 400) this.yaPartio = true;
+      if (s.rpm < 300 && !this.yaPartio) this.voltOff = s.volt;
       else if (s.rpm > 1500 && this.voltCarga.length < 2000) this.voltCarga.push(s.volt);
     }
     // ralentí caliente
-    if (s.v === 0 && s.tps < 3 && s.rpm > 400 && s.rpm < 1600 && s.ect >= 75) {
+    if (s.v > 0 || s.tps >= 3) this.tMov = s.t;
+    if (s.v === 0 && s.tps < 3 && s.rpm > 400 && s.rpm < 1600 && s.ect >= 80 && s.t - (this.tMov || 0) > 4000) {
       const add = (a, x) => { a.push(x); if (a.length > 600) a.shift(); };
-      add(this.ralRpm, s.rpm); add(this.ralMap, s.map / Math.max(1, s.baro)); add(this.ralPw, s.pw); add(this.ralAdv, s.adv); add(this.ralTps, s.tps);
+      add(this.ralRpm, s.rpm); add(this.ralMap, s.map); add(this.ralPw, s.pw); add(this.ralAdv, s.adv); add(this.ralTps, s.tps);
+      this.ralBaro = s.baro;
     }
     this.tpsMax = Math.max(this.tpsMax, s.tps);
-    if (s.tps > 85 && s.rpm > 2500 && s.rpm < 6200) { this.fondo.push(s.map / Math.max(1, s.baro)); if (this.fondo.length > 400) this.fondo.shift(); }
+    if (s.tps > 85 && s.rpm > 4000 && s.rpm < 6200) { this.fondo.push(s.map / Math.max(1, s.baro)); if (this.fondo.length > 400) this.fondo.shift(); }
     // relaciones: andando parejo en una marcha, poca carga
     if (s.g && s.v >= 15 && s.rpm > 1200 && s.tps > 3 && s.tps < 45 && p && Math.abs(s.v - p.v) <= 1 && Math.abs(s.rpm - p.rpm) < 120) {
       const a = this.rel[s.g]; a.push(s.rpm / s.v); if (a.length > 300) a.shift();
     }
     // embrague: a fondo, en marcha, rpm/km/h sube > 6 % sobre lo medido parejo, varias lecturas seguidas
     const ref = this.relMed();
-    if (s.tps > 70 && s.v > 15 && s.g && ref[s.g]) {
+    // sólo 3ª-5ª sobre 35 km/h, el auto debe seguir acelerando (con el embrague pisado no sube la velocidad),
+    // tolerancia = 6 % + redondeo de km/h (1/v), 4 lecturas seguidas (~1 s)
+    if (s.tps > 70 && s.v >= 35 && s.g >= 3 && ref[s.g] && p && p.g === s.g && s.v >= p.v) {
       const x = s.rpm / s.v / ref[s.g];
-      if (x > 1.06 && x < 1.2) { if (++this.resbTramo === 3) this.resb++; } else this.resbTramo = 0;
+      if (x > 1.06 + 1 / s.v && x < 1.2) { if (++this.resbTramo === 4) this.resb++; } else this.resbTramo = 0;
     } else this.resbTramo = 0;
     // detonación: avance cae de golpe con carga alta y rpm parejas
-    if (p && s.tps > 60 && p.tps > 60 && p.adv - s.adv >= 4 && Math.abs(s.rpm - p.rpm) < 300) this.caidas++;
+    if (p && s.g && s.g === p.g && s.tps > 85 && p.tps > 85 && s.rpm > 2000 && s.t - p.t < 600 &&
+        Math.abs(s.map - p.map) <= 3 && s.rpm >= p.rpm - 100 && p.adv - s.adv >= 4) this.caidas++;
     this.prev = s;
     if (vista === 'salud' && this.n % 8 === 0) pintarSalud();
   },
@@ -899,7 +965,7 @@ const salud = {
     // Batería
     if (this.voltOff != null) {
       const v = this.voltOff;
-      add(v >= 12.4 ? 'ok' : v >= 12.0 ? 'warn' : 'bad', 'Batería (motor apagado)', v.toFixed(2) + ' V',
+      add(v >= 12.3 ? 'ok' : v >= 12.0 ? 'warn' : 'bad', 'Batería (contacto puesto, antes de partir)', v.toFixed(2) + ' V',
         v >= 12.4 ? 'Batería bien cargada.' : v >= 12.0 ? 'Carga a medias. Si le cuesta partir, revísala.' : 'Batería baja o cansada. Revisa batería y bornes.');
     } else add('none', 'Batería (motor apagado)', '—', 'Conecta con el contacto puesto antes de encender el motor.');
     if (this.voltCarga.length >= 10) {
@@ -910,11 +976,11 @@ const salud = {
     // Temperatura
     if (this.ectMax != null) {
       const m = this.ectMax;
-      add(m > 105 ? 'bad' : m > 101 ? 'warn' : m >= 80 ? 'ok' : 'none', 'Temperatura máxima', Math.round(m) + ' °C',
-        m > 105 ? 'Se sobrecalentó: revisa nivel de refrigerante, ventilador, radiador y tapa.' : m > 101 ? 'Algo alta. Fíjate si el ventilador se enciende y el nivel de refrigerante.' : m >= 80 ? 'Trabaja a temperatura normal.' : 'Todavía no se calienta.');
+      add(m >= 108 ? 'bad' : m > 102 ? 'warn' : m >= 80 ? 'ok' : 'none', 'Temperatura máxima', Math.round(m) + ' °C',
+        m >= 108 ? 'Se sobrecalentó: revisa nivel de refrigerante, ventilador, radiador y tapa.' : m > 102 ? 'Algo alta (el ventilador debería cortarla cerca de 100 °C). Fíjate si se enciende y el nivel de refrigerante.' : m >= 80 ? 'Trabaja a temperatura normal.' : 'Todavía no se calienta.');
       if (this.ectIni != null && this.ectIni < 45 && this.t80 != null) {
         const min = (this.t80 - this.tIni) / 60000;
-        add(min <= 15 ? 'ok' : 'warn', 'Tiempo de calentamiento', min.toFixed(1) + ' min',
+        add(min <= 15 ? 'ok' : min <= 25 ? 'info' : 'warn', 'Tiempo de calentamiento', min.toFixed(1) + ' min',
           min <= 15 ? 'Calienta en un tiempo normal.' : 'Calienta lento: el termostato podría estar quedando abierto.');
       }
       if (this.minCamino >= 8) {
@@ -926,16 +992,25 @@ const salud = {
     // Ralentí
     if (this.ralRpm.length >= 40) {
       const r = prom(this.ralRpm), sd = desv(this.ralRpm);
-      add(r >= 700 && r <= 1050 ? 'ok' : 'warn', 'Ralentí (caliente)', Math.round(r) + ' rpm',
-        r < 700 ? 'Ralentí bajo: puede apagarse. Limpia el cuerpo de aceleración y la válvula de ralentí (IAC).' : r > 1050 ? 'Ralentí alto: posible entrada de aire o válvula de ralentí sucia.' : 'Normal.');
+      add(r >= 800 && r <= 1000 ? 'ok' : r >= 730 && r <= 1150 ? 'warn' : 'bad', 'Ralentí (caliente)', Math.round(r) + ' rpm',
+        r < 800 ? 'Ralentí bajo (normal ≈ 850–950): puede apagarse. Limpia el cuerpo de aceleración y la válvula de ralentí (IAC).' : r > 1000 ? 'Ralentí alto (normal ≈ 850–950). Si no tenías el aire acondicionado o las luces prendidas: entrada de aire o IAC sucia.' : 'Normal.');
       add(sd <= 35 ? 'ok' : sd <= 70 ? 'warn' : 'bad', 'Estabilidad del ralentí', '±' + Math.round(sd) + ' rpm',
         sd <= 35 ? 'Motor parejo.' : 'Motor tembloroso: revisa bujías, cables de bujía, bobina, inyectores o una fuga de vacío.');
-      const mp = prom(this.ralMap);
-      add(mp <= 0.42 ? 'ok' : mp <= 0.52 ? 'warn' : 'bad', 'Vacío en ralentí', Math.round(mp * 100) + ' % de la atm.',
+      const mp = prom(this.ralMap);   // kPa absolutos (a ralentí casi no cambia con la altura)
+      add(mp <= 38 ? 'ok' : mp <= 46 ? 'warn' : 'bad', 'Vacío en ralentí', Math.round(mp) + ' kPa (atm. ' + Math.round(this.ralBaro || 101) + ')',
         mp <= 0.42 ? 'Buen vacío: el motor sella bien.' : 'Vacío pobre: puede haber una manguera de vacío suelta, compresión baja (anillos/válvulas) o el encendido atrasado.');
       const pw = prom(this.ralPw);
-      add(pw >= 1.4 && pw <= 3.6 ? 'ok' : 'warn', 'Inyección en ralentí', pw.toFixed(2) + ' ms',
+      add(pw >= 1.4 && pw <= 3.6 ? 'info' : 'warn', 'Inyección en ralentí', pw.toFixed(2) + ' ms',
         pw < 1.4 ? 'Muy poca inyección: puede haber exceso de presión de bencina o la ECU está empobreciendo.' : pw > 3.6 ? 'Inyecta mucho en ralentí: entrada de aire, inyectores sucios o sensor de temperatura con error.' : 'Normal.');
+      // índice de mezcla: inyección por cada kPa de admisión, comparado con la referencia guardada de este mismo auto
+      let refR = null; try { refR = JSON.parse(leerAj('refRal') || 'null'); } catch (e) {}
+      const idx = pw / Math.max(10, mp);
+      if (!refR && this.ralRpm.length >= 120 && sd <= 35 && r >= 800 && r <= 1000) guardarAj('refRal', JSON.stringify({ idx, rpm: r, f: Date.now() }));
+      else if (refR && Math.abs(r - refR.rpm) < 120) {
+        const d = idx / refR.idx - 1;
+        add(Math.abs(d) <= 0.12 ? 'ok' : Math.abs(d) <= 0.25 ? 'info' : 'warn', 'Mezcla vs. tu referencia', (d >= 0 ? '+' : '') + Math.round(d * 100) + ' %',
+          Math.abs(d) <= 0.12 ? 'La ECU inyecta lo mismo que cuando guardó la referencia (' + new Date(refR.f).toLocaleDateString('es-CL') + ').' : d > 0 ? 'Para la misma carga ahora inyecta más: presión de bencina baja, filtro de bencina o inyectores sucios, o sensor de oxígeno con error.' : 'Para la misma carga ahora inyecta menos: presión de bencina alta o el sensor de oxígeno ve rico (bujía que no quema bien).');
+      }
       const adv = prom(this.ralAdv), sda = desv(this.ralAdv);
       add('info', 'Avance en ralentí', adv.toFixed(1) + '° (±' + sda.toFixed(1) + ')', 'Dato de referencia. Si cambia mucho sin tocar nada, la ECU está corrigiendo un ralentí inestable.');
       const tp = med(this.ralTps);
@@ -944,13 +1019,13 @@ const salud = {
     } else add('none', 'Ralentí', '—', 'Deja el motor caliente en ralentí, sin tocar el pedal, unos 20 segundos.');
     // A fondo
     if (this.fondo.length >= 5) {
-      const f = Math.max(...this.fondo);
-      add(f >= 0.9 ? 'ok' : f >= 0.83 ? 'warn' : 'bad', 'Respiración a fondo', Math.round(f * 100) + ' % de la atm.',
+      const f = med(this.fondo);
+      add(f >= 0.92 ? 'ok' : f >= 0.86 ? 'warn' : 'bad', 'Respiración a fondo (sobre 4000 rpm)', Math.round(f * 100) + ' % de la atm.',
         f >= 0.9 ? 'Filtro de aire y mariposa bien.' : 'No respira bien a fondo: filtro de aire sucio o el cable no abre toda la mariposa.');
-    } else add('none', 'Respiración a fondo', '—', 'Se mide al pisar a fondo sobre 2500 rpm.');
+    } else add('none', 'Respiración a fondo', '—', 'Se mide al pisar a fondo sobre 4000 rpm.');
     if (this.tpsMax > 50) add(this.tpsMax >= 85 ? 'ok' : 'info', 'Apertura máxima del acelerador', Math.round(this.tpsMax) + ' %',
       this.tpsMax >= 85 ? 'La mariposa abre completa.' : 'No ha llegado a fondo todavía (o el cable está suelto).');
-    add(this.caidas === 0 ? (this.fondo.length ? 'ok' : 'none') : this.caidas <= 3 ? 'warn' : 'bad', 'Cascabeleo (detonación)', this.caidas + ' eventos',
+    add(this.caidas === 0 ? (this.fondo.length ? 'ok' : 'none') : this.caidas <= 2 ? 'info' : 'warn', 'Retrasos de avance a fondo (posible cascabeleo)', this.caidas + ' eventos',
       this.caidas === 0 ? 'La ECU no ha tenido que bajar el avance de golpe.' : 'La ECU bajó el avance de golpe con carga. Usa bencina 95, revisa bujías y que el motor no esté sobrecalentado.');
     add(this.resb === 0 ? (this.fondo.length ? 'ok' : 'none') : 'bad', 'Embrague', this.resb ? this.resb + ' patinadas' : 'sin patinar',
       this.resb === 0 ? 'Las rpm y la velocidad suben juntas.' : 'A fondo, las rpm suben sin que suba la velocidad: el embrague patina. Revisa el ajuste del cable o el disco.');
@@ -975,13 +1050,14 @@ function pintarSalud() {
   $('resumen').innerHTML = '<div class="ok"><b>' + cnt.ok + '</b>bien</div><div class="warn"><b>' + cnt.warn + '</b>revisar</div><div class="bad"><b>' + cnt.bad + '</b>problema</div>';
   $('checks').innerHTML = C.map(c => '<div class="chk ' + c.nivel + '"><div class="dot"></div><div style="flex:1"><div class="tt">' + c.titulo + '<span class="vv">' + c.valor + '</span></div><div class="dd">' + c.detalle + '</div></div></div>').join('');
   const rm = salud.relMed();
-  let t = '<tr><th>Marcha</th><th>Fábrica</th><th>Medida</th><th>Dif.</th><th>km/h a 3000</th></tr>';
+  let t = '<tr><th>Marcha</th><th>Fábrica</th><th>Medida</th><th>Dif.</th><th>km/h a 3000</th><th>km/L</th></tr>';
   for (let g = 1; g <= 5; g++) {
     const m = rm[g], n = salud.rel[g].length;
-    t += '<tr><td>' + g + 'ª</td><td>' + REL[g] + '</td><td>' + (m ? m.toFixed(1) : n ? '(' + n + ')' : '—') + '</td><td>' + (m ? ((m / REL[g] - 1) * 100).toFixed(1) + ' %' : '') + '</td><td>' + Math.round(3000 / (m || REL[g])) + '</td></tr>';
+    t += '<tr><td>' + g + 'ª</td><td>' + REL[g] + '</td><td>' + (m ? m.toFixed(1) : n ? '(' + n + ')' : '—') + '</td><td>' + (m ? ((m / REL[g] - 1) * 100).toFixed(1) + ' %' : '') + '</td><td>' + Math.round(3000 / (m || REL[g])) + '</td><td>' + (salud.kmG[g] > 0.3 ? (salud.kmG[g] / salud.LG[g]).toFixed(1) : '—') + '</td></tr>';
   }
   $('tRel').innerHTML = t;
 }
+$('bRefMezcla').onclick = () => { if (confirm('¿Olvidar la referencia de mezcla? Se guarda una nueva la próxima vez que el motor esté en ralentí caliente 30 s (úsalo tras cambiar inyectores, bujías o filtros).')) { guardarAj('refRal', ''); pintarSalud(); } };
 $('bReiniciarSalud').onclick = () => { salud.reset(); pintarSalud(); toast('Chequeo reiniciado'); };
 $('bCopiarInf').onclick = () => {
   const C = salud.checks(), simb = { ok: '✅', warn: '⚠️', bad: '❌', info: 'ℹ️', none: '·' };
@@ -1011,11 +1087,27 @@ const DTC_TXT = {
   P0300: 'Fallas de encendido aleatorias', P0301: 'Falla de encendido cilindro 1', P0302: 'Falla de encendido cilindro 2', P0303: 'Falla de encendido cilindro 3',
   P0325: 'Sensor de detonación: circuito', P0335: 'Sensor de cigüeñal (CKP): circuito', P0340: 'Sensor de árbol de levas (CMP): circuito',
   P0351: 'Bobina de encendido A', P0352: 'Bobina de encendido B', P0353: 'Bobina de encendido C',
-  P0400: 'Recirculación de gases (EGR)', P0420: 'Catalizador con baja eficiencia', P0443: 'Válvula de purga del cánister (EVAP)',
+  P0420: 'Catalizador con baja eficiencia', P0443: 'Válvula de purga del cánister (EVAP)',
   P0480: 'Ventilador del radiador: circuito', P0500: 'Sensor de velocidad del vehículo (VSS)', P0505: 'Control de ralentí (IAC)', P0506: 'Ralentí más bajo de lo esperado', P0507: 'Ralentí más alto de lo esperado',
-  P0560: 'Voltaje del sistema', P0562: 'Voltaje del sistema bajo', P0563: 'Voltaje del sistema alto', P0601: 'Memoria de la ECU', P0705: 'Sensor de posición de la palanca',
+  P0560: 'Voltaje del sistema', P0562: 'Voltaje del sistema bajo', P0563: 'Voltaje del sistema alto', P0601: 'Memoria de la ECU',
+  P0030: 'Calefactor sensor de oxígeno 1: control', P0031: 'Calefactor sensor de oxígeno 1: señal baja', P0032: 'Calefactor sensor de oxígeno 1: señal alta',
+  P0037: 'Calefactor sensor de oxígeno 2: señal baja', P0038: 'Calefactor sensor de oxígeno 2: señal alta',
+  P0111: 'Sensor temperatura de aire: rango/funcionamiento', P0116: 'Sensor temperatura motor: rango/funcionamiento',
+  P0261: 'Inyector 1: señal baja', P0262: 'Inyector 1: señal alta', P0264: 'Inyector 2: señal baja', P0265: 'Inyector 2: señal alta', P0267: 'Inyector 3: señal baja', P0268: 'Inyector 3: señal alta',
+  P0327: 'Sensor de detonación: señal baja', P0328: 'Sensor de detonación: señal alta', P0336: 'Sensor de cigüeñal: rango/funcionamiento', P0341: 'Sensor de árbol de levas: rango/funcionamiento',
+  P0444: 'Válvula de purga del cánister: circuito abierto', P0445: 'Válvula de purga del cánister: cortocircuito',
+  P0461: 'Sensor nivel de bencina: rango', P0462: 'Sensor nivel de bencina: señal baja', P0463: 'Sensor nivel de bencina: señal alta',
+  P0603: 'Memoria de la ECU (se borró al desconectar la batería)', P0606: 'Procesador de la ECU',
+  P1450: 'Sensor de presión barométrica (Suzuki)', P1451: 'Sensor barométrico: rendimiento (Suzuki)',
+  U0073: 'Red CAN sin comunicación', U0100: 'Sin comunicación con la ECU del motor', U0121: 'Sin comunicación con el ABS', U0155: 'Sin comunicación con el tablero',
   P1510: 'Alimentación de respaldo de la ECU', P1500: 'Señal del motor de arranque', P0230: 'Relé de la bomba de bencina'
 };
+function dtcFamilia(c) {
+  const g = { '0': 'Mezcla/aire o emisiones', '1': 'Mezcla y medición de aire', '2': 'Inyección (inyectores, bomba)', '3': 'Encendido o fallas de encendido', '4': 'Control de emisiones (cánister, catalizador)', '5': 'Velocidad, ralentí o entradas', '6': 'ECU o sus salidas', '7': 'Caja de cambios', '8': 'Caja de cambios', '9': 'Caja de cambios' };
+  if (c[0] === 'U') return 'Comunicación entre módulos (red CAN). Búscalo como «Suzuki ' + c + '».';
+  if (c.startsWith('P16')) return 'Probable inmovilizador o comunicación interna de la ECU (Suzuki). Búscalo como «Suzuki ' + c + '».';
+  return (c[1] === '1' ? 'Código propio de Suzuki · ' : '') + 'Grupo: ' + (g[c[2]] || 'otro') + '. Búscalo como «Suzuki ' + c + '».';
+}
 function codigoDtc(a, b) {
   const L = 'PCBU'[a >> 6];
   return L + ((a >> 4) & 3) + (a & 15).toString(16).toUpperCase() + (b >> 4).toString(16).toUpperCase() + (b & 15).toString(16).toUpperCase();
@@ -1046,9 +1138,9 @@ $('bLeerDtc').onclick = async () => {
   catch (e) { box.innerHTML = '<p>' + e.message + '</p>'; }
 };
 function mostrarDtc(r) {
-  if (!r.respondio) return '<div class="chk warn"><div class="dot"></div><div><div class="tt">La ECU no contestó a la lectura de códigos</div><div class="dd">Abajo está lo que respondió. Cópialo y me lo pasas para ajustar el comando.</div></div></div>';
+  if (!r.respondio) return '<div class="chk warn"><div class="dot"></div><div><div class="tt">La ECU no contestó a la lectura de códigos</div><div class="dd">Abajo está lo que respondió el auto. Mantén el dedo sobre el texto para copiarlo y envíalo para ajustar la app.</div></div></div>';
   if (!r.codigos.length) return '<div class="chk ok"><div class="dot"></div><div><div class="tt">Sin códigos de falla guardados</div><div class="dd">La ECU respondió (' + r.respondio + ') y no tiene fallas registradas.</div></div></div>';
-  return r.codigos.map(c => '<div class="chk bad"><div class="dot"></div><div><div class="cod">' + c + '</div><div class="dd">' + (DTC_TXT[c] || 'Código del fabricante o no está en la lista: búscalo como «Suzuki ' + c + '».') + '</div></div></div>').join('');
+  return r.codigos.map(c => '<div class="chk bad"><div class="dot"></div><div><div class="cod">' + c + '</div><div class="dd">' + (DTC_TXT[c] || dtcFamilia(c)) + '</div></div></div>').join('');
 }
 $('bBorrarDtc').onclick = async () => {
   if (!confirm('¿Borrar los códigos de falla y apagar la luz de check engine?\n\nHazlo con el contacto puesto y el motor APAGADO. Si la falla sigue, el código vuelve.')) return;
@@ -1073,17 +1165,18 @@ $('bManual').onclick = async () => {
 };
 
 // ================= Explorador de bytes =================
-const BY = { n: 0, min: [], max: [], hist: [], sel: 42, fmt: 'dec', cambios: [] };
+const BY = { n: 0, min: [], max: [], hist: [], sel: 42, fmt: 'dec', cambios: [], ult: [] };
 function bytesAgregar(d, t) {
   BY.hist.push({ t, d }); while (BY.hist.length && t - BY.hist[0].t > 60000) BY.hist.shift();
   for (let i = 0; i < d.length; i++) {
+    BY.ult[i] = d[i];
     if (BY.min[i] == null || d[i] < BY.min[i]) BY.min[i] = d[i];
     if (BY.max[i] == null || d[i] > BY.max[i]) BY.max[i] = d[i];
   }
 }
 let bytesN = 0;
 function armarBytes() {
-  const n = ultD ? ultD.length : 100;
+  const n = Math.max(BY.ult.length, 100);
   if (n === bytesN) return;
   bytesN = n;
   let h = '';
@@ -1098,9 +1191,10 @@ $('bResetMM').onclick = () => { BY.min = []; BY.max = []; };
 function pintarBytes() {
   if (!ultD) return;
   armarBytes();
-  for (let i = 0; i < ultD.length; i++) {
+  for (let i = 0; i < BY.ult.length; i++) {
     const e = $('by' + i); if (!e) continue;
-    const v = ultD[i], t = BY.fmt === 'hex' ? v.toString(16).toUpperCase().padStart(2, '0') : String(v);
+    e.parentNode.style.opacity = i < ultD.length ? '' : '.55';   // dato de la última lectura larga
+    const v = BY.ult[i], t = BY.fmt === 'hex' ? v.toString(16).toUpperCase().padStart(2, '0') : String(v);
     if (e.textContent !== t) e.textContent = t;
     const rango = (BY.max[i] - BY.min[i]) || 0, a = Math.min(1, rango / 60);
     e.parentNode.style.background = rango ? 'rgba(255,204,51,' + (0.08 + a * 0.35).toFixed(2) + ')' : '';
@@ -1123,17 +1217,17 @@ function grafByte() {
   else if (giros > 15 && mx - mn > 40) pista = 'Sube y baja rápido y seguido: podría ser el sensor de oxígeno (ralentí caliente).';
   else if (giros < 4 && mx - mn < 30) pista = 'Cambia lento: podría ser una temperatura (por ejemplo, del aire de admisión).';
   $('byteTit').textContent = 'Byte ' + i + (ETIQ[i] ? ' · ' + ETIQ[i] : '');
-  $('byteInfo').textContent = 'Ahora: ' + vals[vals.length - 1] + ' (0x' + vals[vals.length - 1].toString(16).toUpperCase() + ') · sesión: ' + BY.min[i] + ' a ' + BY.max[i] + '. ' + pista;
+  $('byteInfo').textContent = 'Ahora: ' + vals[vals.length - 1] + ' (0x' + vals[vals.length - 1].toString(16).toUpperCase() + ') · sesión: ' + (BY.min[i] ?? mn) + ' a ' + (BY.max[i] ?? mx) + '. ' + pista;
 }
 
 // ================= Registro CSV =================
 $('bCsv').onclick = () => {
   if (!registro.length) { toast('Todavía no hay lecturas'); return; }
   const t0 = registro[0].s.t;
-  let csv = 'seg,rpm,kmh,marcha,temp_c,map_kpa,baro_kpa,acel_pct,avance_grados,carga,iny_ms,bateria_v,combustible_pct,l_h,bytes\n';
+  let csv = 'seg;rpm;kmh;marcha;temp_c;map_kpa;baro_kpa;acel_pct;avance_grados;carga;iny_ms;bateria_v;combustible_pct;l_h;bytes\n';
   registro.forEach(({ s, raw }) => {
     csv += [((s.t - t0) / 1000).toFixed(2), s.rpm, s.v, s.g, s.ect.toFixed(0), s.map, s.baro, s.tps.toFixed(1), s.adv.toFixed(1), s.load, s.pw.toFixed(3),
-      s.volt != null ? s.volt.toFixed(2) : '', s.fuel != null ? s.fuel.toFixed(0) : '', s.lh.toFixed(2), raw.map(b => b.toString(16).padStart(2, '0')).join(' ')].join(',') + '\n';
+      s.volt != null ? s.volt.toFixed(2) : '', s.fuel != null ? s.fuel.toFixed(0) : '', s.lh.toFixed(2), raw.map(b => b.toString(16).padStart(2, '0')).join(' ')].join(';').replace(/\./g, ',') + '\n';
   });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -1179,11 +1273,12 @@ const demoSim = {
       let rpmMot = Math.max(k * this.v, this.g === 1 && tpsEf > 0 ? 2200 : 850);
       if (this.cambio > 0) rpmMot = Math.max(K[this.g + 1] * this.v, this.rpm - 4000 * dt);
       const T = 69 * (1 - Math.pow((rpmMot - 3200) / 5200, 2)) * (0.15 + 0.85 * tpsEf / 100) * 0.95;
-      fuerza = tpsEf > 0 ? T * 0.85 * 0.377 * k : -this.rpm / 40;
+      fuerza = tpsEf > 0 ? T * 0.88 * 0.377 * k : -this.rpm / 40;
       this.rpm = rpmMot;
     } else this.rpm += ((this.fase === 'ralenti' ? 870 + (this.ect < 60 ? 250 : 0) : 900) - this.rpm) * Math.min(1, dt * 3);
     const drag = 0.013 * m * 9.81 + 0.5 * 1.2 * 0.62 * vms * vms;
-    const a = (fuerza - drag) / m - freno;
+    const meq = m + 20 + (this.g > 0 ? 0.08 * Math.pow(0.377 * K[this.g], 2) : 0);
+    const a = (fuerza - drag) / meq - freno;
     this.v = Math.max(0, this.v + a * dt * 3.6);
     if (this.g === 0 && this.fase === 'ralenti') this.v = 0;
     if (this.rpm > 6600) this.rpm = 6600;
@@ -1219,14 +1314,23 @@ function iniciarDemo() {
     if (++cuenta % 20 === 0) volt = demoSim.rpm > 1200 ? 14.1 + Math.random() * 0.2 : demoSim.rpm > 500 ? 13.9 : 12.6;
     procesar(demoSim.bytes(), ahora);
   }, 250);
-  estado('Modo demo (simulado)', 'demo'); $('bCon').textContent = 'Conectar';
+  estado('Modo demo (simulado)', 'demo'); $('bCon').textContent = 'Conectar'; $('bDemo').textContent = 'Salir del modo demo';
   $('mAj').classList.remove('on');
   toast('Demo: el auto simulado parte en ralentí y luego acelera.');
 }
-function pararDemo() { if (demo) { clearInterval(demo); demo = null; estado('Sin conexión', ''); } }
+function pararDemo() {
+  if (!demo) return;
+  clearInterval(demo); demo = null; estado('Sin conexión', ''); $('bDemo').textContent = 'Modo demo (sin auto)';
+  if (prueba.estado !== 'quieto') prueba.cancelar('Se detuvo el modo demo');
+  // que nada simulado se mezcle con los datos reales (salud, CSV, combustible, batería)
+  volt = null; cur = null; ultD = null; ultLargo = null; tUlt = 0; hz = 0; kmlF = null;
+  vivo.length = 0; registro.length = 0; salud.reset();
+  BY.hist = []; BY.min = []; BY.max = []; BY.ult = []; bytesN = 0;
+  document.querySelectorAll('.t .v span, #xRpm, #xMar').forEach(e => e.textContent = '--');
+}
 $('bDemo').onclick = () => demo ? pararDemo() : iniciarDemo();
 
-window.addEventListener('resize', pedirDibujo);
+window.addEventListener('resize', () => { pedirDibujo(); if (vista === 'acel' && ultimoRes) requestAnimationFrame(() => grafRun(ultimoRes)); });
 if (location.hash === '#demo') iniciarDemo();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
 </script>

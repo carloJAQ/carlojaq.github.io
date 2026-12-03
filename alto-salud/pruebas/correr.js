@@ -1,11 +1,12 @@
 // Banco de pruebas de Salud Alto con un Ediag simulado.
-// Uso (desde la carpeta alto-salud):  node pruebas/correr.js  [--solo=nombre,nombre] [--capturas]
+// Uso (desde la carpeta alto-salud):  node pruebas/correr.js  [--solo=principal,noData,...] [--capturas] [--pagina=otra.html]
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 
-const PAGINA = 'file://' + path.resolve(__dirname, '..', 'index.html');
-const SIM = fs.readFileSync(path.join(__dirname, 'ediag-simulado.js'), 'utf8');
 const ARGS = process.argv.slice(2);
+const ARG_PAG = (ARGS.find(a => a.startsWith('--pagina=')) || '').slice(9);
+const PAGINA = 'file://' + path.resolve(ARG_PAG || path.join(__dirname, '..', 'index.html'));
+const SIM = fs.readFileSync(path.join(__dirname, 'ediag-simulado.js'), 'utf8');
 const SOLO = (ARGS.find(a => a.startsWith('--solo=')) || '').slice(7).split(',').filter(Boolean);
 const CAPTURAS = ARGS.includes('--capturas');
 const TELEFONO = { viewport: { width: 393, height: 851 }, deviceScaleFactor: 2.75, isMobile: true, hasTouch: true };
@@ -81,8 +82,10 @@ ESC.principal = async () => {
   // 3. lectura larga (combustible)
   E = 'lectura larga';
   const L = await p.evaluate(() => ({ largos: __ediag.stats.largos, cortos: __ediag.stats.cortos, sec: __ediag.ultTramasLargo, fuel: document.getElementById('xFuel').textContent, log: __ediag.log.map(x => x.c) }));
-  chk(E, 'pide 1 lectura larga cada ~10', L.largos >= 2 && L.cortos / L.largos > 7 && L.cortos / L.largos < 11, `${L.largos} largas / ${L.cortos} cortas`);
-  const sec = L.log.map((c, i) => c === 'ATFCSD300F00' ? L.log.slice(i, i + 3).join(' ') : null).filter(Boolean);
+  const iF = L.log.map((c, i) => c === 'ATFCSD300F00' ? i : -1).filter(i => i >= 0);
+  const entre = iF.slice(1).map((i, k) => L.log.slice(iF[k], i).filter(c => c === '2100').length);
+  chk(E, 'pide 1 lectura larga cada 10', entre.length >= 1 && entre.every(n => n === 10), `${L.largos} largas / ${L.cortos} cortas · lecturas entre largas: ${entre.join(', ')}`);
+  const sec = iF.filter(i => i + 2 < L.log.length).map(i => L.log.slice(i, i + 3).join(' '));
   chk(E, 'secuencia ATFCSD300F00 → 2100 → ATFCSD300600', sec.length > 0 && sec.every(s => s === 'ATFCSD300F00 2100 ATFCSD300600'), sec[0] || '(ninguna)');
   chk(E, 'tramas ISO-TP 10, 21..2F (BS=15 de ATFCSD300F00)', L.sec && L.sec.join(' ') === '10 21 22 23 24 25 26 27 28 29 2A 2B 2C 2D 2E 2F', (L.sec || []).join(' '));
   chk(E, 'muestra combustible (byte 99 → 64 %)', L.fuel === '64', 'pantalla: ' + L.fuel + ' %');
@@ -279,12 +282,13 @@ ESC.lenta = async () => {
   const cr = await corruptas(p);
   chk(E, 'la respuesta atrasada no se mezcla con la siguiente', cr.n === 0, cr.n + ' de ' + cr.total);
   // lenta justo en la lectura larga
-  await esperar(p, () => __ediag.log.length && __ediag.log[__ediag.log.length - 1].c === 'ATFCSD300F00', null, 4000);
-  await p.evaluate(() => { __ediag.falla.lenta = 1; });
-  await p.waitForTimeout(9000);
-  const s = await p.evaluate(() => __ediag.log.slice(-10).map(x => x.c).join(' '));
-  const fc = await p.evaluate(() => { const L = __ediag.log.map(x => x.c); return L.lastIndexOf('ATFCSD300600') > L.lastIndexOf('ATFCSD300F00'); });
-  chk(E, 'tras timeout en lectura larga vuelve a BS=6', fc, 'últimos comandos: ' + s);
+  await p.evaluate(() => { __ediag.falla.lenta = 1; __ediag.falla.lentaSoloLargo = true; });
+  await esperar(p, () => __ediag.falla.lenta === 0, null, 5000);
+  const l0 = await p.evaluate(() => __ediag.stats.largos);
+  await recuperar(p, 9000);
+  await p.waitForTimeout(1000);
+  const s = await p.evaluate(l0 => ({ fc: __ediag.fc(), largos: __ediag.stats.largos - l0, ult: __ediag.log.slice(-8).map(x => x.c).join(' ') }), l0);
+  chk(E, 'tras timeout en lectura larga vuelve a BS=6', s.fc === 6, `BS vigente ${s.fc} · ${s.largos} lecturas largas seguidas sin pedirlas · últimos: ${s.ult}`);
   await p._ctx.close();
 };
 
@@ -333,6 +337,6 @@ ESC.demo = async () => {
     if (r.ok === true) pasa++; if (r.ok === false) falla++;
     console.log(tag + ' ' + r.nombre + (r.det ? '  — ' + r.det : ''));
   }
-  console.log(`\n${pasa} PASA · ${falla} FALLA · ${seg(Date.now() - T0)}`);
+  console.log(`\n${pasa} PASA · ${falla} FALLA · ${seg(Date.now() - T0)} · ${PAGINA}`);
   process.exitCode = falla ? 1 : 0;
 })();

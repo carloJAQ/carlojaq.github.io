@@ -4,7 +4,7 @@
  *
  * Control desde la prueba: window.__ediag
  *   .cfg      { latMin, latMax, latAT, trozoMs, largoDatos, voltOn, voltOff }
- *   .falla    { noData, diag, perder, perderTrozo, basura, basuraSoloLargo, saltoSec, lenta, lentaMs, cuelgaLargo }
+ *   .falla    { noData, diag, perder, perderTrozo, basura, basuraSoloLargo, saltoSec, lenta, lentaMs, lentaSoloLargo, cuelgaLargo }
  *             perder/basura/saltoSec/lenta son contadores (cuántas respuestas afectar; se descuentan solos).
  *             perder y saltoSec actúan sobre la próxima lectura LARGA; perderTrozo = índice del trozo de 20 bytes (-1 = el último, el que trae «>»).
  *             cuelgaLargo: con flow control largo el Ediag no contesta nada (como se colgaba antes).
@@ -12,6 +12,7 @@
  *   .sim      modelo de motor (Object.create(demoSim) de la página)
  *   .cortarBLE(msSinConexion)   se corta el GATT; vuelve a aceptar conexión después de ms
  *   .desenchufar(ms)            igual que cortarBLE, y además borra el «Diag mode» (reinicio por corriente)
+ *   .fc()     block size del flow control vigente (6 = corto, 15 = largo)
  *   .log      comandos recibidos [{t, c}]
  *   .enviados claves "rpm4|kmh|map" de cada bloque 21 00 entregado (para detectar datos corruptos aceptados)
  *   .stats    contadores (respuestas, trozos, largos, cortos, tramasLargo...)
@@ -20,7 +21,7 @@
   if (window.__ediag) return;
   const E = window.__ediag = {
     cfg: { latMin: 60, latMax: 120, latAT: 12, trozoMs: 9, largoDatos: 110, voltOn: 14.2, voltRal: 13.9, voltOff: 12.5 },
-    falla: { noData: false, diag: false, perder: 0, perderTrozo: 2, basura: 0, basuraSoloLargo: false, saltoSec: 0, lenta: 0, lentaMs: 5000, cuelgaLargo: false },
+    falla: { noData: false, diag: false, perder: 0, perderTrozo: 2, basura: 0, basuraSoloLargo: false, saltoSec: 0, lenta: 0, lentaMs: 5000, lentaSoloLargo: false, cuelgaLargo: false },
     quieto: true, sim: null, log: [], enviados: new Set(), ultTramas: [],
     stats: { respuestas: 0, trozos: 0, largos: 0, cortos: 0, noData: 0, perdidas: 0, basura: 0, saltos: 0, lentas: 0, colgadas: 0, stopped: 0, conexiones: 0 },
   };
@@ -90,6 +91,7 @@
   E.cortarBLE = (ms = 500) => { disponibleDesde = performance.now() + ms; cortar(); };
   E.desenchufar = (ms = 4000) => { E.cortarBLE(ms); setTimeout(() => { E.falla.diag = false; fcBS = 0; headers = true; }, ms); };
   E.dev = dev;
+  E.fc = () => fcBS;       // block size vigente en el «ELM»
 
   function servidor() {
     // objetos nuevos en cada conexión, como Chrome (el mapa de atributos se borra al desconectar)
@@ -118,12 +120,11 @@
     const timers = [];
     let t = demora, k = 0;
     for (let i = 0; i < enc.length; i += 20, k++) {
-      const trozo = enc.slice(i, i + 20);
-      if (opc.perderTrozo != null && (k === opc.perderTrozo || (opc.perderTrozo < 0 && i + 20 >= enc.length))) continue;
-      timers.push(setTimeout(() => notificar(trozo), t));
+      const trozo = enc.slice(i, i + 20), ultimo = i + 20 >= enc.length;
+      const perder = opc.perderTrozo != null && (k === opc.perderTrozo || (opc.perderTrozo < 0 && ultimo));
+      timers.push(setTimeout(() => { if (ultimo) ocupado = null; if (!perder) notificar(trozo); }, t));   // el ELM queda libre al mandar «>»
       t += E.cfg.trozoMs;
     }
-    timers.push(setTimeout(() => { ocupado = null; }, t));
     ocupado = timers;
     E.stats.respuestas++;
   }
@@ -136,7 +137,7 @@
       if (ch === '\r') { const c = linea.trim().toUpperCase().replace(/\s+/g, ''); linea = ''; comando(c); }
       else {
         // como el ELM real: un carácter que llega mientras responde interrumpe la respuesta
-        if (ocupado && !linea) { cancelar(); E.stats.stopped++; responder('STOPPED', 2); ocupado = null; }
+        if (ocupado && !linea) { cancelar(); E.stats.stopped++; responder('STOPPED', 2); }
         linea += ch;
       }
     }
@@ -179,7 +180,7 @@
       const opc = {};
       if (F.perder > 0 && largo) { F.perder--; E.stats.perdidas++; opc.perderTrozo = F.perderTrozo; }
       let demora = lat() + (largo ? 0 : 64);   // con BS=6 el ELM espera ATST (64 ms) a la trama que nunca llega
-      if (F.lenta > 0) { F.lenta--; E.stats.lentas++; demora = F.lentaMs; }
+      if (F.lenta > 0 && (!F.lentaSoloLargo || largo)) { F.lenta--; E.stats.lentas++; demora = F.lentaMs; }
       return responder(txt, demora, opc);
     }
     if (c === '03') return responder('7E8 03 7F 03 11 55 55 55 55', lat());
