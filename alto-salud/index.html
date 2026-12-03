@@ -181,6 +181,14 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
     <div class="fila" style="margin-top:10px"><button class="btn" id="bCopiarInf">Copiar informe</button><button class="btn" id="bReiniciarSalud">Reiniciar chequeo</button><button class="btn" id="bRefMezcla">Nueva referencia de mezcla</button></div>
   </div>
   <div class="card">
+    <h2>Ralentí: tibio vs. muy caliente</h2>
+    <p style="font-size:13px">Compara cómo tiembla el motor en ralentí con el motor tibio (80–91 °C) y muy caliente (94 °C o más, por ejemplo tras un viaje largo con calor). Se guarda un registro por viaje para ver si empeora con los meses.</p>
+    <table id="tRalT"></table>
+    <div id="ralTxt"></div>
+    <h2 style="margin-top:12px">Historial por viaje</h2>
+    <div id="ralHist"><p style="font-size:13px">Aún no hay viajes con datos de ralentí.</p></div>
+  </div>
+  <div class="card">
     <h2>Relaciones de marcha (rpm por km/h)</h2>
     <table id="tRel"></table>
     <p style="font-size:13px" id="relNota">Se miden solas al andar parejo en cada marcha.</p>
@@ -1215,6 +1223,7 @@ const salud = {
     this.fondo = []; this.tpsMax = 0; this.caidas = 0; this.resb = 0; this.resbTramo = 0;
     this.rel = { 1: [], 2: [], 3: [], 4: [], 5: [] }; this.prev = null; this.n = 0;
     this.km = 0; this.L = 0; this.mapMinMov = null; this.kmG = [0, 0, 0, 0, 0, 0]; this.LG = [0, 0, 0, 0, 0, 0]; this.yaPartio = false; this.tMov = 0;
+    this.ralDif = []; this.ralPrev = null; this.banda = { t: nuevaBanda(), c: nuevaBanda() }; this.tGuardRal = 0;
   },
   relMed() {
     const r = {}; for (let g = 1; g <= 5; g++) { const a = this.rel[g]; if (a.length >= 15) r[g] = a.m ?? (a.m = med(a)); }
@@ -1242,7 +1251,17 @@ const salud = {
       const add = (a, x) => { a.push(x); if (a.length > 600) a.shift(); };
       add(this.ralRpm, s.rpm); add(this.ralMap, s.map); add(this.ralPw, s.pw); add(this.ralAdv, s.adv); add(this.ralTps, s.tps);
       this.ralBaro = s.baro;
-    }
+      // banda de temperatura: tibio 80–91 °C, muy caliente ≥ 94 °C (entre medio no se cuenta, para separar bien)
+      const bk = s.ect >= 94 ? 'c' : s.ect <= 91 ? 't' : null, q = this.ralPrev;
+      // variación rápida: sólo entre dos lecturas seguidas de la misma detención (< 1,5 s)
+      if (q && s.t - q.t < 1500) {
+        const d = Math.abs(s.rpm - q.rpm); add(this.ralDif, d);
+        if (bk && q.bk === bk) add(this.banda[bk].dif, d);
+      }
+      if (bk) { const B = this.banda[bk]; add(B.rpm, s.rpm); add(B.adv, s.adv); add(B.map, s.map); B.ect = s.ect; B.km = this.km; }
+      this.ralPrev = { t: s.t, rpm: s.rpm, bk };
+      if (!demo && s.t - this.tGuardRal > 30000) { this.tGuardRal = s.t; guardarViajeRal(); }
+    } else this.ralPrev = null;
     this.tpsMax = Math.max(this.tpsMax, s.tps);
     if (s.tps > 85 && s.rpm > 4000 && s.rpm < 6200) { this.fondo.push(s.map / Math.max(1, s.baro)); if (this.fondo.length > 400) this.fondo.shift(); }
     // relaciones: andando parejo en una marcha, poca carga
@@ -1300,7 +1319,7 @@ const salud = {
         r < 800 ? 'Ralentí bajo (normal ≈ 850–950): puede apagarse. Limpia el cuerpo de aceleración y la válvula de ralentí (IAC).' : r > 1000 ? 'Ralentí alto (normal ≈ 850–950). Si no tenías el aire acondicionado o las luces prendidas: entrada de aire o IAC sucia.' : 'Normal.');
       // Motor de 3 cilindros: vibra más que uno de 4. Se separa la variación rápida (lectura a lectura: fallas de
       // encendido) de la lenta (la ECU sube y baja el ralentí por el ventilador o el alternador: normal).
-      const dif = []; for (let i = 1; i < this.ralRpm.length; i++) dif.push(Math.abs(this.ralRpm[i] - this.ralRpm[i - 1]));
+      const dif = this.ralDif.length >= 20 ? this.ralDif : this.ralRpm.slice(1).map((x, i) => Math.abs(x - this.ralRpm[i]));
       const rap = med(dif) / 0.954;   // equivale a la desviación de la variación rápida
       add(rap <= 45 ? 'ok' : rap <= 90 ? 'warn' : 'bad', 'Estabilidad del ralentí (3 cil.)', '±' + Math.round(rap) + ' rpm',
         rap <= 45 ? 'Parejo para un motor de 3 cilindros.' + (sd > 90 ? ' El ralentí sube y baja lento (±' + Math.round(sd) + '): es la ECU compensando el ventilador o el alternador; si molesta, limpia el cuerpo de aceleración y la válvula IAC.' : '')
@@ -1353,7 +1372,53 @@ const salud = {
   }
 };
 salud.reset();
+function nuevaBanda() { return { dif: [], rpm: [], adv: [], map: [], ect: null, km: 0 }; }
+function resBanda(B) {
+  if (B.dif.length < 30) return null;
+  return { rap: med(B.dif) / 0.954, rpm: prom(B.rpm), adv: prom(B.adv), map: prom(B.map), ect: B.ect, km: B.km, n: B.dif.length };
+}
+function leerHistRal() { try { return JSON.parse(leerAj('ralHist') || '[]'); } catch (e) { return []; } }
+function guardarViajeRal() {
+  const t = resBanda(salud.banda.t), c = resBanda(salud.banda.c);
+  if (!t && !c) return;
+  const h = leerHistRal(), id = Math.round(Date.now() - (performance.now() - salud.tIni));
+  const corto = x => x && { rap: Math.round(x.rap), rpm: Math.round(x.rpm), adv: +x.adv.toFixed(1) };
+  const reg = { id, f: id, km: Math.round(salud.km), t: corto(t), c: corto(c) };
+  const i = h.findIndex(x => Math.abs(x.id - id) < 5000);
+  if (i >= 0) h[i] = reg; else h.unshift(reg);
+  guardarAj('ralHist', JSON.stringify(h.slice(0, 40)));
+}
+function pintarRalTemp() {
+  const t = resBanda(salud.banda.t), c = resBanda(salud.banda.c);
+  const fila = (n, x) => '<tr><td>' + n + '</td>' + (x ? '<td>' + Math.round(x.rpm) + '</td><td>±' + Math.round(x.rap) + '</td><td>' + x.adv.toFixed(1) + '°</td><td>' + Math.round(x.map) + '</td>' : '<td colspan="4" style="color:var(--ink3)">sin datos aún</td>') + '</tr>';
+  $('tRalT').innerHTML = '<tr><th>Motor</th><th>rpm</th><th>Temblor</th><th>Avance</th><th>kPa</th></tr>' + fila('Tibio 80–91 °C', t) + fila('Muy caliente ≥94 °C', c);
+  let nv = 'none', tit = 'Falta comparar', txt = 'Se necesitan unos 15 s de ralentí en cada temperatura (detenido, sin tocar el pedal).';
+  if (t && c) {
+    const d = c.rap - t.rap, pct = d / Math.max(10, t.rap) * 100, dAdv = c.adv - t.adv;
+    if (c.rap <= 45) { nv = 'ok'; tit = 'Normal para un 3 cilindros con calor'; txt = 'Caliente tiembla ' + (d > 2 ? Math.round(d) + ' rpm más' : 'casi igual') + '. Es lo esperable: aceite más delgado, aire de admisión caliente y soportes de goma más blandos.'; }
+    else if (c.rap <= 90) { nv = 'warn'; tit = d > 15 ? 'Con calor tiembla bastante más' : 'Tiembla algo, frío y caliente'; txt = 'Pasa de ±' + Math.round(t.rap) + ' a ±' + Math.round(c.rap) + ' rpm. Revisa nivel y estado del aceite, bujías y cables. Si además se oye un tic-tic metálico, toca calibrar válvulas.'; }
+    else { nv = 'bad'; tit = 'Muy caliente tiembla mucho'; txt = 'Posible falla de encendido con temperatura (bobina o cable de bujía que falla en caliente). Si el check engine parpadea, revísalo pronto.'; }
+    if (dAdv <= -4) txt += ' La ECU atrasa el encendido ' + Math.abs(dAdv).toFixed(1) + '° en caliente para evitar cascabeleo: es normal con aire muy caliente y explica parte del sonido más áspero.';
+  }
+  $('ralTxt').innerHTML = '<div class="chk ' + nv + '"><div class="dot"></div><div><div class="tt">' + tit + '</div><div class="dd">' + txt + '</div></div></div>';
+  const h = leerHistRal();
+  if (!h.length) return;
+  let tb = '<table><tr><th>Viaje</th><th>km</th><th>Tibio</th><th>Caliente</th></tr>';
+  h.slice(0, 8).forEach(r => {
+    const f = new Date(r.f);
+    tb += '<tr><td>' + f.toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit' }) + '</td><td>' + r.km + '</td><td>' + (r.t ? '±' + r.t.rap : '—') + '</td><td>' + (r.c ? '±' + r.c.rap : '—') + '</td></tr>';
+  });
+  tb += '</table>';
+  // tendencia: últimos 3 viajes vs. los 3 más antiguos (en caliente, o tibio si no hay)
+  const serie = h.map(r => (r.c || r.t) && (r.c || r.t).rap).filter(x => x != null);
+  if (serie.length >= 6) {
+    const nuevo = prom(serie.slice(0, 3)), viejo = prom(serie.slice(-3)), dd = nuevo - viejo;
+    tb += '<p style="font-size:13px">' + (dd > 15 ? '⚠️ Va empeorando: de ±' + Math.round(viejo) + ' a ±' + Math.round(nuevo) + ' rpm. Revisa bujías, cables y válvulas.' : 'Sin empeoramiento entre los primeros y los últimos viajes (±' + Math.round(viejo) + ' → ±' + Math.round(nuevo) + ' rpm).') + '</p>';
+  }
+  $('ralHist').innerHTML = tb;
+}
 function pintarSalud() {
+  pintarRalTemp();
   const C = salud.checks();
   const cnt = { ok: 0, warn: 0, bad: 0 };
   C.forEach(c => { if (cnt[c.nivel] != null) cnt[c.nivel]++; });
