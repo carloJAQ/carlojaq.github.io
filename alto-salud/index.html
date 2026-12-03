@@ -1298,18 +1298,24 @@ const salud = {
       const r = prom(this.ralRpm), sd = desv(this.ralRpm);
       add(r >= 800 && r <= 1000 ? 'ok' : r >= 730 && r <= 1150 ? 'warn' : 'bad', 'Ralentí (caliente)', Math.round(r) + ' rpm',
         r < 800 ? 'Ralentí bajo (normal ≈ 850–950): puede apagarse. Limpia el cuerpo de aceleración y la válvula de ralentí (IAC).' : r > 1000 ? 'Ralentí alto (normal ≈ 850–950). Si no tenías el aire acondicionado o las luces prendidas: entrada de aire o IAC sucia.' : 'Normal.');
-      add(sd <= 35 ? 'ok' : sd <= 70 ? 'warn' : 'bad', 'Estabilidad del ralentí', '±' + Math.round(sd) + ' rpm',
-        sd <= 35 ? 'Motor parejo.' : 'Motor tembloroso: revisa bujías, cables de bujía, bobina, inyectores o una fuga de vacío.');
+      // Motor de 3 cilindros: vibra más que uno de 4. Se separa la variación rápida (lectura a lectura: fallas de
+      // encendido) de la lenta (la ECU sube y baja el ralentí por el ventilador o el alternador: normal).
+      const dif = []; for (let i = 1; i < this.ralRpm.length; i++) dif.push(Math.abs(this.ralRpm[i] - this.ralRpm[i - 1]));
+      const rap = med(dif) / 0.954;   // equivale a la desviación de la variación rápida
+      add(rap <= 45 ? 'ok' : rap <= 90 ? 'warn' : 'bad', 'Estabilidad del ralentí (3 cil.)', '±' + Math.round(rap) + ' rpm',
+        rap <= 45 ? 'Parejo para un motor de 3 cilindros.' + (sd > 90 ? ' El ralentí sube y baja lento (±' + Math.round(sd) + '): es la ECU compensando el ventilador o el alternador; si molesta, limpia el cuerpo de aceleración y la válvula IAC.' : '')
+          : rap <= 90 ? 'Algo tembloroso aun para un 3 cilindros: revisa bujías, cables de bujía y que no haya mangueras de vacío sueltas.'
+          : 'Tiembla mucho: posible falla de encendido (bujía, cable, bobina) o inyector. Si la luz de check engine parpadea, revísalo pronto.');
       const mp = prom(this.ralMap);   // kPa absolutos (a ralentí casi no cambia con la altura)
       add(mp <= 38 ? 'ok' : mp <= 46 ? 'warn' : 'bad', 'Vacío en ralentí', Math.round(mp) + ' kPa (atm. ' + Math.round(this.ralBaro || 101) + ')',
-        mp <= 0.42 ? 'Buen vacío: el motor sella bien.' : 'Vacío pobre: puede haber una manguera de vacío suelta, compresión baja (anillos/válvulas) o el encendido atrasado.');
+        mp <= 38 ? 'Buen vacío: el motor sella bien.' : 'Vacío pobre: puede haber una manguera de vacío suelta, compresión baja (anillos/válvulas) o el encendido atrasado.');
       const pw = prom(this.ralPw);
       add(pw >= 1.4 && pw <= 3.6 ? 'info' : 'warn', 'Inyección en ralentí', pw.toFixed(2) + ' ms',
         pw < 1.4 ? 'Muy poca inyección: puede haber exceso de presión de bencina o la ECU está empobreciendo.' : pw > 3.6 ? 'Inyecta mucho en ralentí: entrada de aire, inyectores sucios o sensor de temperatura con error.' : 'Normal.');
       // índice de mezcla: inyección por cada kPa de admisión, comparado con la referencia guardada de este mismo auto
       let refR = null; try { refR = JSON.parse(leerAj('refRal') || 'null'); } catch (e) {}
       const idx = pw / Math.max(10, mp);
-      if (!refR && this.ralRpm.length >= 120 && sd <= 35 && r >= 800 && r <= 1000) guardarAj('refRal', JSON.stringify({ idx, rpm: r, f: Date.now() }));
+      if (!refR && this.ralRpm.length >= 120 && rap <= 45 && r >= 800 && r <= 1000) guardarAj('refRal', JSON.stringify({ idx, rpm: r, f: Date.now() }));
       else if (refR && Math.abs(r - refR.rpm) < 120) {
         const d = idx / refR.idx - 1;
         add(Math.abs(d) <= 0.12 ? 'ok' : Math.abs(d) <= 0.25 ? 'info' : 'warn', 'Mezcla vs. tu referencia', (d >= 0 ? '+' : '') + Math.round(d * 100) + ' %',
