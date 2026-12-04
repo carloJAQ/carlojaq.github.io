@@ -95,6 +95,11 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
 .resumen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:6px}
 .resumen div{background:var(--card2);border-radius:10px;padding:8px 4px}
 .resumen b{display:block;font-size:24px}
+.consejo{background:#12261a;border:1px solid #1f4d2b;color:#d6f5df;border-radius:12px;padding:10px 12px;font-size:16px;font-weight:600;margin-bottom:10px}
+.consejo.warn{background:#2b2410;border-color:#5c4a14;color:#ffe8a8}.consejo.bad{background:#2e1414;border-color:#6b2020;color:#ffc9c4}.consejo.info{background:#122033;border-color:#1d3a5c;color:#cfe3fa}
+.consejo small{display:block;font-weight:400;font-size:13px;opacity:.85;margin-top:3px}
+.resumen.r6{grid-template-columns:repeat(3,1fr);margin-top:10px}.resumen.r6 b{font-size:20px}.resumen.r6 div{font-size:12px;color:var(--ink2)}
+.sel{width:96px;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit;text-align:right}
 .resumen .ok b{color:var(--ok)}.resumen .warn b{color:var(--warn)}.resumen .bad b{color:var(--bad)}
 @media (min-width:640px){.grid{grid-template-columns:repeat(4,1fr)}.t.big{grid-column:span 2}.bytes{grid-template-columns:repeat(10,1fr)}}
 </style>
@@ -110,6 +115,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
 <main>
 <!-- ================= EN VIVO ================= -->
 <section class="vista on" id="v-vivo">
+  <div class="consejo" id="vivoConsejo" style="display:none"></div>
   <div class="grid">
     <div class="t big" id="tRpm"><div><div class="n">RPM</div><div class="v" id="xRpm">--</div></div>
       <div class="c"><div class="s" id="xRpmS">&nbsp;</div><div class="barra"><i id="bRpm"></i></div></div></div>
@@ -238,6 +244,46 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
   </div>
 </section>
 
+<!-- ================= RUTA ================= -->
+<section class="vista" id="v-ruta">
+  <div class="card">
+    <h2>Viaje con GPS</h2>
+    <div class="fila"><button class="btn pri" id="bViaje">Iniciar viaje</button><span id="gpsEst" style="font-size:13px;color:var(--ink2);flex:1;min-width:0">GPS apagado</span></div>
+    <div class="consejo" id="rutaConsejo" style="margin-top:10px">Inicia un viaje: la app guarda el recorrido junto con lo que gasta el auto en cada tramo.</div>
+    <div class="resumen r6" id="viajeRes"></div>
+    <p id="rutaInfo" style="font-size:13px;margin:4px 0"></p>
+    <canvas id="cPerfil" height="120"></canvas>
+    <div class="ley"><span style="color:var(--info)">altura del camino</span><span style="color:var(--rpm)">tú</span><span style="color:var(--ok)">bajada</span><span style="color:var(--bad)">subida</span></div>
+    <div class="fila" style="margin-top:8px;font-size:14px">
+      <label style="flex:1">Iniciar viaje solo<small style="display:block;color:var(--ink3);font-size:12px">al andar sobre 15 km/h con el escáner conectado</small></label><select id="autoViaje" class="sel"><option value="no">No</option><option value="si">Sí</option></select>
+    </div>
+    <div class="fila" style="margin-top:6px;font-size:14px">
+      <label style="flex:1">Consejos por voz</label><select id="vozRuta" class="sel"><option value="si">Sí</option><option value="no">No</option></select>
+    </div>
+    <div class="fila" style="margin-top:6px;font-size:14px">
+      <label style="flex:1">Velocidad máxima para los consejos<small style="display:block;color:var(--ink3);font-size:12px">respeta siempre el límite del camino</small></label><input id="vmaxRuta" class="sel" type="number" inputmode="numeric" value="100">
+    </div>
+  </div>
+  <div class="card">
+    <h2 id="mapaTit">Mapa del viaje</h2>
+    <canvas id="cMapa" height="280"></canvas>
+    <div class="ley"><span style="color:#3ecf6e">más de 25 km/L</span><span style="color:#ffc233">15–25</span><span style="color:#ff5a4e">menos de 15</span><span style="color:#5ab4ff">sin gastar (corte de inyección)</span></div>
+    <div id="mapaDet"></div>
+  </div>
+  <div class="card">
+    <h2>Mis rutas</h2>
+    <div id="rutasLista"><p style="font-size:13px">Todavía no hay rutas. Graba un viaje de más de 2 km y se guarda como ruta; la próxima vez que pases por ahí la reconoce sola.</p></div>
+  </div>
+  <div class="card">
+    <h2>Viajes guardados</h2>
+    <div id="viajesLista"><p style="font-size:13px">Aún no hay viajes.</p></div>
+  </div>
+  <div class="card">
+    <h2>Velocímetro vs. GPS</h2>
+    <p id="velGps">Se mide solo, andando sobre 40 km/h con buena señal de GPS.</p>
+  </div>
+</section>
+
 <!-- ================= FALLAS ================= -->
 <section class="vista" id="v-fallas">
   <div class="card">
@@ -281,6 +327,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
   <button data-v="vivo" class="on"><b>◉</b>En vivo</button>
   <button data-v="acel"><b>⏱</b>Acelerar</button>
   <button data-v="ahorro"><b>⛽</b>Ahorro</button>
+  <button data-v="ruta"><b>🧭</b>Ruta</button>
   <button data-v="salud"><b>♥</b>Salud</button>
   <button data-v="fallas"><b>⚠</b>Fallas</button>
   <button data-v="bytes"><b>▦</b>Bytes</button>
@@ -325,7 +372,7 @@ const fx = (x, d = 0) => x == null || isNaN(x) ? '--' : x.toFixed(d);
 function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', ms); }
 
 // ---------------- Ajustes ----------------
-const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio'];
+const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje'];
 function leerAj(k) { try { return localStorage.getItem('sa_' + k); } catch (e) { return null; } }
 function guardarAj(k, v) { try { localStorage.setItem('sa_' + k, v); return true; } catch (e) { return false; } }
 AJ.forEach(k => { const v = leerAj(k); if (v != null && v !== '') $(k).value = v; $(k).onchange = () => { if ($(k).value.trim() === '') $(k).value = $(k).defaultValue; guardarAj(k, $(k).value); }; });
@@ -344,6 +391,7 @@ $('nav').onclick = e => {
   document.querySelectorAll('canvas').forEach(c => c._w = 0);
   if (vista === 'salud') pintarSalud();
   if (vista === 'ahorro') pintarAhorro();
+  if (vista === 'ruta') { pintarViaje(); listarRutas(); listarViajes(); }
   if (vista === 'acel') { pintarHistorial(); if (ultimoRes && $('cardRes').style.display !== 'none') grafRun(ultimoRes); }
   if (vista === 'bytes') armarBytes();
   dibujarTodo();
@@ -805,6 +853,7 @@ function consumoLh(s) { return s.pw * s.rpm * 3.0e-4 * ((aj('kcal') || 100) / 10
 function procesar(d, ahora = performance.now()) {
   const s = decodificar(d);
   s.t = ahora; s.volt = volt;
+  if (viaje.activo && viaje.ult && Date.now() - viaje.ult.t < 3000) { s.la = viaje.ult.la; s.lo = viaje.ult.lo; s.al = viaje.ult.al; }
   if (s.fuel != null) ultLargo = s.fuel; else s.fuel = ultLargo;
   s.g = marchaDe(s.rpm, s.v, salud.relMed(), cur && cur.g);
   s.lh = consumoLh(s);
@@ -815,6 +864,7 @@ function procesar(d, ahora = performance.now()) {
   if (registro.length < 60000) registro.push({ s, raw: d });
   salud.agregar(s);
   if (!demo) eco.agregar(s);   // la demo no ensucia lo medido en carretera
+  viajeAuto(s);
   prueba.agregar(s);
   bytesAgregar(d, ahora);
   pintarVivo();
@@ -1579,6 +1629,533 @@ function ecoVivo(s) {
   else { pon('xEcoS', s.v < r.v - 5 ? 'puedes ir un poco más rápido' : 'vas en lo ideal'); nivel('tEco', 'ok'); }
 }
 
+
+// ================= Viaje con GPS: ruta habitual y conducción eficiente =================
+// Base de datos local (IndexedDB): viajes con su recorrido y rutas aprendidas en tramos de 200 m.
+const DB = {
+  db: null,
+  abrir() {
+    if (this.db) return Promise.resolve(this.db);
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('salud-alto', 1);
+      r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('viajes', { keyPath: 'id' }); d.createObjectStore('rutas', { keyPath: 'id' }); };
+      r.onsuccess = () => res(this.db = r.result); r.onerror = () => rej(r.error);
+    });
+  },
+  async op(st, modo, fn) {
+    const d = await this.abrir();
+    return new Promise((res, rej) => {
+      const tx = d.transaction(st, modo), q = fn(tx.objectStore(st)); let out;
+      if (q) q.onsuccess = () => { out = q.result; };
+      tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
+    });
+  },
+  todos(st) { return this.op(st, 'readonly', o => o.getAll()).catch(() => []); },
+  poner(st, v) { return this.op(st, 'readwrite', o => o.put(v)).catch(e => toast('No pude guardar: ' + (e && e.message))); },
+  borrar(st, id) { return this.op(st, 'readwrite', o => o.delete(id)).catch(() => {}); }
+};
+const R_T = 6371000, rad = x => x * Math.PI / 180;
+function distM(a, b) { const m = rad((a.la + b.la) / 2); return R_T * Math.hypot(rad(b.la - a.la), rad(b.lo - a.lo) * Math.cos(m)); }
+function rumbo(a, b) { const y = rad(b.lo - a.lo) * Math.cos(rad((a.la + b.la) / 2)), x = rad(b.la - a.la); return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; }
+const difAng = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+const SEG = 200;   // largo de cada tramo de una ruta (m)
+
+const viaje = { activo: false };
+let rutas = [];
+function nuevoViaje(esDemo) {
+  return { activo: true, demo: !!esDemo, id: Date.now(), watch: null, pts: [], ult: null, ultGuard: null, hdRef: null, hd: null,
+    dist: 0, distDet: 0, L: 0, cutT: 0, movT: 0, pend: { L: 0, cut: 0, t: 0, d: 0 }, prevAuto: null, conAuto: false,
+    ruta: null, idx: -1, cand: {}, perdido: 0, altBuf: [], velCmp: [], fixes: 0, ultVoz: 0, ultClave: '', consejo: null, tGuard: 0,
+    ralT: 0, ralL: 0, bruscas: 0, frenadas: 0, paradas: 0, sobreT: 0, vRef: null, tBr: 0, parado: true };
+}
+// Cada lectura del auto: bencina y tiempo sin inyectar desde el último punto GPS
+function viajeAuto(s) {
+  if (!viaje.activo) {
+    if (!demo && $('autoViaje').value === 'si' && s.v >= 15 && 'geolocation' in navigator) { iniciarViaje(); toast('Viaje iniciado solo (andando con el escáner conectado)'); }
+    return;
+  }
+  const p = viaje.prevAuto; viaje.prevAuto = s;
+  if (!p) return;
+  const dt = (s.t - p.t) / 1000; if (dt <= 0 || dt > 2) return;
+  viaje.conAuto = true;
+  const L = s.lh * dt / 3600;
+  viaje.pend.L += L; viaje.L += L;
+  if (s.v > 3) { viaje.pend.t += dt; viaje.movT += dt; if (s.pw < 0.05 && s.rpm > 1000) { viaje.pend.cut += dt; viaje.cutT += dt; } }
+  else { viaje.ralT += dt; viaje.ralL += L; }
+  // paradas, acelerones y frenazos (cambio de velocidad en ~1 s)
+  if (s.v <= 3 && !viaje.parado && viaje.movT > 20) { viaje.paradas++; viaje.parado = true; } else if (s.v > 10) viaje.parado = false;
+  if (!viaje.vRef || s.t - viaje.vRef.t > 3000) viaje.vRef = { v: s.v, t: s.t };
+  else if (s.t - viaje.vRef.t >= 1000) {
+    const a = (s.v - viaje.vRef.v) / ((s.t - viaje.vRef.t) / 1000);   // km/h por segundo
+    if (s.t - viaje.tBr > 4000) {
+      if (a >= 7 && s.tps > 60) { viaje.bruscas++; viaje.tBr = s.t; }
+      else if (a <= -11) { viaje.frenadas++; viaje.tBr = s.t; }
+    }
+    viaje.vRef = { v: s.v, t: s.t };
+  }
+  if (viaje.consejo && viaje.consejo.vObj && s.v > viaje.consejo.vObj + 8) viaje.sobreT += dt;
+}
+// Puntaje de manejo eficiente 0–100
+function puntaje(v) {
+  if (!v.conAuto || v.movT < 120) return null;
+  const min = v.movT / 60, cut = v.cutT / v.movT, ral = v.ralT / (v.movT + v.ralT), sobre = (v.sobreT || 0) / v.movT;
+  let p = 70 + Math.min(20, cut * 100) - Math.min(20, (v.bruscas || 0) / min * 10 * 4) - Math.min(15, (v.frenadas || 0) / min * 10 * 3)
+    - Math.min(15, Math.max(0, ral - 0.1) * 60) - Math.min(15, sobre * 40);
+  return Math.round(clamp(p, 0, 100));
+}
+function errorGps(e) {
+  if (e.code === 1) {
+    avisoBt('La ubicación está bloqueada', '<p>Para grabar el viaje la app necesita el GPS.</p><p>• En Chrome: toca el candado (o ⓘ) junto a la dirección → <b>Permisos</b> → <b>Ubicación: Permitir</b>.</p><p>• En el teléfono: Ajustes → Ubicación <b>encendida</b>, y Ajustes → Aplicaciones → Chrome → Permisos → <b>Ubicación: Permitir</b> (ojalá «ubicación precisa»).</p>', 'GPS: ' + e.message);
+    terminarViaje(true);
+  } else $('gpsEst').textContent = e.code === 3 ? 'Esperando señal de GPS…' : 'GPS sin señal (' + e.message + ')';
+}
+async function iniciarViaje() {
+  if (viaje.activo) return;
+  if (!demo && !('geolocation' in navigator)) { toast('Este navegador no tiene GPS'); return; }
+  Object.assign(viaje, nuevoViaje(!!demo));
+  $('bViaje').textContent = 'Terminar viaje'; $('bViaje').classList.remove('pri'); $('bViaje').classList.add('rojo');
+  $('gpsEst').textContent = demo ? 'GPS simulado (demo)' : 'Buscando GPS…';
+  despertar();
+  if (demo) iniciarGpsDemo();
+  else viaje.watch = navigator.geolocation.watchPosition(alGps, errorGps, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+  pintarViaje();
+}
+async function terminarViaje(silencio) {
+  if (!viaje.activo) return;
+  viaje.activo = false;
+  if (viaje.watch != null) navigator.geolocation.clearWatch(viaje.watch);
+  clearInterval(gpsDemoT);
+  $('bViaje').textContent = 'Iniciar viaje'; $('bViaje').classList.add('pri'); $('bViaje').classList.remove('rojo');
+  $('gpsEst').textContent = 'GPS apagado'; $('vivoConsejo').style.display = 'none';
+  guardarPunto(true);
+  if (viaje.demo) { if (!silencio) toast('Viaje de demo: no se guarda'); pintarViaje(); return; }
+  if (viaje.dist < 300) { if (!silencio) toast('Viaje muy corto: no se guardó'); await DB.borrar('viajes', viaje.id); pintarViaje(); return; }
+  const v = await guardarViaje(false);
+  await asignarRuta(v);
+  if (!silencio) toast('Viaje guardado: ' + (v.km).toFixed(1) + ' km' + (v.L > 0 ? ' · ' + (v.km / v.L).toFixed(1) + ' km/L' : ''), 4000);
+  listarRutas(); listarViajes(); pintarViaje();
+}
+$('bViaje').onclick = () => viaje.activo ? (confirm('¿Terminar y guardar el viaje?') && terminarViaje()) : iniciarViaje();
+
+// ---- Cada posición del GPS ----
+function alGps(pos) {
+  if (!viaje.activo) return;
+  const c = pos.coords;
+  const p = { la: c.latitude, lo: c.longitude, al: c.altitude, acc: c.accuracy, vg: c.speed != null && !isNaN(c.speed) ? c.speed * 3.6 : null, t: Date.now() };
+  viaje.fixes++;
+  $('gpsEst').textContent = 'GPS ±' + Math.round(c.accuracy) + ' m' + (p.al != null ? ' · altura ' + Math.round(p.al) + ' m' : '');
+  if (c.accuracy > 40) { $('gpsEst').textContent += ' (señal débil)'; return; }
+  const u = viaje.ult;
+  if (u) {
+    const d = distM(u, p);
+    if (d > 0.5 && d < 400) { viaje.dist += d; viaje.pend.d += d; }
+  }
+  viaje.ult = p;
+  // rumbo por desplazamiento (más estable que el del GPS a baja velocidad)
+  if (!viaje.hdRef) viaje.hdRef = p;
+  else if (distM(viaje.hdRef, p) > 15) { viaje.hd = rumbo(viaje.hdRef, p); viaje.hdRef = p; }
+  // altura reciente para estimar la pendiente sin ruta conocida
+  if (p.al != null) { viaje.altBuf.push({ d: viaje.dist, al: p.al }); while (viaje.altBuf.length && viaje.dist - viaje.altBuf[0].d > 400) viaje.altBuf.shift(); }
+  // velocímetro de la ECU vs. GPS
+  if (cur && performance.now() - cur.t < 1500 && p.vg > 40 && cur.v > 40 && c.accuracy < 15) { viaje.velCmp.push(cur.v / p.vg); if (viaje.velCmp.length > 600) viaje.velCmp.shift(); }
+  guardarPunto(false);
+  seguirRuta(p);
+  viaje.consejo = consejoRuta();
+  hablarConsejo(viaje.consejo);
+  if (!viaje.demo && Date.now() - viaje.tGuard > 60000) { viaje.tGuard = Date.now(); guardarViaje(true); }
+  if (vista === 'ruta') pintarViaje();
+  pintarConsejoVivo();
+}
+// Guarda un punto cada 25 m con lo gastado desde el anterior
+function guardarPunto(forzar) {
+  const p = viaje.ult; if (!p) return;
+  if (!forzar && viaje.ultGuard && distM(viaje.ultGuard, p) < 25) return;
+  if (forzar && viaje.pend.d < 1) return;
+  const q = viaje.pend;
+  viaje.pts.push({ la: +p.la.toFixed(6), lo: +p.lo.toFixed(6), al: p.al != null ? Math.round(p.al * 10) / 10 : null, d: Math.round(q.d * 10) / 10,
+    L: +q.L.toFixed(5), cut: +q.cut.toFixed(2), tt: +q.t.toFixed(2), v: cur && performance.now() - cur.t < 2000 ? cur.v : (p.vg != null ? Math.round(p.vg) : null),
+    g: cur ? cur.g : 0, t: p.t });
+  viaje.pend = { L: 0, cut: 0, t: 0, d: 0 };
+  viaje.ultGuard = p;
+}
+function resumenViaje() {
+  const km = viaje.dist / 1000, L = viaje.conAuto ? viaje.L : 0;
+  return { km, L, kml: L > 0.01 ? km / L : null, vprom: viaje.movT > 30 ? km / (viaje.movT / 3600) : null, cut: viaje.movT > 30 ? viaje.cutT / viaje.movT * 100 : null,
+    costo: L * (aj('precio') || 1300), min: (Date.now() - viaje.id) / 60000, pts: puntaje(viaje) };
+}
+async function guardarViaje(enCurso) {
+  const r = resumenViaje();
+  const v = { id: viaje.id, f: viaje.id, enCurso, km: r.km, L: r.L, conAuto: viaje.conAuto, movT: viaje.movT, cutT: viaje.cutT, min: r.min,
+    ruta: viaje.ruta ? viaje.ruta.id : null,
+    ralT: viaje.ralT, ralL: viaje.ralL, bruscas: viaje.bruscas, frenadas: viaje.frenadas, paradas: viaje.paradas, sobreT: viaje.sobreT, velCorr: viaje.velCmp.length >= 20 ? med(viaje.velCmp) : null, pts: viaje.pts.slice() };
+  await DB.poner('viajes', v);
+  if (!enCurso && v.velCorr) guardarAj('velCorr', String(v.velCorr));
+  return v;
+}
+
+// ---- Rutas: aprender el camino habitual en tramos de 200 m ----
+function crearRuta(pts, nombre) {
+  const segs = []; let acum = 0, sig = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], d = distM(a, b);
+    while (sig <= acum + d && d > 0) {
+      const f = (sig - acum) / d;
+      segs.push({ la: a.la + (b.la - a.la) * f, lo: a.lo + (b.lo - a.lo) * f, d: sig, hd: rumbo(a, b), aS: 0, aN: 0, km: 0, L: 0, cut: 0, tt: 0, vS: 0, n: 0, best: null });
+      sig += SEG;
+    }
+    acum += d;
+  }
+  for (let i = 0; i < segs.length - 1; i++) segs[i].hd = rumbo(segs[i], segs[i + 1]);
+  return { id: Date.now(), nombre, creada: Date.now(), pasadas: 0, km: acum / 1000, segs, viajes: [] };
+}
+// Distancia de un punto al tramo a→b (en metros, aproximando la Tierra plana en esa zona)
+function distTramo(p, a, b) {
+  if (!b) return distM(p, a);
+  const k = Math.cos(rad(a.la)) * 111320, m = 111320;
+  const bx = (b.lo - a.lo) * k, by = (b.la - a.la) * m, px = (p.lo - a.lo) * k, py = (p.la - a.la) * m;
+  const L2 = bx * bx + by * by, f = L2 ? clamp((px * bx + py * by) / L2, 0, 1) : 0;
+  return Math.hypot(px - f * bx, py - f * by);
+}
+// Tramo más cercano en el mismo sentido de marcha
+function segCercano(R, p, hd, desde, hasta) {
+  let best = null;
+  for (let i = Math.max(0, desde); i <= Math.min(R.segs.length - 1, hasta); i++) {
+    const sg = R.segs[i];
+    if (hd != null && difAng(sg.hd, hd) > 70) continue;
+    const d = distTramo(p, sg, R.segs[i + 1]);
+    if (!best || d < best.d) best = { i, d };
+  }
+  return best;
+}
+// Reparte los puntos de un viaje en los tramos de la ruta; devuelve la fracción del viaje que calza
+function calzar(R, pts) {
+  const asig = []; let idx = -1, ok = 0;
+  for (let k = 0; k < pts.length; k++) {
+    const p = pts[k], q = pts[k + 1] || pts[k - 1];
+    const hd = q && distM(p, q) > 5 ? (pts[k + 1] ? rumbo(p, q) : rumbo(q, p)) : null;
+    const m = idx < 0 ? segCercano(R, p, hd, 0, R.segs.length - 1) : (segCercano(R, p, hd, idx - 2, idx + 12) || segCercano(R, p, hd, 0, R.segs.length - 1));
+    if (m && m.d < 60) { asig.push(m.i); idx = m.i; ok++; } else asig.push(-1);
+  }
+  return { asig, frac: pts.length ? ok / pts.length : 0 };
+}
+function sumarPasada(R, v, asig) {
+  const pasada = {};
+  v.pts.forEach((p, k) => {
+    const i = asig[k]; if (i < 0) return;
+    const sg = R.segs[i], km = (p.d || 0) / 1000;
+    if (p.al != null) { sg.aS += p.al; sg.aN++; }
+    const P = pasada[i] || (pasada[i] = { km: 0, L: 0, vS: 0 });
+    P.km += km; if (p.v != null) P.vS += p.v * km;
+    if (v.conAuto) { sg.km += km; sg.L += p.L; sg.cut += p.cut; sg.tt += p.tt; if (p.v != null) sg.vS += p.v * km; P.L += p.L; }
+  });
+  for (const i in pasada) {
+    const sg = R.segs[i], P = pasada[i]; sg.n++;
+    if (v.conAuto && P.km >= 0.12 && P.L > 0.0005) {
+      const kml = P.km / P.L;
+      if (kml < 80 && (!sg.best || kml > sg.best.kml)) sg.best = { kml: +kml.toFixed(1), v: Math.round(P.vS / P.km), f: v.f };
+    }
+  }
+  R.pasadas++; R.viajes.push(v.id);
+  if (R.viajes.length > 100) R.viajes.shift();
+}
+async function asignarRuta(v) {
+  if (!v.pts || v.pts.length < 10) return;
+  let mejor = null;
+  for (const R of rutas) { const c = calzar(R, v.pts); if (c.frac >= 0.6 && (!mejor || c.frac > mejor.c.frac)) mejor = { R, c }; }
+  if (!mejor && v.km >= 2) {
+    const R = crearRuta(v.pts, 'Ruta ' + new Date(v.f).toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit' }) + ' ' + new Date(v.f).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }));
+    if (R.segs.length < 5) return;
+    rutas.push(R); mejor = { R, c: calzar(R, v.pts) };
+    toast('Ruta nueva guardada. La próxima vez que pases por aquí, la app la reconoce.', 4500);
+  }
+  if (!mejor) return;
+  sumarPasada(mejor.R, v, mejor.c.asig);
+  pendientes(mejor.R);
+  v.ruta = mejor.R.id; v.enCurso = false;
+  await DB.poner('rutas', mejor.R); await DB.poner('viajes', v);
+}
+// Pendiente de cada tramo (%), con la altura promedio de todas las pasadas (el GPS es ruidoso: se suaviza)
+function pendientes(R) {
+  const S = R.segs, alt = S.map(sg => sg.aN ? sg.aS / sg.aN : null), g = [];
+  for (let i = 0; i < S.length; i++) {
+    let a = i - 1, b = i + 1;
+    while (a >= 0 && alt[a] == null) a--;
+    while (b < S.length && alt[b] == null) b++;
+    if (a < 0) a = alt[i] != null ? i : -1;
+    if (b >= S.length) b = alt[i] != null ? i : -1;
+    g.push(a >= 0 && b >= 0 && b > a ? (alt[b] - alt[a]) / (S[b].d - S[a].d) * 100 : null);
+  }
+  S.forEach((sg, i) => {
+    const w = [g[i - 1], g[i], g[i + 1]].filter(x => x != null);
+    sg.pend = w.length ? +(prom(w)).toFixed(1) : null;
+    sg.alt = alt[i] != null ? Math.round(alt[i]) : null;
+  });
+}
+// En vivo: reconocer la ruta y seguir en qué tramo vas
+function seguirRuta(p) {
+  const hd = viaje.hd;
+  if (viaje.ruta) {
+    const R = viaje.ruta, m = segCercano(R, p, hd, viaje.idx - 3, viaje.idx + 15);
+    if (m && m.d < 60) { viaje.idx = m.i; viaje.perdido = 0; }
+    else if (++viaje.perdido > 30) { toast('Saliste de la ruta «' + R.nombre + '»'); viaje.ruta = null; viaje.idx = -1; viaje.cand = {}; }
+    return;
+  }
+  if (hd == null) return;
+  for (const R of rutas) {
+    const m = segCercano(R, p, hd, 0, R.segs.length - 1), c = viaje.cand[R.id] || (viaje.cand[R.id] = { n: 0, i: -1 });
+    if (m && m.d < 50) {
+      if (m.i >= c.i) { c.n++; c.i = m.i; }
+      if (c.n >= 8) { viaje.ruta = R; viaje.idx = m.i; decirRuta('Ruta conocida: ' + R.nombre); toast('Ruta conocida: ' + R.nombre + ' (' + R.pasadas + ' pasadas)'); return; }
+    } else c.n = Math.max(0, c.n - 1);
+  }
+}
+// Pendiente actual: de la ruta (promedio de pasadas) o, si no hay ruta, de las últimas alturas del GPS
+function pendienteViva() {
+  if (viaje.ruta && viaje.idx >= 0) { const sg = viaje.ruta.segs[viaje.idx]; if (sg.pend != null) return { g: sg.pend, fuente: 'ruta' }; }
+  const B = viaje.altBuf; if (B.length < 6 || B[B.length - 1].d - B[0].d < 200) return null;
+  const rl = regLin(B.map(x => x.d), B.map(x => x.al)); return rl ? { g: clamp(rl.b * 100, -15, 15), fuente: 'gps' } : null;
+}
+// Qué viene en los próximos metros de la ruta
+function adelante(desde, hasta) {
+  const R = viaje.ruta; if (!R || viaje.idx < 0) return null;
+  const S = R.segs, i0 = viaje.idx, out = [];
+  for (let i = i0 + 1; i < S.length && S[i].d - S[i0].d <= hasta; i++) if (S[i].d - S[i0].d >= desde && S[i].pend != null) out.push(S[i]);
+  return out.length ? out : null;
+}
+// ---- El consejo para el tramo ----
+function consejoRuta() {
+  const ideal = eco.recomendar(ecoTol).r.v, vmax = aj('vmaxRuta') || 100, s = cur && performance.now() - cur.t < 2500 ? cur : null;
+  const pg = pendienteViva(), g = pg ? pg.g : 0, aprox = pg && pg.fuente === 'gps' ? ' (aprox.)' : '';
+  const vObj = Math.round(clamp(ideal - g * 2, ideal - 12, vmax));
+  const v = s ? s.v : (viaje.ult && viaje.ult.vg != null ? viaje.ult.vg : 0);
+  let c = null;
+  if (v < 15) c = { clave: 'quieto', nivel: 'info', txt: 'Detenido', sub: 'En ralentí también gasta: si vas a esperar más de 1 minuto, conviene apagar.' };
+  else if (g <= -2.5) {
+    const iny = s && s.pw > 0.05 && s.tps > 2;
+    c = { clave: 'bajada', nivel: iny ? 'warn' : 'ok', txt: (iny ? 'Bajada ' + Math.abs(g).toFixed(1) + '%' + aprox + ': suelta el acelerador' : 'Bajada: vas sin gastar bencina 👍'),
+      sub: 'En 5ª y sin pisar, la inyección se corta (0 bencina). Puede subir hasta ' + Math.min(vmax, vObj) + ' km/h; si pasa de eso, frena suave o usa el motor. No uses neutro: en neutro sí gasta.' };
+  } else if (g >= 3) {
+    const baja = s && s.g === 5 && s.rpm < 2000;
+    c = { clave: baja ? 'subida4' : 'subida', nivel: baja ? 'bad' : 'warn', txt: baja ? 'Subida: pasa a 4ª' : 'Subida ' + g.toFixed(1) + '%' + aprox + ': pedal firme, deja bajar a ' + vObj,
+      sub: baja ? 'En 5ª bajo 2000 rpm el motor se ahoga, vibra y gasta más.' : 'No persigas la velocidad en la subida: la recuperas gratis en la bajada. Evita pisar a fondo.' };
+  } else {
+    const prox = adelante(150, 700);
+    const bajadaProx = prox && prom(prox.map(x => x.pend)) <= -2.5, subidaProx = prox && prom(prox.map(x => x.pend)) >= 3;
+    const dist = prox ? Math.round((prox[0].d - viaje.ruta.segs[viaje.idx].d) / 50) * 50 : 0;
+    if (bajadaProx) c = { clave: 'antesBajada', nivel: 'info', txt: 'Bajada en ~' + dist + ' m: suelta antes de la cima', sub: 'Deja que el auto llegue a la cima con un poco menos de velocidad: la bajada la recupera sin bencina.' };
+    else if (subidaProx) c = { clave: 'antesSubida', nivel: 'info', txt: 'Subida en ~' + dist + ' m', sub: 'Gana un poco de impulso ahora (hasta ' + Math.min(vmax, ideal + 5) + ' km/h) sin pisar a fondo, y en la subida deja que baje.' };
+    else if (s && s.tps > 70 && v >= 20) c = { clave: 'fondo', nivel: 'warn', txt: 'Acelerador a fondo', sub: 'Para ganar velocidad gastando poco: medio pedal y cambiar a 2500–3000 rpm.' };
+    else if (s && s.g && s.g < 5 && v >= 60 && s.tps < 50) c = { clave: 'quinta', nivel: 'warn', txt: 'Pasa a 5ª', sub: 'A esta velocidad, en 5ª el motor gira más lento y gasta 8–12 % menos.' };
+    else {
+      const dv = v - vObj;
+      c = { clave: dv > 6 ? 'rapido' : 'plano', nivel: dv > 6 ? 'warn' : 'ok', txt: dv > 6 ? 'Vas ' + Math.round(dv) + ' km/h sobre lo ideal (' + vObj + ')' : 'Plano: mantén ' + vObj + ' km/h parejo',
+        sub: 'Pie quieto en el acelerador: acelerar y soltar gasta más que ir constante.' };
+    }
+  }
+  // lo mejor que has logrado en este tramo
+  if (viaje.ruta && viaje.idx >= 0) { const b = viaje.ruta.segs[viaje.idx].best; if (b && viaje.ruta.pasadas >= 2) c.sub += ' Tu mejor aquí: ' + b.kml + ' km/L a ' + b.v + ' km/h.'; }
+  c.vObj = vObj; c.g = pg ? g : null;
+  return c;
+}
+function decirRuta(t) { if ($('vozRuta').value === 'si') decir(t); }
+const VOZ = { bajada: 'Bajada. Suelta el acelerador', subida4: 'Subida. Pasa a cuarta', subida: 'Subida. No persigas la velocidad', antesBajada: 'Viene una bajada. Suelta antes de la cima', quinta: 'Pasa a quinta' };
+function hablarConsejo(c) {
+  if (!c || c.clave === viaje.ultClave) return;
+  viaje.ultClave = c.clave;
+  if (!VOZ[c.clave] || (c.clave === 'bajada' && c.nivel === 'ok')) return;
+  if (Date.now() - viaje.ultVoz < 40000) return;
+  viaje.ultVoz = Date.now(); decirRuta(VOZ[c.clave]);
+}
+function htmlConsejo(c) { return c.txt + '<small>' + c.sub + '</small>'; }
+function pintarConsejoVivo() {
+  const e = $('vivoConsejo');
+  if (!viaje.activo || !viaje.consejo) { e.style.display = 'none'; return; }
+  e.style.display = 'block'; e.className = 'consejo ' + viaje.consejo.nivel; e.innerHTML = htmlConsejo(viaje.consejo);
+}
+// ---- Pantalla Ruta ----
+function pintarViaje() {
+  const r = resumenViaje(), act = viaje.activo;
+  if (act && viaje.consejo) { $('rutaConsejo').className = 'consejo ' + viaje.consejo.nivel; $('rutaConsejo').innerHTML = htmlConsejo(viaje.consejo); }
+  else if (act) { $('rutaConsejo').className = 'consejo info'; $('rutaConsejo').innerHTML = 'Esperando señal de GPS…<small>Con el cielo despejado tarda unos segundos.</small>'; }
+  const cel = (v, n) => '<div><b>' + v + '</b>' + n + '</div>';
+  $('viajeRes').innerHTML = viaje.id ? cel(r.km.toFixed(1), 'km') + cel(Math.floor(r.min / 60) + ':' + String(Math.round(r.min % 60)).padStart(2, '0'), 'tiempo') +
+    cel(r.vprom ? Math.round(r.vprom) : '--', 'km/h prom.') + cel(r.kml ? r.kml.toFixed(1) : '--', 'km/L') + cel(r.L ? r.L.toFixed(2) : '--', 'litros') +
+    cel(r.cut != null ? Math.round(r.cut) + '%' : '--', 'sin inyectar') + cel(r.pts != null ? r.pts : '--', 'puntaje eco') +
+    cel(viaje.bruscas + ' / ' + viaje.frenadas, 'acelerones / frenazos') + cel(viaje.ralL > 0.005 ? viaje.ralL.toFixed(2) + ' L' : Math.round(viaje.ralT / 60) + ' min', 'en ralentí') : '';
+  const R = viaje.ruta, pg = act ? pendienteViva() : null;
+  $('rutaInfo').textContent = !act ? '' : (R ? 'Ruta: ' + R.nombre + ' · ' + R.pasadas + ' pasadas · tramo ' + (viaje.idx + 1) + ' de ' + R.segs.length : 'Ruta nueva (todavía no la conozco)') +
+    (pg ? ' · pendiente ' + (pg.g > 0 ? '+' : '') + pg.g.toFixed(1) + '%' + (pg.fuente === 'gps' ? ' aprox.' : '') : '') + (viaje.conAuto ? '' : ' · sin datos del auto (conecta el escáner para medir la bencina)');
+  if (vista === 'ruta') requestAnimationFrame(() => { grafPerfil(); if (act || !mapaSel) dibujarMapa(viaje.pts || [], 'Mapa del viaje' + (act ? ' (en curso)' : '')); });
+}
+function grafPerfil() {
+  const c = $('cPerfil'), R = viaje.ruta;
+  let pts = [], yo = null;
+  if (R && viaje.idx >= 0) {
+    const i0 = Math.max(0, viaje.idx - 3), i1 = Math.min(R.segs.length - 1, viaje.idx + 12);
+    for (let i = i0; i <= i1; i++) if (R.segs[i].alt != null) pts.push([R.segs[i].d, R.segs[i].alt, R.segs[i].pend]);
+    yo = R.segs[viaje.idx].d;
+  } else if (viaje.pts && viaje.pts.length) {
+    let d = 0; const P = viaje.pts.map(p => { d += p.d || 0; return [d, p.al, null]; }).filter(x => x[1] != null);
+    pts = P.filter(x => x[0] >= d - 2000); yo = d;
+  }
+  if (pts.length < 2) { const { x, w, h } = lineas(c, [], 0, 1); x.fillStyle = '#6c7789'; x.font = '13px system-ui'; x.textAlign = 'center'; x.fillText(viaje.activo ? 'El perfil aparece al avanzar unos cientos de metros' : 'Perfil del camino', w / 2, h / 2); return; }
+  const ys = pts.map(p => p[1]), mn = Math.min(...ys) - 5, mx = Math.max(...ys) + 5, x0 = pts[0][0], x1 = pts[pts.length - 1][0];
+  const { x, w, h } = lineas(c, [{ pts: pts.map(p => [p[0], p[1]]), color: '#5ab4ff', min: mn, max: mx, ancho: 2.5 }], x0, x1,
+    { ejeY: [{ txt: Math.round(mx) + ' m', color: '#5ab4ff' }, { txt: Math.round(mn) + ' m', color: '#5ab4ff', fila: 1 }] });
+  const px = d => 8 + (d - x0) / Math.max(1, x1 - x0) * (w - 16), py = a => 8 + (1 - (a - mn) / (mx - mn)) * (h - 16);
+  for (let i = 1; i < pts.length; i++) {
+    const gr = pts[i][2]; if (gr == null || Math.abs(gr) < 2.5) continue;
+    x.strokeStyle = gr < 0 ? '#3ecf6e' : '#ff5a4e'; x.lineWidth = 4; x.beginPath(); x.moveTo(px(pts[i - 1][0]), py(pts[i - 1][1])); x.lineTo(px(pts[i][0]), py(pts[i][1])); x.stroke();
+  }
+  if (yo != null) { x.strokeStyle = '#ffcc33'; x.setLineDash([4, 4]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(px(yo), 8); x.lineTo(px(yo), h - 8); x.stroke(); x.setLineDash([]); }
+}
+// Mapa sin internet: el recorrido proyectado y coloreado por rendimiento
+const colorKml = (kml, cut) => cut ? '#5ab4ff' : kml == null ? '#6c7789' : kml >= 25 ? '#3ecf6e' : kml >= 15 ? '#ffc233' : '#ff5a4e';
+let mapaSel = null;
+function dibujarMapa(pts, titulo, segs) {
+  $('mapaTit').textContent = titulo;
+  const c = $('cMapa'), { x, w, h } = lineas(c, [], 0, 1);
+  const P = segs ? segs.map(sg => ({ la: sg.la, lo: sg.lo, k: sg.km > 0.05 && sg.L > 0 ? sg.km / sg.L : null, cut: sg.tt > 2 && sg.cut / sg.tt > 0.7 }))
+    : pts.map(p => ({ la: p.la, lo: p.lo, k: p.L > 0.00001 && p.d > 0 ? p.d / 1000 / p.L : null, cut: p.tt > 0.5 && p.cut / p.tt > 0.7 }));
+  if (P.length < 2) { x.fillStyle = '#6c7789'; x.font = '13px system-ui'; x.textAlign = 'center'; x.fillText('Sin recorrido todavía', w / 2, h / 2); return; }
+  const la0 = prom(P.map(p => p.la)), kx = Math.cos(rad(la0));
+  const X = P.map(p => p.lo * kx), Y = P.map(p => p.la), xmn = Math.min(...X), xmx = Math.max(...X), ymn = Math.min(...Y), ymx = Math.max(...Y);
+  const esc = Math.min((w - 24) / Math.max(1e-9, xmx - xmn), (h - 24) / Math.max(1e-9, ymx - ymn));
+  const ox = (w - (xmx - xmn) * esc) / 2, oy = (h - (ymx - ymn) * esc) / 2;
+  const px = i => ox + (X[i] - xmn) * esc, py = i => h - oy - (Y[i] - ymn) * esc;
+  x.lineWidth = 4; x.lineCap = 'round';
+  for (let i = 1; i < P.length; i++) { x.strokeStyle = colorKml(P[i].k, P[i].cut); x.beginPath(); x.moveTo(px(i - 1), py(i - 1)); x.lineTo(px(i), py(i)); x.stroke(); }
+  x.fillStyle = '#ffffff'; x.beginPath(); x.arc(px(0), py(0), 5, 0, 7); x.fill();
+  x.fillStyle = '#ffcc33'; x.beginPath(); x.arc(px(P.length - 1), py(P.length - 1), 6, 0, 7); x.fill();
+  // escala
+  const m = 1000 * (Math.pow(10, Math.floor(Math.log10(Math.max(0.1, (w / 4) / esc * 111.32))))) / 1000;
+  const kmEsc = m / 111.32, lpx = kmEsc * esc;
+  x.strokeStyle = '#a9b3c2'; x.lineWidth = 2; x.beginPath(); x.moveTo(10, h - 10); x.lineTo(10 + lpx, h - 10); x.stroke();
+  x.fillStyle = '#a9b3c2'; x.font = '11px system-ui'; x.textAlign = 'left'; x.fillText(m >= 1 ? m + ' km' : m * 1000 + ' m', 12, h - 14);
+}
+async function listarRutas() {
+  if (!rutas.length) return;
+  let t = '<table><tr><th>Ruta</th><th>km</th><th>Pasadas</th><th>km/L</th><th></th></tr>';
+  rutas.forEach((R, i) => {
+    const km = R.segs.reduce((a, sg) => a + sg.km, 0), L = R.segs.reduce((a, sg) => a + sg.L, 0);
+    t += '<tr><td>' + R.nombre + '</td><td>' + R.km.toFixed(1) + '</td><td>' + R.pasadas + '</td><td>' + (L > 0.01 ? (km / L).toFixed(1) : '—') + '</td><td><button class="btn" style="padding:3px 10px;min-height:34px" data-r="' + i + '">Ver</button></td></tr>';
+  });
+  $('rutasLista').innerHTML = t + '</table>';
+  $('rutasLista').querySelectorAll('button[data-r]').forEach(b => b.onclick = () => verRuta(rutas[+b.dataset.r]));
+}
+function verRuta(R) {
+  mapaSel = R.id;
+  dibujarMapa(null, 'Ruta: ' + R.nombre, R.segs);
+  // tramos donde más se gasta (con datos de al menos 0,2 km)
+  const T = R.segs.map((sg, i) => ({ i, sg, kml: sg.km >= 0.2 && sg.L > 0 ? sg.km / sg.L : null })).filter(x => x.kml != null);
+  let h = '<p style="font-size:13px">' + R.pasadas + ' pasadas · ' + R.segs.length + ' tramos de 200 m. La pendiente sale del promedio de la altura del GPS en todas las pasadas.</p>';
+  if (T.length >= 5) {
+    const peores = [...T].sort((a, b) => a.kml - b.kml).slice(0, 3);
+    h += '<h2 style="margin-top:10px">Tramos donde más gastas</h2><table><tr><th>km</th><th>Pend.</th><th>km/L</th><th>Vel.</th><th>Tu mejor</th></tr>';
+    peores.forEach(x => {
+      const sg = x.sg;
+      h += '<tr><td>' + (sg.d / 1000).toFixed(1) + '</td><td>' + (sg.pend != null ? (sg.pend > 0 ? '+' : '') + sg.pend + '%' : '—') + '</td><td>' + x.kml.toFixed(1) + '</td><td>' + (sg.km > 0 ? Math.round(sg.vS / sg.km) : '—') + '</td><td>' + (sg.best ? sg.best.kml + ' a ' + sg.best.v : '—') + '</td></tr>';
+    });
+    h += '</table><p style="font-size:13px">Donde tu mejor marca fue a menor velocidad, ir más lento ahí te ahorra bencina. En subidas fuertes, lo normal es gastar más: lo importante es no perseguir la velocidad.</p>';
+  }
+  h += '<div class="fila" style="margin-top:8px"><button class="btn" id="bRenRuta">Cambiar nombre</button><button class="btn rojo" id="bBorRuta">Borrar ruta</button></div>';
+  $('mapaDet').innerHTML = h;
+  $('bRenRuta').onclick = async () => { const n = prompt('Nombre de la ruta (por ejemplo «Casa → Trabajo»):', R.nombre); if (n && n.trim()) { R.nombre = n.trim().slice(0, 40); await DB.poner('rutas', R); listarRutas(); verRuta(R); } };
+  $('bBorRuta').onclick = async () => { if (!confirm('¿Borrar la ruta «' + R.nombre + '»? Los viajes se mantienen.')) return; await DB.borrar('rutas', R.id); rutas = rutas.filter(x => x !== R); if (viaje.ruta === R) viaje.ruta = null; mapaSel = null; $('mapaDet').innerHTML = ''; listarRutas(); if (!rutas.length) $('rutasLista').innerHTML = '<p style="font-size:13px">Todavía no hay rutas.</p>'; pintarViaje(); };
+  $('cMapa').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+async function listarViajes() {
+  const V = (await DB.todos('viajes')).filter(v => !v.enCurso).sort((a, b) => b.f - a.f);
+  if (!V.length) { $('viajesLista').innerHTML = '<p style="font-size:13px">Aún no hay viajes.</p>'; return; }
+  const nomRuta = id => { const R = rutas.find(r => r.id === id); return R ? R.nombre : '—'; };
+  let t = '<table><tr><th>Fecha</th><th>km</th><th>km/L</th><th>Eco</th><th></th></tr>';
+  V.slice(0, 30).forEach(v => {
+    const f = new Date(v.f);
+    t += '<tr><td>' + f.toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit' }) + ' ' + f.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) + '<br><small style="color:var(--ink3)">' + nomRuta(v.ruta) + '</small></td><td>' + v.km.toFixed(1) + '</td><td>' +
+      (v.L > 0.01 ? (v.km / v.L).toFixed(1) : '—') + '</td><td>' + (puntaje(v) != null ? puntaje(v) : '—') + '</td><td><button class="btn" style="padding:3px 10px;min-height:34px" data-v="' + v.id + '">Ver</button></td></tr>';
+  });
+  $('viajesLista').innerHTML = t + '</table>';
+  $('viajesLista').querySelectorAll('button[data-v]').forEach(b => b.onclick = () => verViaje(V.find(v => v.id === +b.dataset.v)));
+}
+function verViaje(v) {
+  mapaSel = v.id;
+  dibujarMapa(v.pts, 'Viaje del ' + new Date(v.f).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }));
+  const precio = aj('precio') || 1300, R = rutas.find(r => r.id === v.ruta);
+  let comp = '';
+  if (R && v.L > 0.01) {
+    const otros = []; // otros viajes de la misma ruta se comparan en la lista; aquí, contra el promedio de la ruta
+    const km = R.segs.reduce((a, sg) => a + sg.km, 0), L = R.segs.reduce((a, sg) => a + sg.L, 0);
+    if (L > 0.01 && R.pasadas >= 2) { const d = (v.km / v.L) / (km / L) - 1; comp = '<p>Comparado con tu promedio en «' + R.nombre + '»: <b>' + (d >= 0 ? '+' : '') + Math.round(d * 100) + ' %</b> de rendimiento.</p>'; }
+  }
+  $('mapaDet').innerHTML = '<table>' +
+    '<tr><td>Distancia</td><td>' + v.km.toFixed(1) + ' km</td></tr>' +
+    '<tr><td>Tiempo en movimiento</td><td>' + Math.round(v.movT / 60) + ' min</td></tr>' +
+    (v.L > 0.01 ? '<tr><td>Bencina</td><td>' + v.L.toFixed(2) + ' L · ' + pesos(v.L * precio) + '</td></tr><tr><td>Rendimiento</td><td><b>' + (v.km / v.L).toFixed(1) + ' km/L</b></td></tr>' : '<tr><td>Bencina</td><td>sin datos del auto</td></tr>') +
+    (v.movT > 30 ? '<tr><td>Tiempo sin inyectar</td><td>' + Math.round(v.cutT / v.movT * 100) + ' %</td></tr>' : '') +
+    (puntaje(v) != null ? '<tr><td>Puntaje de manejo eficiente</td><td><b>' + puntaje(v) + ' / 100</b></td></tr>' : '') +
+    (v.bruscas != null ? '<tr><td>Acelerones / frenazos</td><td>' + v.bruscas + ' / ' + v.frenadas + '</td></tr><tr><td>Paradas</td><td>' + v.paradas + '</td></tr>' : '') +
+    (v.ralT > 30 ? '<tr><td>Detenido en ralentí</td><td>' + Math.round(v.ralT / 60) + ' min' + (v.ralL > 0.005 ? ' · ' + v.ralL.toFixed(2) + ' L (' + pesos(v.ralL * precio) + ')' : '') + '</td></tr>' : '') +
+    (v.velCorr ? '<tr><td>Velocímetro vs. GPS</td><td>' + ((v.velCorr - 1) * 100 >= 0 ? '+' : '') + ((v.velCorr - 1) * 100).toFixed(1) + ' %</td></tr>' : '') +
+    '</table>' + comp + '<div class="fila" style="margin-top:8px"><button class="btn" id="bGpx">Descargar GPX</button><button class="btn rojo" id="bBorViaje">Borrar viaje</button></div>';
+  $('mapaDet').innerHTML += consejosViaje(v);
+  $('bGpx').onclick = () => descargarGpx(v);
+  $('bBorViaje').onclick = async () => { if (!confirm('¿Borrar este viaje?')) return; await DB.borrar('viajes', v.id); mapaSel = null; $('mapaDet').innerHTML = ''; listarViajes(); pintarViaje(); };
+  $('cMapa').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function consejosViaje(v) {
+  if (!v.conAuto || v.movT < 120) return '';
+  const min = v.movT / 60, precio = aj('precio') || 1300, c = [];
+  if (v.bruscas / min > 0.15) c.push('Tuviste ' + v.bruscas + ' acelerones fuertes. Acelerar a medio pedal y pasar los cambios a 2500–3000 rpm gasta bastante menos.');
+  if (v.frenadas / min > 0.15) c.push(v.frenadas + ' frenazos: mira más adelante y suelta antes; cada frenazo es bencina que se pierde en calor.');
+  if (v.ralT > 300) c.push('Estuviste ' + Math.round(v.ralT / 60) + ' min detenido con el motor en marcha' + (v.ralL > 0.01 ? ' (' + v.ralL.toFixed(2) + ' L, ' + pesos(v.ralL * precio) + ')' : '') + '. En esperas largas conviene apagar.');
+  if (v.cutT / v.movT < 0.05 && v.km > 5) c.push('Casi no usaste el corte de inyección: en bajadas y al acercarte a un semáforo suelta el acelerador en cambio (no en neutro) y el auto anda gratis.');
+  if ((v.sobreT || 0) / v.movT > 0.25) c.push('Fuiste un buen rato sobre la velocidad ideal. Bajar 10 km/h en carretera ahorra cerca de 10–15 %.');
+  if (!c.length) c.push('¡Muy buen manejo! Sigue igual.');
+  return '<h2 style="margin-top:10px">Cómo mejorar</h2><ul style="margin:4px 0;padding-left:18px;font-size:14px">' + c.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+}
+function descargarGpx(v) {
+  const esc = t => String(t).replace(/[<&>]/g, c => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;' }[c]));
+  let g = '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Salud Alto" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>' + esc('Viaje ' + new Date(v.f).toLocaleString('es-CL')) + '</name><trkseg>\n';
+  v.pts.forEach(p => { g += '<trkpt lat="' + p.la + '" lon="' + p.lo + '">' + (p.al != null ? '<ele>' + p.al + '</ele>' : '') + '<time>' + new Date(p.t).toISOString() + '</time>' + '<desc>' + (p.v != null ? p.v + ' km/h' : '') + (p.L > 0 && p.d > 0 ? ' · ' + (p.d / 1000 / p.L).toFixed(1) + ' km/L' : '') + '</desc></trkpt>\n'; });
+  g += '</trkseg></trk>\n</gpx>\n';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([g], { type: 'application/gpx+xml' }));
+  a.download = 'alto-viaje-' + new Date(v.f).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.gpx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function pintarVelGps() {
+  const vc = viaje.activo && viaje.velCmp.length >= 20 ? med(viaje.velCmp) : +(leerAj('velCorr') || 0);
+  if (!vc) return;
+  const pct = (vc - 1) * 100;
+  $('velGps').innerHTML = 'La velocidad de la ECU marca <b>' + (pct >= 0 ? '+' : '') + pct.toFixed(1) + ' %</b> respecto al GPS.' +
+    (Math.abs(pct) > 2 ? ' A 100 km/h en la ECU vas realmente a <b>' + Math.round(100 / vc) + ' km/h</b>. Suele deberse a la medida o el desgaste de los neumáticos.' : ' Prácticamente exacta.');
+}
+setInterval(() => { if (vista === 'ruta') pintarVelGps(); }, 5000);
+// GPS simulado para el modo demo: un camino con subidas y bajadas
+let gpsDemoT = null;
+function iniciarGpsDemo() {
+  let la = -36.6, lo = -72.1, d = 0, tPrev = performance.now();
+  clearInterval(gpsDemoT);
+  gpsDemoT = setInterval(() => {
+    if (!viaje.activo) return clearInterval(gpsDemoT);
+    const now = performance.now(), dt = (now - tPrev) / 1000; tPrev = now;
+    const vms = (cur ? cur.v : 0) / 3.6, paso = vms * dt; d += paso;
+    const hd = 20 + 40 * Math.sin(d / 3000);
+    la += paso * Math.cos(rad(hd)) / 111320; lo += paso * Math.sin(rad(hd)) / (111320 * Math.cos(rad(la)));
+    const al = 200 + 30 * Math.sin(d / 900) + 8 * Math.sin(d / 230);
+    alGps({ coords: { latitude: la, longitude: lo, altitude: al + (Math.random() - 0.5) * 3, accuracy: 6, speed: vms } });
+  }, 1000);
+}
+// Al abrir: cargar rutas y cerrar un viaje que quedó a medias (app cerrada o teléfono apagado)
+(async () => {
+  try {
+    rutas = (await DB.todos('rutas')) || [];
+    rutas.forEach(pendientes);
+    for (const v of (await DB.todos('viajes')).filter(v => v.enCurso)) {
+      if (v.km < 0.3) { await DB.borrar('viajes', v.id); continue; }
+      await asignarRuta(v); v.enCurso = false; await DB.poner('viajes', v);
+    }
+  } catch (e) { logC('!', 'rutas: ' + e.message); }
+})();
+
 // ================= Códigos de falla =================
 const DTC_TXT = {
   P0105: 'Sensor de presión de admisión (MAP): circuito', P0106: 'Sensor MAP: rango/funcionamiento', P0107: 'Sensor MAP: señal baja', P0108: 'Sensor MAP: señal alta',
@@ -1759,10 +2336,10 @@ function grafByte() {
 $('bCsv').onclick = () => {
   if (!registro.length) { toast('Todavía no hay lecturas'); return; }
   const t0 = registro[0].s.t;
-  let csv = 'seg;rpm;kmh;marcha;temp_c;map_kpa;baro_kpa;acel_pct;avance_grados;carga;iny_ms;bateria_v;combustible_pct;l_h;bytes\n';
+  let csv = 'seg;rpm;kmh;marcha;temp_c;map_kpa;baro_kpa;acel_pct;avance_grados;carga;iny_ms;bateria_v;combustible_pct;l_h;lat;lon;alt_m;bytes\n';
   registro.forEach(({ s, raw }) => {
     csv += [((s.t - t0) / 1000).toFixed(2), s.rpm, s.v, s.g, s.ect.toFixed(0), s.map, s.baro, s.tps.toFixed(1), s.adv.toFixed(1), s.load, s.pw.toFixed(3),
-      s.volt != null ? s.volt.toFixed(2) : '', s.fuel != null ? s.fuel.toFixed(0) : '', s.lh.toFixed(2), Array.from(raw, b => b.toString(16).padStart(2, '0')).join(' ')].join(';').replace(/\./g, ',') + '\n';
+      s.volt != null ? s.volt.toFixed(2) : '', s.fuel != null ? s.fuel.toFixed(0) : '', s.lh.toFixed(2), s.la != null ? s.la.toFixed(6) : '', s.lo != null ? s.lo.toFixed(6) : '', s.al != null ? Math.round(s.al) : '', Array.from(raw, b => b.toString(16).padStart(2, '0')).join(' ')].join(';').replace(/\./g, ',') + '\n';
   });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
@@ -1856,6 +2433,7 @@ function iniciarDemo() {
 function pararDemo() {
   if (!demo) return;
   clearInterval(demo); demo = null; estado('Sin conexión', ''); $('bDemo').textContent = 'Modo demo (sin auto)';
+  if (viaje.activo && viaje.demo) terminarViaje();
   if (prueba.estado !== 'quieto') prueba.cancelar('Se detuvo el modo demo');
   // que nada simulado se mezcle con los datos reales (salud, CSV, combustible, batería)
   volt = null; cur = null; ultD = null; ultLargo = null; tUlt = 0; hz = 0; kmlF = null;
