@@ -222,6 +222,19 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
     <p style="font-size:13px" id="ecoMin"></p>
   </div>
   <div class="card">
+    <h2>Precio de la bencina en línea</h2>
+    <div class="gran" id="pcPrecio" style="font-size:44px">-- <small style="font-size:16px;color:var(--ink3)">$/L</small></div>
+    <p id="pcInfo" style="text-align:center;font-size:13px;margin:2px 0 8px">&nbsp;</p>
+    <div class="fila" style="font-size:14px"><label style="flex:1">Usar precio en línea</label><select id="pcAuto" class="sel" style="width:150px"><option value="si">Sí</option><option value="no">No (el de Ajustes)</option></select></div>
+    <div class="fila" style="margin-top:6px;font-size:14px"><label style="flex:1">Región</label><select id="pcReg" class="sel" style="width:190px;text-align:left"></select></div>
+    <div class="fila" style="margin-top:6px;font-size:14px"><label style="flex:1">Comuna</label><select id="pcCom" class="sel" style="width:190px;text-align:left"><option value="">Toda la región</option></select></div>
+    <div class="fila" style="margin-top:6px;font-size:14px"><label style="flex:1">Bencina</label><select id="pcOct" class="sel" style="width:150px"><option value="93">93</option><option value="95">95</option><option value="97">97</option></select></div>
+    <div class="fila" style="margin-top:6px;font-size:14px"><label style="flex:1">Calcular con</label><select id="pcModo" class="sel" style="width:150px"><option value="prom">Promedio</option><option value="min">La más barata</option></select></div>
+    <div class="fila" style="margin-top:8px"><button class="btn" id="bPc">Actualizar ahora</button></div>
+    <div id="pcEst" style="margin-top:8px"></div>
+    <div class="nota">Fuente: preciocombustible.cl (datos de la CNE, bencinaenlinea.cl), se actualiza a diario. Sin internet usa el último precio descargado.</div>
+  </div>
+  <div class="card">
     <h2>Calcula tu viaje</h2>
     <div class="fila"><label style="flex:1">Distancia (km)</label><input id="ecoKm" type="number" inputmode="numeric" value="200" style="width:90px;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;text-align:right"></div>
     <div id="ecoViaje" style="margin-top:8px"></div>
@@ -372,7 +385,7 @@ const fx = (x, d = 0) => x == null || isNaN(x) ? '--' : x.toFixed(d);
 function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', ms); }
 
 // ---------------- Ajustes ----------------
-const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje'];
+const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje', 'pcAuto', 'pcOct', 'pcModo'];
 function leerAj(k) { try { return localStorage.getItem('sa_' + k); } catch (e) { return null; } }
 function guardarAj(k, v) { try { localStorage.setItem('sa_' + k, v); return true; } catch (e) { return false; } }
 AJ.forEach(k => { const v = leerAj(k); if (v != null && v !== '') $(k).value = v; $(k).onchange = () => { if ($(k).value.trim() === '') $(k).value = $(k).defaultValue; guardarAj(k, $(k).value); }; });
@@ -390,7 +403,7 @@ $('nav').onclick = e => {
   document.querySelectorAll('.vista').forEach(x => x.classList.toggle('on', x.id === 'v-' + vista));
   document.querySelectorAll('canvas').forEach(c => c._w = 0);
   if (vista === 'salud') pintarSalud();
-  if (vista === 'ahorro') pintarAhorro();
+  if (vista === 'ahorro') { pintarAhorro(); precioEnLinea(false); }
   if (vista === 'ruta') { pintarViaje(); listarRutas(); listarViajes(); }
   if (vista === 'acel') { pintarHistorial(); if (ultimoRes && $('cardRes').style.display !== 'none') grafRun(ultimoRes); }
   if (vista === 'bytes') armarBytes();
@@ -2155,6 +2168,96 @@ function iniciarGpsDemo() {
     }
   } catch (e) { logC('!', 'rutas: ' + e.message); }
 })();
+
+
+// ================= Precio de la bencina en línea (preciocombustible.cl, datos CNE) =================
+const PC_URL = 'https://preciocombustible.cl/region/';
+const PC_REG = [['arica-y-parinacota', 'Arica y Parinacota'], ['tarapaca', 'Tarapacá'], ['antofagasta', 'Antofagasta'], ['atacama', 'Atacama'], ['coquimbo', 'Coquimbo'],
+  ['valparaiso', 'Valparaíso'], ['metropolitana', 'Metropolitana'], ['ohiggins', "O'Higgins"], ['maule', 'Maule'], ['nuble', 'Ñuble'], ['biobio', 'Biobío'],
+  ['araucania', 'La Araucanía'], ['los-rios', 'Los Ríos'], ['los-lagos', 'Los Lagos'], ['aysen', 'Aysén'], ['magallanes', 'Magallanes']];
+$('pcReg').innerHTML = PC_REG.map(r => '<option value="' + r[0] + '">' + r[1] + '</option>').join('');
+$('pcReg').value = leerAj('pcReg') || 'los-lagos';
+const numCL = t => +String(t).replace(/[$.\s]/g, '').replace(',', '.');
+async function pcBajar(ruta) {
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 12000);
+  try { const r = await fetch(PC_URL + ruta + '.md', { signal: ctl.signal, cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.text(); }
+  finally { clearTimeout(to); }
+}
+// Lee la página en Markdown: promedios, comunas y estaciones
+function pcLeer(md) {
+  const out = { act: (md.match(/Actualizado el ([^.]+)\./) || [])[1] || '', prom: {}, comunas: [], est: [] };
+  for (const m of md.matchAll(/^\|\s*(93|95|97|DI|KE)\s*\|\s*(\$[\d.]+)\s*\|\s*(\$[\d.]+)\s*\|\s*(\$[\d.]+)\s*\|/gm))
+    out.prom[m[1]] = { prom: numCL(m[2]), min: numCL(m[3]), max: numCL(m[4]) };
+  for (const m of md.matchAll(/^- \[([^\]]+)\]\(https:\/\/preciocombustible\.cl\/region\/[^/]+\/([^/)]+)\/?\):\s*(\d+)/gm)) out.comunas.push({ nom: m[1], slug: m[2], n: +m[3] });
+  for (const m of md.matchAll(/^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*((?:A?(?:93|95|97|DI|KE) \$[\d.]+,?\s*)+)\|/gm)) {
+    const pr = {}; for (const q of m[3].matchAll(/(A?)(93|95|97|DI|KE) (\$[\d.]+)/g)) pr[q[1] + q[2]] = numCL(q[3]);
+    out.est.push({ marca: m[1], dir: m[2], pr });
+  }
+  return out;
+}
+async function pcComunas(reg) {
+  const md = await pcBajar(reg), d = pcLeer(md);
+  try { localStorage.setItem('sa_pcComunas', JSON.stringify({ reg, c: d.comunas })); } catch (e) {}
+  return d;
+}
+function pcLlenarComunas(lista, sel) {
+  $('pcCom').innerHTML = '<option value="">Toda la región</option>' + lista.map(c => '<option value="' + c.slug + '">' + c.nom + ' (' + c.n + ')</option>').join('');
+  $('pcCom').value = lista.some(c => c.slug === sel) ? sel : '';
+}
+function pcPintar(c) {
+  if (!c) return;
+  $('pcPrecio').innerHTML = pesos(c.precio).replace('$', '$ ') + ' <small style="font-size:16px;color:var(--ink3)">por litro</small>';
+  const h = Math.round((Date.now() - c.f) / 3600000);
+  $('pcInfo').textContent = 'Bencina ' + c.oct + ' · ' + (c.modo === 'min' ? 'la más barata' : 'promedio') + ' en ' + c.lugar + ' · datos del ' + c.act + (h >= 24 ? ' (descargado hace ' + Math.round(h / 24) + ' días)' : '');
+  let t = '';
+  if (c.est && c.est.length) {
+    t = '<h2 style="margin-top:6px">Más baratas en ' + c.lugar + ' (' + c.oct + ')</h2><table><tr><th>Estación</th><th>$/L</th></tr>' +
+      c.est.map(e => '<tr><td>' + e.marca + ' · ' + e.dir + (e.auto ? ' <small style="color:var(--ink3)">(autoservicio)</small>' : '') + '</td><td>' + pesos(e.p) + '</td></tr>').join('') + '</table>';
+    if (c.ahorroLleno > 50) t += '<p style="font-size:13px">Entre la más barata y la más cara de ' + c.lugar + ' hay ' + pesos(c.dif) + ' por litro: en un estanque lleno del Alto (35 L) son <b>' + pesos(c.ahorroLleno) + '</b>.</p>';
+  }
+  $('pcEst').innerHTML = t;
+}
+let pcCorriendo = false;
+async function precioEnLinea(forzar) {
+  let c = null; try { c = JSON.parse(leerAj('pcCache') || 'null'); } catch (e) {}
+  const reg = $('pcReg').value, com = $('pcCom').value, oct = $('pcOct').value, modo = $('pcModo').value;
+  const igual = c && c.reg === reg && c.com === com && c.oct === oct && c.modo === modo;
+  if (c) pcPintar(c);
+  if (!forzar && igual && Date.now() - c.f < 3 * 3600000) return;
+  if (pcCorriendo || !navigator.onLine) { if (forzar && !navigator.onLine) toast('Sin internet: uso el último precio descargado'); return; }
+  pcCorriendo = true; $('bPc').disabled = true; $('bPc').textContent = 'Descargando…';
+  try {
+    const d = pcLeer(await pcBajar(com ? reg + '/' + com : reg));
+    if (!com && d.comunas.length) { try { localStorage.setItem('sa_pcComunas', JSON.stringify({ reg, c: d.comunas })); } catch (e) {} if ($('pcCom').options.length <= 1) pcLlenarComunas(d.comunas, ''); }
+    const P = d.prom[oct]; if (!P) throw new Error('la página no trae el precio de la ' + oct);
+    const lugar = com ? ($('pcCom').selectedOptions[0].textContent.replace(/ \(\d+\)$/, '')) : $('pcReg').selectedOptions[0].textContent;
+    const est = d.est.flatMap(e => [[oct, false], ['A' + oct, true]].filter(([k]) => e.pr[k]).map(([k, a]) => ({ marca: e.marca, dir: e.dir, p: e.pr[k], auto: a })))
+      .sort((a, b) => a.p - b.p).slice(0, 5);
+    c = { f: Date.now(), reg, com, oct, modo, act: d.act, lugar, precio: modo === 'min' ? P.min : P.prom, est, dif: P.max - P.min, ahorroLleno: (P.max - P.min) * 35 };
+    guardarAj('pcCache', JSON.stringify(c));
+    if ($('pcAuto').value === 'si') { $('precio').value = c.precio; guardarAj('precio', String(c.precio)); }
+    pcPintar(c);
+    if (vista === 'ahorro') pintarAhorro();
+    if (forzar) toast('Precio actualizado: ' + pesos(c.precio) + ' por litro');
+  } catch (e) {
+    $('pcInfo').textContent = 'No pude descargar el precio (' + (e.name === 'AbortError' ? 'sin respuesta' : e.message) + ')' + (c ? '. Uso el último: ' + pesos(c.precio) : '');
+  } finally { pcCorriendo = false; $('bPc').disabled = false; $('bPc').textContent = 'Actualizar ahora'; }
+}
+(function () {
+  let lc = null; try { lc = JSON.parse(localStorage.getItem('sa_pcComunas') || 'null'); } catch (e) {}
+  if (lc && lc.reg === $('pcReg').value) pcLlenarComunas(lc.c, leerAj('pcCom') || '');
+})();
+$('pcReg').onchange = async () => {
+  guardarAj('pcReg', $('pcReg').value); guardarAj('pcCom', ''); pcLlenarComunas([], '');
+  try { const d = await pcComunas($('pcReg').value); pcLlenarComunas(d.comunas, ''); } catch (e) {}
+  precioEnLinea(true);
+};
+$('pcCom').onchange = () => { guardarAj('pcCom', $('pcCom').value); precioEnLinea(true); };
+['pcOct', 'pcModo'].forEach(k => $(k).addEventListener('change', () => precioEnLinea(true)));
+$('pcAuto').addEventListener('change', () => { if ($('pcAuto').value === 'si') precioEnLinea(true); });
+$('bPc').onclick = () => precioEnLinea(true);
+window.addEventListener('online', () => precioEnLinea(false));
+setTimeout(() => precioEnLinea(false), 1500);
 
 // ================= Códigos de falla =================
 const DTC_TXT = {
