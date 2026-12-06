@@ -102,11 +102,47 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
 .sel{width:96px;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit;text-align:right}
 .resumen .ok b{color:var(--ok)}.resumen .warn b{color:var(--warn)}.resumen .bad b{color:var(--bad)}
 @media (min-width:640px){.grid{grid-template-columns:repeat(4,1fr)}.t.big{grid-column:span 2}.bytes{grid-template-columns:repeat(10,1fr)}}
+
+/* ---------- Portada tipo juego ---------- */
+#portada{position:fixed;inset:0;z-index:60;background:#050505 url(portada.webp) center top/100% auto no-repeat;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;transition:opacity .45s,transform .45s}
+#portada.fuera{opacity:0;transform:scale(1.08);pointer-events:none}
+#portada::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 45%,rgba(0,0,0,.55) 70%,rgba(0,0,0,.9) 100%);pointer-events:none}
+#pToca{position:relative;z-index:2;margin:0 auto calc(34px + env(safe-area-inset-bottom));font:800 italic 20px/1 system-ui;letter-spacing:3px;color:#fff;text-transform:uppercase;
+  text-shadow:0 0 12px #ff2a2a,0 0 2px #000;animation:pulso 1.4s ease-in-out infinite;cursor:pointer;padding:14px 22px;border:2px solid rgba(255,42,42,.7);border-radius:6px;background:rgba(0,0,0,.45);transform:skewX(-10deg)}
+@keyframes pulso{0%,100%{opacity:1}50%{opacity:.35}}
+#pMenu{position:relative;z-index:2;display:none;grid-template-columns:1fr 1fr;gap:9px;padding:14px 14px calc(16px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(12,12,14,.78),rgba(5,5,6,.96));border-top:2px solid #d81e1e;box-shadow:0 -10px 40px rgba(216,30,30,.35);max-height:62vh;overflow:auto}
+#portada.menu #pToca{display:none}#portada.menu #pMenu{display:grid;animation:subir .35s ease-out}
+@keyframes subir{from{transform:translateY(100%)}to{transform:none}}
+#pMenu button{position:relative;display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border-radius:8px;cursor:pointer;text-align:left;color:#f2f2f2;
+  font:800 italic 15px/1.1 system-ui;text-transform:uppercase;letter-spacing:.6px;background:linear-gradient(180deg,#2a2c30,#131416);border:1px solid #44474d;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 3px 0 #000;opacity:0;animation:entra .4s ease-out forwards}
+#pMenu button b{font-size:22px;font-style:normal;width:28px;text-align:center;filter:drop-shadow(0 0 4px rgba(255,60,60,.6))}
+#pMenu button small{display:block;font:500 normal 11px/1.2 system-ui;text-transform:none;letter-spacing:0;color:#a9adb5;margin-top:2px}
+#pMenu button:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 1px 0 #000;border-color:#ff3b3b}
+#pMenu button.prin{grid-column:span 2;justify-content:center;min-height:62px;font-size:18px;background:linear-gradient(180deg,#e32626,#8f0f0f);border-color:#ff6b6b;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 0 #3a0000,0 0 18px rgba(255,40,40,.45)}
+#pMenu button.prin small{color:#ffd9d9}
+@keyframes entra{from{opacity:0;transform:translateX(-18px) skewX(-8deg)}to{opacity:1;transform:none}}
+header h1{cursor:pointer}
 </style>
 </head>
 <body>
+<div id="portada">
+  <div id="pToca">Toca para empezar</div>
+  <div id="pMenu">
+    <button class="prin" data-a="conectar"><b>🔌</b><span id="pConT">Conectar al auto<small>Ediag por Bluetooth</small></span></button>
+    <button data-a="vivo"><b>◉</b><span>En vivo<small>rpm, temperatura, consumo</small></span></button>
+    <button data-a="acel"><b>⏱</b><span>Acelerar<small>0-100, potencia, marchas</small></span></button>
+    <button data-a="ruta"><b>🧭</b><span>Viaje GPS<small>ruta, consejos, mapa 3D</small></span></button>
+    <button data-a="ahorro"><b>⛽</b><span>Ahorro<small>velocidad ideal, precio</small></span></button>
+    <button data-a="salud"><b>♥</b><span>Salud<small>chequeo del motor</small></span></button>
+    <button data-a="fallas"><b>⚠</b><span>Fallas<small>leer y borrar códigos</small></span></button>
+    <button data-a="demo"><b>🎮</b><span>Modo demo<small>probar sin el auto</small></span></button>
+    <button data-a="ajustes"><b>⚙</b><span>Ajustes<small>peso, voz, precio</small></span></button>
+  </div>
+</div>
 <header>
-  <h1>Salud <span>Alto</span></h1>
+  <h1 title="Menú principal">☰ Salud <span>Alto</span></h1>
   <div id="est"><i></i><span id="estT">Sin conexión</span></div>
   <button class="btn pri" id="bCon">Conectar</button>
   <button class="ico" id="bAj" title="Ajustes">⚙</button>
@@ -2769,6 +2805,34 @@ function pararDemo() {
 $('bDemo').onclick = () => demo ? pararDemo() : iniciarDemo();
 
 window.addEventListener('resize', () => { document.querySelectorAll('canvas').forEach(c => c._w = 0); pedirDibujo(); if (vista === 'acel' && ultimoRes) requestAnimationFrame(() => grafRun(ultimoRes)); });
+
+// ================= Portada tipo juego =================
+const portada = {
+  el: $('portada'),
+  abrir(directo) {
+    const e = this.el; e.style.display = 'flex'; e.classList.remove('fuera');
+    e.classList.toggle('menu', !!directo);
+    if (directo) this.animar();
+    $('pConT').innerHTML = conectado ? 'Conectado ✓<small>' + $('estT').textContent + '</small>' : 'Conectar al auto<small>Ediag por Bluetooth</small>';
+  },
+  animar() { this.el.querySelectorAll('#pMenu button').forEach((b, i) => { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; b.style.animationDelay = (0.06 * i + 0.1) + 's'; }); },
+  cerrar() { this.el.classList.add('fuera'); setTimeout(() => { if (this.el.classList.contains('fuera')) this.el.style.display = 'none'; }, 460); },
+  ir(v) { const b = document.querySelector('#nav button[data-v="' + v + '"]'); if (b) b.click(); }
+};
+$('pToca').onclick = () => { vibrar(25); portada.el.classList.add('menu'); portada.animar(); };
+portada.el.onclick = e => { if (e.target === portada.el && !portada.el.classList.contains('menu')) $('pToca').click(); };
+$('pMenu').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  vibrar(15); const a = b.dataset.a; portada.cerrar();
+  if (a === 'conectar') { portada.ir('vivo'); if (!(conectado)) conectar(); }
+  else if (a === 'demo') { portada.ir('vivo'); if (!demo) iniciarDemo(); }
+  else if (a === 'ajustes') $('mAj').classList.add('on');
+  else portada.ir(a);
+};
+document.querySelector('header h1').onclick = () => portada.abrir(true);
+// Las pruebas automáticas y el modo demo por enlace saltan la portada
+if ((navigator.webdriver && location.hash !== '#portada') || location.hash === '#demo') portada.el.style.display = 'none';
+
 if (location.hash === '#demo') iniciarDemo();
 if (!navigator.bluetooth && !demo) estado(esIOS ? 'iPhone: sin Bluetooth web (toca Conectar)' : 'Sin Bluetooth web (toca Conectar)');
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
