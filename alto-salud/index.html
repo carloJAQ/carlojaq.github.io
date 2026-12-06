@@ -1693,6 +1693,7 @@ function viajeAuto(s) {
   viaje.conAuto = true;
   const L = s.lh * dt / 3600;
   viaje.pend.L += L; viaje.L += L;
+  { const q = viaje.pend; q.n = (q.n || 0) + 1; q.rpm = (q.rpm || 0) + s.rpm; q.tps = (q.tps || 0) + s.tps; q.map = (q.map || 0) + (s.map || 0); q.ect = (q.ect || 0) + (s.ect || 0); }
   if (s.v > 3) { viaje.pend.t += dt; viaje.movT += dt; if (s.pw < 0.05 && s.rpm > 1000) { viaje.pend.cut += dt; viaje.cutT += dt; } }
   else { viaje.ralT += dt; viaje.ralL += L; }
   // paradas, acelerones y frenazos (cambio de velocidad en ~1 s)
@@ -1787,7 +1788,8 @@ function guardarPunto(forzar) {
   const q = viaje.pend;
   viaje.pts.push({ la: +p.la.toFixed(6), lo: +p.lo.toFixed(6), al: p.al != null ? Math.round(p.al * 10) / 10 : null, d: Math.round(q.d * 10) / 10,
     L: +q.L.toFixed(5), cut: +q.cut.toFixed(2), tt: +q.t.toFixed(2), v: cur && performance.now() - cur.t < 2000 ? cur.v : (p.vg != null ? Math.round(p.vg) : null),
-    g: cur ? cur.g : 0, t: p.t });
+    g: cur ? cur.g : 0, t: p.t,
+    rpm: q.n ? Math.round(q.rpm / q.n) : null, tps: q.n ? Math.round(q.tps / q.n) : null, map: q.n ? Math.round(q.map / q.n) : null, ect: q.n ? Math.round(q.ect / q.n) : null });
   viaje.pend = { L: 0, cut: 0, t: 0, d: 0 };
   viaje.ultGuard = p;
 }
@@ -1939,7 +1941,8 @@ function adelante(desde, hasta) {
 function consejoRuta() {
   const ideal = eco.recomendar(ecoTol).r.v, vmax = aj('vmaxRuta') || 100, s = cur && performance.now() - cur.t < 2500 ? cur : null;
   const pg = pendienteViva(), g = pg ? pg.g : 0, aprox = pg && pg.fuente === 'gps' ? ' (aprox.)' : '';
-  const vObj = Math.round(clamp(ideal - g * 2, ideal - 12, vmax));
+  const plan = viaje.ruta && viaje.ruta.plan && viaje.idx >= 0 ? viaje.ruta.plan[viaje.idx] : null;
+  const vObj = plan ? Math.round(plan) : Math.round(clamp(ideal - g * 2, ideal - 12, vmax));
   const v = s ? s.v : (viaje.ult && viaje.ult.vg != null ? viaje.ult.vg : 0);
   let c = null;
   if (v < 15) c = { clave: 'quieto', nivel: 'info', txt: 'Detenido', sub: 'En ralentí también gasta: si vas a esperar más de 1 minuto, conviene apagar.' };
@@ -2071,8 +2074,16 @@ function verRuta(R) {
     });
     h += '</table><p style="font-size:13px">Donde tu mejor marca fue a menor velocidad, ir más lento ahí te ahorra bencina. En subidas fuertes, lo normal es gastar más: lo importante es no perseguir la velocidad.</p>';
   }
-  h += '<div class="fila" style="margin-top:8px"><button class="btn" id="bRenRuta">Cambiar nombre</button><button class="btn rojo" id="bBorRuta">Borrar ruta</button></div>';
+  h += '<div id="planDet"></div>';
+  h += '<div class="fila" style="margin-top:8px"><button class="btn pri" id="bPlanRuta">' + (R.plan ? 'Recalcular plan óptimo' : 'Calcular plan óptimo') + '</button><button class="btn" id="bRenRuta">Cambiar nombre</button><button class="btn rojo" id="bBorRuta">Borrar ruta</button></div>';
   $('mapaDet').innerHTML = h;
+  $('bPlanRuta').onclick = async () => {
+    const T = tramosRuta(R); if (T.length < 5) return toast('Faltan datos de altura en esta ruta');
+    const P = mostrarPlan(T, 'mismo', R.nombre); if (!P) return;
+    R.plan = P.vSeg; await DB.poner('rutas', R);
+    toast('Plan guardado: en vivo te diré la velocidad óptima de cada tramo', 4000);
+  };
+  if (R.plan) { const T = tramosRuta(R); if (T.length >= 5) mostrarPlan(T, 'mismo', R.nombre); }
   $('bRenRuta').onclick = async () => { const n = prompt('Nombre de la ruta (por ejemplo «Casa → Trabajo»):', R.nombre); if (n && n.trim()) { R.nombre = n.trim().slice(0, 40); await DB.poner('rutas', R); listarRutas(); verRuta(R); } };
   $('bBorRuta').onclick = async () => { if (!confirm('¿Borrar la ruta «' + R.nombre + '»? Los viajes se mantienen.')) return; await DB.borrar('rutas', R.id); rutas = rutas.filter(x => x !== R); if (viaje.ruta === R) viaje.ruta = null; mapaSel = null; $('mapaDet').innerHTML = ''; listarRutas(); if (!rutas.length) $('rutasLista').innerHTML = '<p style="font-size:13px">Todavía no hay rutas.</p>'; pintarViaje(); };
   $('cMapa').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2109,9 +2120,16 @@ function verViaje(v) {
     (v.bruscas != null ? '<tr><td>Acelerones / frenazos</td><td>' + v.bruscas + ' / ' + v.frenadas + '</td></tr><tr><td>Paradas</td><td>' + v.paradas + '</td></tr>' : '') +
     (v.ralT > 30 ? '<tr><td>Detenido en ralentí</td><td>' + Math.round(v.ralT / 60) + ' min' + (v.ralL > 0.005 ? ' · ' + v.ralL.toFixed(2) + ' L (' + pesos(v.ralL * precio) + ')' : '') + '</td></tr>' : '') +
     (v.velCorr ? '<tr><td>Velocímetro vs. GPS</td><td>' + ((v.velCorr - 1) * 100 >= 0 ? '+' : '') + ((v.velCorr - 1) * 100).toFixed(1) + ' %</td></tr>' : '') +
-    '</table>' + comp + '<div class="fila" style="margin-top:8px"><button class="btn" id="bGpx">Descargar GPX</button><button class="btn rojo" id="bBorViaje">Borrar viaje</button></div>';
+    '</table>' + comp + '<div id="planDet"></div>' +
+    '<h2 style="margin-top:10px">Descargar el viaje</h2><p style="font-size:13px">Cada punto GPS (cada 25 m) con altura, pendiente, velocidad, rpm, marcha, acelerador, bencina y la velocidad óptima del plan.</p>' +
+    '<div class="fila" style="flex-wrap:wrap;gap:8px"><button class="btn" id="bCsvV">Tabla CSV (Excel)</button><button class="btn" id="bKml">Google Earth 3D</button><button class="btn" id="bGpx">GPX</button><button class="btn" id="bJsonV">JSON</button></div>' +
+    '<div class="fila" style="margin-top:8px"><button class="btn rojo" id="bBorViaje">Borrar viaje</button></div>';
   $('mapaDet').innerHTML += consejosViaje(v);
   $('bGpx').onclick = () => descargarGpx(v);
+  $('bCsvV').onclick = () => descargarCsvViaje(v);
+  $('bKml').onclick = () => descargarKml(v);
+  $('bJsonV').onclick = () => bajarArchivo(JSON.stringify(datosViaje(v), null, 1), 'application/json', nombreViaje(v) + '.json');
+  { const T = tramosViaje(v); if (T.length >= 5) mostrarPlan(T, 'mismo'); }
   $('bBorViaje').onclick = async () => { if (!confirm('¿Borrar este viaje?')) return; await DB.borrar('viajes', v.id); mapaSel = null; $('mapaDet').innerHTML = ''; listarViajes(); pintarViaje(); };
   $('cMapa').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
@@ -2126,6 +2144,210 @@ function consejosViaje(v) {
   if (!c.length) c.push('¡Muy buen manejo! Sigue igual.');
   return '<h2 style="margin-top:10px">Cómo mejorar</h2><ul style="margin:4px 0;padding-left:18px;font-size:14px">' + c.map(x => '<li>' + x + '</li>').join('') + '</ul>';
 }
+
+// ================= Plan óptimo: la velocidad de cada tramo según subidas y bajadas =================
+// Modelo físico del Alto (mismo que la pestaña Ahorro) aplicado tramo a tramo con la pendiente,
+// y programación dinámica para elegir la velocidad de cada tramo que gasta menos en el mismo tiempo.
+function bajarArchivo(txt, tipo, nombre) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: tipo }));
+  a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+}
+const nombreViaje = v => 'alto-viaje-' + new Date(v.f - new Date(v.f).getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace(/[:T]/g, '-');
+// Tramos de 200 m a partir de los puntos de un viaje
+function tramosViaje(v) {
+  const P = v.pts || [], T = []; let dc = 0;
+  P.forEach((p, k) => {
+    if (k) dc += p.d || 0;
+    const j = Math.floor(dc / SEG);
+    const t = T[j] || (T[j] = { d: j * SEG, la: p.la, lo: p.lo, km: 0, L: 0, vS: 0, vK: 0, aS: 0, aN: 0, cut: 0, tt: 0 });
+    const km = (p.d || 0) / 1000; t.km += km; t.L += p.L || 0; t.cut += p.cut || 0; t.tt += p.tt || 0;
+    if (p.v != null) { t.vS += p.v * km; t.vK += km; }
+    if (p.al != null) { t.aS += p.al; t.aN++; }
+    p._j = j; p._dc = dc;
+  });
+  for (let j = 0; j < T.length; j++) if (!T[j]) T[j] = { d: j * SEG, km: 0, L: 0, vS: 0, vK: 0, aS: 0, aN: 0, cut: 0, tt: 0 };
+  if (T.length && T[T.length - 1].km < 0.05) T.pop();
+  return completarTramos(T.map(t => ({ d: t.d, la: t.la, lo: t.lo, alt: t.aN ? t.aS / t.aN : null, vact: t.vK > 0.02 ? t.vS / t.vK : null, L: t.L, km: t.km, cut: t.cut, tt: t.tt })), !!v.conAuto);
+}
+function tramosRuta(R) {
+  return completarTramos(R.segs.map(sg => ({ d: sg.d, la: sg.la, lo: sg.lo, alt: sg.aN ? sg.aS / sg.aN : null, vact: sg.km > 0.02 ? sg.vS / sg.km : null, L: sg.L, km: sg.km, cut: sg.cut, tt: sg.tt })), true);
+}
+// Rellena alturas que faltan, suaviza (el GPS mide la altura con ±5 m) y calcula el desnivel de cada tramo
+function completarTramos(T, conL) {
+  const n = T.length; if (n < 2) return [];
+  const a = T.map(t => t.alt);
+  for (let i = 0; i < n; i++) if (a[i] == null) { let j = i; while (j < n && a[j] == null) j++; const iz = i > 0 ? a[i - 1] : (j < n ? a[j] : 0), de = j < n ? a[j] : iz; for (let k = i; k < j; k++) a[k] = iz + (de - iz) * (k - i + 1) / (j - i + 1); i = j - 1; }
+  const sua = a.map((_, i) => { let s = 0, c = 0; for (let k = i - 2; k <= i + 2; k++) if (k >= 0 && k < n) { const w = 3 - Math.abs(k - i); s += a[k] * w; c += w; } return s / c; });
+  const B = []; for (let i = 0; i <= n; i++) B.push(i === 0 ? sua[0] : i === n ? sua[n - 1] : (sua[i - 1] + sua[i]) / 2);
+  let vPrev = 60;
+  return T.map((t, i) => {
+    const largo = Math.max(50, Math.min(SEG, (t.km || 0.2) * 1000));
+    const dh = clamp(B[i + 1] - B[i], -0.12 * largo, 0.12 * largo);
+    if (t.vact != null) vPrev = t.vact;
+    return { d: t.d, la: t.la, lo: t.lo, alt: sua[i], dh, largo, g: dh / largo * 100, vact: t.vact != null ? t.vact : vPrev, L: conL ? t.L : 0, km: t.km, cut: t.cut, tt: t.tt };
+  });
+}
+// Bencina (L) y tiempo (s) para pasar un tramo entrando a va y saliendo a vb (km/h)
+function costoTramo(va, vb, largo, dh, k) {
+  const m = k.m, ms = va / 3.6, mb = vb / 3.6, vm = (ms + mb) / 2, t = largo / vm;
+  const E = m * 9.81 * (0.012 * largo + dh) + 0.5 * k.rho * k.cda * vm * vm * largo + 0.5 * m * 1.05 * (mb * mb - ms * ms);
+  const vkm = vm * 3.6, rpm = vkm * (vkm * k.r5 >= 1700 ? k.r5 : k.r4);
+  const Pfric = (1.3 + 0.25 * rpm / 1000) * 1e5 * 0.000796 * rpm / 120;
+  if (E > 0 && E / 0.9 / t > 30000) return null;                       // el Alto no tiene tanta potencia
+  const J = E > 0 ? E / 0.9 + (Pfric + 400) * t : Math.max(0, E * 0.9 + (Pfric + 400) * t);
+  return { L: J / 0.34 / 34.2e6, t, freno: E < 0 ? Math.max(0, -E * 0.9 - (Pfric + 400) * t) : 0 };
+}
+function optimizarPlan(T, modo) {
+  const rel = salud.relMed(), baro = cur && cur.baro >= 55 && cur.baro <= 108 ? cur.baro : 101.3;
+  const k = { m: (aj('peso') || 810), cda: aj('cda') || 0.62, rho: baro * 1000 / (287.05 * 293), r5: rel[5] || REL[5], r4: rel[4] || REL[4] };
+  const vmax = aj('vmaxRuta') || 100, n = T.length;
+  // Velocidad real en los bordes de cada tramo
+  const vb = []; for (let i = 0; i <= n; i++) vb.push(i === 0 ? T[0].vact : i === n ? T[n - 1].vact : (T[i - 1].vact + T[i].vact) / 2);
+  // Velocidades permitidas en cada borde: en ciudad (bajo 35) se deja como fuiste; en carretera, hasta 10 km/h más de lo que realmente anduviste ahí (curvas, pueblos) y nunca sobre el máximo
+  const G = []; for (let v = 40; v <= vmax; v += 2) G.push(v);
+  const S = vb.map((v, i) => {
+    const ciudad = (i > 0 && T[i - 1].vact < 35) || (i < n && T[i].vact < 35) || i === 0 || i === n;
+    if (ciudad) return [Math.max(10, Math.round(v))];
+    const tope = Math.min(vmax, Math.max(50, Math.min(i > 0 ? T[i - 1].vact : 999, i < n ? T[i].vact : 999) + 10));
+    const o = G.filter(x => x <= tope); return o.length ? o : [Math.round(Math.min(v, vmax))];
+  });
+  const C = [];
+  for (let i = 0; i < n; i++) { const M = []; for (const a of S[i]) { const f = []; for (const b of S[i + 1]) f.push(costoTramo(a, b, T[i].largo, T[i].dh, k)); M.push(f); } C.push(M); }
+  // Cómo fuiste tú, con el mismo modelo
+  let Lreal = 0, treal = 0, Lmed = 0, tieneL = false;
+  for (let i = 0; i < n; i++) { const c = costoTramo(vb[i], vb[i + 1], T[i].largo, T[i].dh, Object.assign({}, k)) || costoTramo(vb[i], vb[i], T[i].largo, T[i].dh, k) || { L: 0, t: T[i].largo / (vb[i] / 3.6) }; Lreal += c.L; treal += c.t; if (T[i].L > 0) { Lmed += T[i].L; tieneL = true; } }
+  const resolver = lam => {
+    let J = S[0].map(() => 0); const back = [];
+    for (let i = 0; i < n; i++) {
+      const J2 = S[i + 1].map(() => Infinity), bk = S[i + 1].map(() => -1);
+      for (let a = 0; a < S[i].length; a++) { if (J[a] === Infinity) continue; const fila = C[i][a]; for (let b = 0; b < S[i + 1].length; b++) { const c = fila[b]; if (!c) continue; const x = J[a] + c.L + lam * c.t + 0.0004 * Math.abs(S[i][a] - S[i + 1][b]); if (x < J2[b]) { J2[b] = x; bk[b] = a; } } }
+      back.push(bk); J = J2;
+    }
+    let b = 0; for (let x = 1; x < J.length; x++) if (J[x] < J[b]) b = x;
+    if (J[b] === Infinity) return null;
+    const idx = [b]; for (let i = n - 1; i >= 0; i--) { b = back[i][b]; idx.unshift(b); }
+    const vs = idx.map((x, i) => S[i][x]); let L = 0, t = 0, freno = 0;
+    for (let i = 0; i < n; i++) { const c = C[i][idx[i]][idx[i + 1]]; L += c.L; t += c.t; freno += c.freno; }
+    return { vs, L, t, freno };
+  };
+  const meta = treal * (modo === 'mas5' ? 1.05 : modo === 'mas10' ? 1.10 : 1);
+  let lo = 0, hi = 0.0005, r = resolver(hi);
+  while (r && r.t > meta && hi < 1) { hi *= 2; r = resolver(hi); }
+  let mejor = r && r.t <= meta ? r : null;
+  for (let it = 0; it < 30; it++) { const mid = (lo + hi) / 2, x = resolver(mid); if (!x) break; if (x.t <= meta) { mejor = x; hi = mid; } else lo = mid; }
+  if (!mejor) return null;
+  // Calibrar con lo que realmente gastó el auto en este viaje
+  const f = tieneL && Lreal > 0 ? Lmed / Lreal : 1;
+  const km = T.reduce((a, t) => a + t.largo, 0) / 1000;
+  return { vb: mejor.vs, vSeg: T.map((_, i) => (mejor.vs[i] + mejor.vs[i + 1]) / 2), Lplan: mejor.L * f, tplan: mejor.t, Lreal: tieneL ? Lmed : Lreal * f, treal, km, medido: tieneL, freno: mejor.freno * f, vbReal: vb };
+}
+// Tramos de subida o bajada largos, con qué velocidad entrar y salir
+function puntosClave(T, P) {
+  const out = []; let i = 0;
+  while (i < T.length) {
+    const s = T[i].g <= -2.5 ? -1 : T[i].g >= 2.5 ? 1 : 0;
+    let j = i; while (j + 1 < T.length && (s === -1 ? T[j + 1].g <= -1.5 : s === 1 ? T[j + 1].g >= 1.5 : Math.abs(T[j + 1].g) < 2.5)) j++;
+    if (s && (j - i + 1) * SEG >= 400 && prom(T.slice(i, j + 1).map(t => t.vact)) >= 40) {
+      const dh = T.slice(i, j + 1).reduce((a, t) => a + t.dh, 0), ve = Math.round(P.vb[i]), vs = Math.round(P.vb[j + 1]);
+      const vmx = Math.round(Math.max(...P.vb.slice(i, j + 2))), vmn = Math.round(Math.min(...P.vb.slice(i, j + 2)));
+      if (ve >= 45) out.push({ km0: T[i].d / 1000, km1: (T[j].d + T[j].largo) / 1000, s, g: dh / ((j - i + 1) * SEG) * 100, dh, ve, vs, vmx, vmn, vr: Math.round(prom(T.slice(i, j + 1).map(t => t.vact))) });
+    }
+    i = j + 1;
+  }
+  return out;
+}
+let planModo = 'mismo';
+function mostrarPlan(T, modo, nombreRuta) {
+  planModo = modo || planModo;
+  const P = optimizarPlan(T, planModo), e = $('planDet'); if (!e) return P;
+  if (!P) { e.innerHTML = '<p style="font-size:13px">No pude calcular un plan para este camino.</p>'; return null; }
+  const precio = aj('precio') || 1300, ah = P.Lreal - P.Lplan, pct = ah / P.Lreal * 100, dmin = (P.tplan - P.treal) / 60;
+  let h = '<h2 style="margin-top:12px">Plan óptimo para este camino</h2>' +
+    '<div class="seg" id="segPlan"><button data-m="mismo"' + (planModo === 'mismo' ? ' class="on"' : '') + '>Mismo tiempo</button><button data-m="mas5"' + (planModo === 'mas5' ? ' class="on"' : '') + '>+5 % tiempo</button><button data-m="mas10"' + (planModo === 'mas10' ? ' class="on"' : '') + '>+10 % tiempo</button></div>' +
+    '<canvas id="cPlan" height="190" style="margin-top:8px"></canvas><div class="ley"><span style="color:#5ab4ff">altura</span><span style="color:#ffcc33">cómo fuiste</span><span style="color:#3ecf6e">velocidad óptima</span></div>' +
+    '<table><tr><th></th><th>Litros</th><th>km/L</th><th>Tiempo</th></tr>' +
+    '<tr><td>' + (P.medido ? 'Cómo fuiste (medido)' : 'Cómo fuiste (estimado)') + '</td><td>' + P.Lreal.toFixed(2) + '</td><td>' + (P.km / P.Lreal).toFixed(1) + '</td><td>' + minutos(P.treal / 3600) + '</td></tr>' +
+    '<tr style="color:var(--ok);font-weight:700"><td>Con el plan</td><td>' + P.Lplan.toFixed(2) + '</td><td>' + (P.km / P.Lplan).toFixed(1) + '</td><td>' + minutos(P.tplan / 3600) + '</td></tr></table>' +
+    '<p>' + (ah > 0.005 ? 'Ahorrarías <b>' + ah.toFixed(2) + ' L (' + pct.toFixed(1) + ' %, ' + pesos(ah * precio) + ')</b>' + (Math.abs(dmin) >= 0.5 ? (dmin > 0 ? ' llegando ' + Math.round(dmin) + ' min más tarde.' : ' llegando ' + Math.round(-dmin) + ' min antes.') : ' llegando a la misma hora.') : 'Ya vas muy cerca de lo óptimo para este camino.') + '</p>' +
+    '<p style="font-size:12px;color:var(--ink3)">Calculado con el modelo físico del Alto (peso, aire, roce, motor y corte de inyección) tramo a tramo con la altura del GPS' + (P.medido ? ', ajustado a lo que realmente gastó el auto en este camino' : '') + '. Nunca propone más de 10 km/h sobre lo que tú anduviste en cada tramo (curvas, pueblos) ni más de ' + (aj('vmaxRuta') || 100) + ' km/h. En ciudad deja tu velocidad.</p>';
+  const K = puntosClave(T, P);
+  if (K.length) {
+    h += '<h2 style="margin-top:10px">Dónde está la diferencia</h2><table><tr><th>km</th><th>Tramo</th><th>Qué hacer</th></tr>';
+    K.slice(0, 15).forEach(x => {
+      const q = x.s < 0
+        ? 'Entra a ' + x.ve + ' y, sin acelerar, deja que suba hasta ' + x.vmx + (x.vr > x.vmx + 3 ? ' (fuiste a ' + x.vr + ')' : '') + '. El impulso te sirve para lo que viene.'
+        : x.vmn >= x.ve - 2 ? 'Sube parejo a ~' + x.ve + ' km/h con pedal firme, sin acelerar más' + (x.vr > x.ve + 4 ? ' (fuiste a ' + x.vr + ')' : '') + '.'
+        : 'Llega con ' + x.ve + ' y deja que baje a ' + x.vmn + ' arriba; no persigas la velocidad' + (x.vr > x.vmn + 5 ? ' (fuiste a ' + x.vr + ')' : '') + '.';
+      h += '<tr><td>' + x.km0.toFixed(1) + '–' + x.km1.toFixed(1) + '</td><td style="color:' + (x.s < 0 ? 'var(--ok)' : 'var(--bad)') + '">' + (x.s < 0 ? 'Bajada ' : 'Subida +') + x.g.toFixed(1) + ' % (' + Math.round(Math.abs(x.dh)) + ' m)</td><td>' + q + '</td></tr>';
+    });
+    h += '</table>';
+  }
+  if (P.freno > 0.02) h += '<p style="font-size:13px">Aun con el plan, en algunas bajadas sobra impulso que se pierde frenando (' + P.freno.toFixed(2) + ' L): ahí es mejor usar el freno motor que el pedal.</p>';
+  if (nombreRuta) h += '<p style="font-size:13px">Con <b>Calcular plan óptimo</b> se guarda en la ruta «' + nombreRuta + '» y, cuando vuelvas a pasar, la app te dice en vivo la velocidad de cada tramo.</p>';
+  e.innerHTML = h;
+  e.querySelectorAll('#segPlan button').forEach(b => b.onclick = () => mostrarPlan(T, b.dataset.m, nombreRuta));
+  requestAnimationFrame(() => grafPlan(T, P));
+  e._plan = P; e._T = T;
+  return P;
+}
+function grafPlan(T, P) {
+  const c = $('cPlan'); if (!c) return;
+  const al = T.map(t => t.alt), mn = Math.min(...al) - 5, mx = Math.max(...al) + 5, kmT = T[T.length - 1].d / 1000 + 0.2;
+  const vmx = Math.max(110, ...P.vb.map(v => v + 5));
+  lineas(c, [
+    { pts: T.map(t => [t.d / 1000, t.alt]), color: '#5ab4ff', min: mn, max: mx, ancho: 1.6 },
+    { pts: T.map((t, i) => [t.d / 1000, P.vbReal[i]]), color: '#ffcc33', min: 0, max: vmx, ancho: 1.6 },
+    { pts: P.vb.slice(0, -1).map((v, i) => [T[i].d / 1000, v]), color: '#3ecf6e', min: 0, max: vmx, ancho: 2.4 }
+  ], 0, kmT, { pb: 18, ejeX: Array.from({ length: 5 }, (_, i) => Math.round(kmT * i / 4)), fmtX: v => v + ' km',
+    ejeY: [{ txt: Math.round(mx) + ' m', color: '#5ab4ff' }, { txt: Math.round(vmx) + ' km/h', color: '#3ecf6e', fila: 1 }] });
+}
+// Todo el viaje en un objeto: puntos GPS + datos del auto + pendiente + velocidad óptima
+function datosViaje(v) {
+  const T = tramosViaje(v), P = T.length >= 5 ? optimizarPlan(T, 'mismo') : null;
+  const pts = (v.pts || []).map((p, i) => {
+    const t = T[p._j] || {};
+    return { n: i + 1, hora: new Date(p.t).toISOString(), lat: p.la, lon: p.lo, alt_m: p.al, alt_suave_m: t.alt != null ? +t.alt.toFixed(1) : null, dist_km: +(p._dc / 1000).toFixed(3),
+      pendiente_pct: t.g != null ? +t.g.toFixed(2) : null, vel_kmh: p.v, rpm: p.rpm ?? null, marcha: p.g || null, acel_pct: p.tps ?? null, map_kpa: p.map ?? null, temp_c: p.ect ?? null,
+      litros: p.L, km_l: p.L > 0.00001 && p.d > 0 ? +(p.d / 1000 / p.L).toFixed(1) : null, seg_sin_inyectar: p.cut, seg_en_movimiento: p.tt,
+      vel_optima_kmh: P && P.vSeg[p._j] != null ? Math.round(P.vSeg[p._j]) : null };
+  });
+  return { app: 'Salud Alto', auto: 'Suzuki Alto 800 (F8D)', fecha: new Date(v.f).toISOString(), km: +v.km.toFixed(2), litros: +v.L.toFixed(3), km_l: v.L > 0.01 ? +(v.km / v.L).toFixed(2) : null,
+    peso_kg: aj('peso'), cda_m2: aj('cda'), plan: P ? { litros_tu: +P.Lreal.toFixed(3), litros_plan: +P.Lplan.toFixed(3), min_tu: +(P.treal / 60).toFixed(1), min_plan: +(P.tplan / 60).toFixed(1) } : null,
+    tramos_200m: T.map((t, i) => ({ km: t.d / 1000, lat: t.la, lon: t.lo, alt_m: +t.alt.toFixed(1), pendiente_pct: +t.g.toFixed(2), vel_kmh: Math.round(t.vact), litros: +t.L.toFixed(4), vel_optima_kmh: P ? Math.round(P.vSeg[i]) : null })),
+    puntos: pts };
+}
+function descargarCsvViaje(v) {
+  const D = datosViaje(v); if (!D.puntos.length) return toast('El viaje no tiene puntos');
+  const cols = Object.keys(D.puntos[0]);
+  const fmt = x => x == null ? '' : typeof x === 'number' ? String(x).replace('.', ',') : x;
+  const csv = cols.join(';') + '\n' + D.puntos.map(p => cols.map(c => fmt(p[c])).join(';')).join('\n') + '\n';
+  bajarArchivo('﻿' + csv, 'text/csv', nombreViaje(v) + '.csv');
+}
+// Google Earth: el recorrido sobre el terreno en 3D, con una "pared" cuya altura es el gasto (L/100 km) y su color el rendimiento
+function descargarKml(v) {
+  const D = datosViaje(v), P = D.puntos; if (P.length < 2) return toast('El viaje no tiene puntos');
+  const col = { v: 'ff6ecf3e', a: 'ff33c2ff', r: 'ff4e5aff', c: 'ffffb45a', g: 'ff89776c' };
+  const clase = p => p.seg_en_movimiento > 0.5 && p.seg_sin_inyectar / p.seg_en_movimiento > 0.7 ? 'c' : p.km_l == null ? 'g' : p.km_l >= 25 ? 'v' : p.km_l >= 15 ? 'a' : 'r';
+  const alto = p => p.km_l ? clamp(100 / p.km_l * 8, 4, 160) : 4;
+  const esc = t => String(t).replace(/[<&>]/g, c => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;' }[c]));
+  let k = '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>' + esc('Alto ' + new Date(v.f).toLocaleString('es-CL')) + '</name>\n' +
+    '<description>' + esc(D.km + ' km · ' + (D.km_l || '--') + ' km/L. Pared: altura = consumo (8 m por cada L/100 km). Verde >25 km/L, amarillo 15-25, rojo <15, celeste sin inyectar. Línea verde arriba: velocidad óptima.') + '</description>\n';
+  for (const c in col) k += '<Style id="' + c + '"><LineStyle><color>' + col[c] + '</color><width>4</width></LineStyle><PolyStyle><color>' + col[c].replace(/^ff/, '99') + '</color></PolyStyle></Style>\n';
+  k += '<Folder><name>Rendimiento</name>\n';
+  let i = 1;
+  while (i < P.length) {
+    const c = clase(P[i]); let j = i; while (j + 1 < P.length && clase(P[j + 1]) === c && j - i < 40) j++;
+    const coords = P.slice(i - 1, j + 1).map(p => p.lon + ',' + p.lat + ',' + alto(p).toFixed(1)).join(' ');
+    k += '<Placemark><name>km ' + P[i].dist_km.toFixed(1) + '</name><description>' + esc(P[i].vel_kmh + ' km/h · ' + (P[i].km_l || '--') + ' km/L · pendiente ' + (P[i].pendiente_pct ?? '--') + ' %') + '</description><styleUrl>#' + c + '</styleUrl><LineString><extrude>1</extrude><tessellate>1</tessellate><altitudeMode>relativeToGround</altitudeMode><coordinates>' + coords + '</coordinates></LineString></Placemark>\n';
+    i = j + 1;
+  }
+  k += '</Folder>\n';
+  if (D.tramos_200m.length && D.tramos_200m[0].vel_optima_kmh != null)
+    k += '<Folder><name>Velocidad óptima</name>' + D.tramos_200m.map(t => '<Placemark><name>' + t.vel_optima_kmh + '</name><description>' + esc('km ' + t.km.toFixed(1) + ': fuiste a ' + t.vel_kmh + ', óptimo ' + t.vel_optima_kmh + ' km/h · pendiente ' + t.pendiente_pct + ' %') + '</description><Point><coordinates>' + t.lon + ',' + t.lat + ',0</coordinates></Point></Placemark>').filter((_, i) => i % 5 === 0).join('\n') + '</Folder>\n';
+  k += '</Document></kml>\n';
+  bajarArchivo(k, 'application/vnd.google-earth.kml+xml', nombreViaje(v) + '.kml');
+}
+
 function descargarGpx(v) {
   const esc = t => String(t).replace(/[<&>]/g, c => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;' }[c]));
   let g = '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Salud Alto" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>' + esc('Viaje ' + new Date(v.f).toLocaleString('es-CL')) + '</name><trkseg>\n';
