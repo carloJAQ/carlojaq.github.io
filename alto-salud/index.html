@@ -2153,6 +2153,14 @@ function adelante(desde, hasta) {
   for (let i = i0 + 1; i < S.length && S[i].d - S[i0].d <= hasta; i++) if (S[i].d - S[i0].d >= desde && S[i].pend != null) out.push(S[i]);
   return out.length ? out : null;
 }
+// Pendiente de bajada con la que el Alto mantiene la velocidad solo, sin pisar y en 5ª (con el freno del motor).
+// Más suave que esto, la velocidad no sale gratis: acelerar para «tomar impulso» se lo come el viento.
+function bajadaLibre(v) {
+  const m = aj('peso') || 810, ms = Math.max(5, v) / 3.6, rpm = v * (REL[5] || 47);
+  const Fres = 0.012 * m * 9.81 + 0.5 * 1.19 * (aj('cda') || 0.62) * ms * ms;
+  const Ffreno = (1.3 + 0.25 * rpm / 1000) * 1e5 * 0.000796 * rpm / 120 / ms / 0.92;
+  return (Fres + Ffreno) / (m * 9.81) * 100;   // %
+}
 // ---- El consejo para el tramo ----
 function consejoRuta() {
   const ideal = eco.recomendar(ecoTol).r.v, vmax = aj('vmaxRuta') || 100, s = cur && performance.now() - cur.t < 2500 ? cur : null;
@@ -2162,10 +2170,16 @@ function consejoRuta() {
   const v = s ? s.v : (viaje.ult && viaje.ult.vg != null ? viaje.ult.vg : 0);
   let c = null;
   if (v < 15) c = { clave: 'quieto', nivel: 'info', txt: 'Detenido', sub: 'En ralentí también gasta: si vas a esperar más de 1 minuto, conviene apagar.' };
-  else if (g <= -2.5) {
-    const iny = s && s.pw > 0.05 && s.tps > 2;
-    c = { clave: 'bajada', nivel: iny ? 'warn' : 'ok', txt: (iny ? 'Bajada ' + Math.abs(g).toFixed(1) + '%' + aprox + ': suelta el acelerador' : 'Bajada: vas sin gastar bencina 👍'),
-      sub: 'En 5ª y sin pisar, la inyección se corta (0 bencina). Puede subir hasta ' + Math.min(vmax, vObj) + ' km/h; si pasa de eso, frena suave o usa el motor. No uses neutro: en neutro sí gasta.' };
+  else if (g <= -bajadaLibre(v)) {
+    // Bajada fuerte: la gravedad da velocidad gratis. Si viene una subida, esa velocidad se lleva a la subida.
+    const iny = s && s.pw > 0.05 && s.tps > 2, prox = adelante(100, 900), valle = prox && Math.max(...prox.map(x => x.pend)) >= 2.5;
+    const tope = Math.min(vmax, Math.max(vObj, Math.round(v)) + (valle ? 15 : 8));
+    c = { clave: valle ? 'valle' : 'bajada', nivel: iny ? 'warn' : 'ok', txt: (iny ? 'Bajada fuerte ' + Math.abs(g).toFixed(1) + '%' + aprox + ': suelta el acelerador' : 'Bajada: vas sin gastar bencina 👍'),
+      sub: 'En 5ª y sin pisar se corta la inyección (0 bencina) y el auto igual sube de velocidad: no frenes hasta ' + tope + ' km/h.' + (valle ? ' Viene subida: entra con ese impulso y deja que baje en la subida.' : '') + ' No uses neutro: en neutro sí gasta.' };
+  } else if (g <= -1.5) {
+    // Bajada suave: soltando del todo el auto frena (motor + viento). Lo barato es mantener con muy poco pie.
+    c = { clave: 'bajadaSuave', nivel: s && s.tps > 25 ? 'warn' : 'ok', txt: 'Bajada suave ' + Math.abs(g).toFixed(1) + '%' + aprox + ': aliviana el pie y mantén ' + vObj,
+      sub: 'Con muy poco acelerador mantienes la velocidad gastando casi nada. No aceleres para tomar impulso: en esta bajada la velocidad extra la pagas en bencina y se la come el viento.' };
   } else if (g >= 3) {
     const baja = s && s.g === 5 && s.rpm < 2000;
     c = { clave: baja ? 'subida4' : 'subida', nivel: baja ? 'bad' : 'warn', txt: baja ? 'Subida: pasa a 4ª' : 'Subida ' + g.toFixed(1) + '%' + aprox + ': pedal firme, deja bajar a ' + vObj,
@@ -2175,7 +2189,7 @@ function consejoRuta() {
     const bajadaProx = prox && prom(prox.map(x => x.pend)) <= -2.5, subidaProx = prox && prom(prox.map(x => x.pend)) >= 3;
     const dist = prox ? Math.round((prox[0].d - viaje.ruta.segs[viaje.idx].d) / 50) * 50 : 0;
     if (bajadaProx) c = { clave: 'antesBajada', nivel: 'info', txt: 'Bajada en ~' + dist + ' m: suelta antes de la cima', sub: 'Deja que el auto llegue a la cima con un poco menos de velocidad: la bajada la recupera sin bencina.' };
-    else if (subidaProx) c = { clave: 'antesSubida', nivel: 'info', txt: 'Subida en ~' + dist + ' m', sub: 'Gana un poco de impulso ahora (hasta ' + Math.min(vmax, ideal + 5) + ' km/h) sin pisar a fondo, y en la subida deja que baje.' };
+    else if (subidaProx) c = { clave: 'antesSubida', nivel: 'info', txt: 'Subida en ~' + dist + ' m: mantén ' + vObj, sub: 'No aceleres antes para tomar impulso: esa energía cuesta la misma bencina que en la subida y a más velocidad se pierde en viento. En la subida pedal firme y deja que baje unos 5–8 km/h; si baja de 2000 rpm, pasa a 4ª.' };
     else if (s && s.tps > 70 && v >= 20) c = { clave: 'fondo', nivel: 'warn', txt: 'Acelerador a fondo', sub: 'Para ganar velocidad gastando poco: medio pedal y cambiar a 2500–3000 rpm.' };
     else if (s && s.g && s.g < 5 && v >= 60 && s.tps < 50) c = { clave: 'quinta', nivel: 'warn', txt: 'Pasa a 5ª', sub: 'A esta velocidad, en 5ª el motor gira más lento y gasta 8–12 % menos.' };
     else {
@@ -2190,11 +2204,11 @@ function consejoRuta() {
   return c;
 }
 function decirRuta(t) { if ($('vozRuta').value === 'si') decir(t); }
-const VOZ = { bajada: 'Bajada. Suelta el acelerador', subida4: 'Subida. Pasa a cuarta', subida: 'Subida. No persigas la velocidad', antesBajada: 'Viene una bajada. Suelta antes de la cima', quinta: 'Pasa a quinta' };
+const VOZ = { valle: 'Bajada fuerte y luego subida. Suelta, no frenes, y lleva el impulso a la subida', bajadaSuave: 'Bajada suave. Aliviana el pie', bajada: 'Bajada. Suelta el acelerador', subida4: 'Subida. Pasa a cuarta', subida: 'Subida. No persigas la velocidad', antesBajada: 'Viene una bajada. Suelta antes de la cima', quinta: 'Pasa a quinta' };
 function hablarConsejo(c) {
   if (!c || c.clave === viaje.ultClave) return;
   viaje.ultClave = c.clave;
-  if (!VOZ[c.clave] || (c.clave === 'bajada' && c.nivel === 'ok')) return;
+  if (!VOZ[c.clave] || ((c.clave === 'bajada' || c.clave === 'bajadaSuave') && c.nivel === 'ok')) return;
   if (Date.now() - viaje.ultVoz < 40000) return;
   viaje.ultVoz = Date.now(); decirRuta(VOZ[c.clave]);
 }
