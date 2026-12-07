@@ -3252,12 +3252,12 @@ function eventoVoz(k, forzar) {
     u.volume = vol || 0.7; speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) {}
 }
-// Campanita japonesa de exceso de velocidad: «kin-kon» (Sol–Mi) repetido
+// Campanita japonesa de exceso de velocidad: «kin-kon» repetido
 function kinkon() {
   const ctx = audio(); if (!ctx) return;
   const v = clamp((aj('tbVol') || 0) / 100, 0, 1); if (v <= 0) return;
   const t = ctx.currentTime + 0.02;
-  [[784, 0, 1], [659.3, 0.42, 0.95]].forEach(([f, d, a]) => [[1, 0.25, 1.0], [2, 0.075, 0.5], [3, 0.025, 0.25]].forEach(([m, g, dur]) => {
+  [[1016.7, 0, 1], [830.6, 0.42, 0.95]].forEach(([f, d, a]) => [[1, 0.25, 1.0], [2, 0.075, 0.5], [3, 0.025, 0.25]].forEach(([m, g, dur]) => {
     const o = ctx.createOscillator(), gn = ctx.createGain(), t0 = t + d;
     o.type = 'sine'; o.frequency.value = f * m;
     gn.gain.setValueAtTime(0.0001, t0); gn.gain.linearRampToValueAtTime(g * a * v, t0 + 0.003); gn.gain.exponentialRampToValueAtTime(0.0005, t0 + dur);
