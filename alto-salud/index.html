@@ -167,13 +167,123 @@ header h1{cursor:pointer}
   #pMenu button{min-height:46px}#pMenu button.prin{min-height:50px}
   @keyframes subir{from{transform:translateX(100%)}to{transform:none}}
 }
+
+/* ---------- Tablero deportivo horizontal ---------- */
+@font-face{font-family:TbF;src:url(fuentes/montserrat-800.woff2) format('woff2');font-weight:800;font-display:swap}
+@font-face{font-family:TbF;src:url(fuentes/montserrat-500.woff2) format('woff2');font-weight:500;font-display:swap}
+#tablero{position:fixed;inset:0;z-index:70;background:#000;display:none;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#tablero.on{display:block}
+.tbDash{position:absolute;left:0;top:0;width:100vw;height:100vh;container-type:size;background:#000;display:flex;align-items:center;justify-content:center}
+@media (orientation:portrait){.tbDash{width:100vh;height:100vw;transform:translateX(100vw) rotate(90deg);transform-origin:0 0}}
+.tbScr{position:relative;width:min(100cqw,172cqh);height:min(100cqh,58.14cqw);container-type:size;background:#000;color:#fff;font-family:TbF,system-ui,sans-serif;font-weight:500;overflow:hidden}
+.tbScr *{position:absolute;margin:0}
+#tablero canvas{background:none;border:0;border-radius:0}
+.tbScr .c{transform:translateX(-50%);text-align:center;white-space:nowrap}
+.tbScr .d{text-align:right;white-space:nowrap}
+.tbO{color:#ff9a1f;font-size:5.6cqh;line-height:1;font-weight:500}
+.tbW{font-weight:800;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+#tbBar{left:1.2%;width:98.6%;top:3.5%;height:19%}
+#tbBar.cambio{animation:flash .16s steps(2) infinite}
+@keyframes flash{50%{filter:brightness(1.9) saturate(.2)}}
+.tbEsc{top:23.6%;font-size:5.1cqh;transform:translateX(-50%);font-weight:500}
+#tbRpm{left:8%;top:4.5%;font-size:14cqh}
+#tbLim{left:36.5%;top:5%;font-size:5.6cqh;line-height:.95;font-weight:500;white-space:nowrap}
+#tbLim *{position:static}
+#tbRec{background:none;border:0;color:#ff2020;font:500 6cqh/1 TbF,system-ui;padding:0 0 0 .5cqw;cursor:pointer;opacity:.5}
+#tbRec.on{opacity:1;animation:pulso 1s infinite}
+#tbRec i{display:inline-block;width:5cqh;height:5cqh;border-radius:50%;background:#ff2020;vertical-align:-.6cqh;margin-right:.6cqw}
+#tbShift{left:58%;top:4.5%;font:800 6.5cqh/1 TbF,system-ui;color:#fff;background:#ff1010;padding:.8cqh 1.6cqw;visibility:hidden;border-radius:.6cqh}
+.tbV{background:#333;overflow:hidden}
+.tbV i{left:0;right:0;bottom:0;transition:height .15s}
+.tbV span{left:14%;right:14%;border-top:.45cqh solid #000;color:#000;font:800 4.4cqh/1 TbF,system-ui;text-align:center;padding-top:.6cqh}
+.tbV b{right:0;width:2.4%;top:0;background:#ff1010}
+.tbH{background:#333}
+.tbH i{left:0;top:0;bottom:0;transition:width .12s}
+.tbH em{top:25%;bottom:25%;width:.22cqw;background:#000}
+.tbCaja{border:.45cqh solid #6e6e6e;border-radius:1.2cqh 0 0 0}
+.tbCaja .tbO{left:0;right:0;top:4%;text-align:center}
+.tbCaja div{left:6%;right:6%;bottom:9%;height:44%;background:#18d21e;border:.35cqh solid #111}
+.tbCaja div.warn{background:#ffc21a}.tbCaja div.bad{background:#ff1a1a;animation:pulso .8s infinite}
+.tbCaja div span{left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#000;font:800 4.6cqh/1 TbF,system-ui}
+.tbP1,.tbP2{pointer-events:none}.tbP2{display:none}.pag2 .tbP1{display:none}.pag2 .tbP2{display:block}#cG{pointer-events:auto;cursor:pointer}
+.alarma{color:#ff2a2a!important;animation:pulso .7s infinite}
+.tbScr.borde{box-shadow:inset 0 0 0 1.3cqh #ff1a1a}
+#tbBtns{position:absolute;right:max(1cqw,env(safe-area-inset-right));top:1.5cqh;display:flex;flex-direction:column;gap:1.5cqh;z-index:2}
+#tbBtns button{background:rgba(30,30,30,.85);border:1px solid #444;color:#ddd;border-radius:1.4cqh;font-size:5cqh;width:9cqh;height:9cqh;cursor:pointer;line-height:1}
 </style>
 </head>
 <body>
+<div id="tablero">
+ <div class="tbDash" id="tbDash">
+  <div class="tbScr" id="tbScr">
+   <svg id="tbBar" viewBox="0 0 1000 120" preserveAspectRatio="none">
+    <defs><linearGradient id="tbGrad" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#ffe81c"/><stop offset=".34" stop-color="#ffd616"/><stop offset=".6" stop-color="#ffa114"/><stop offset=".8" stop-color="#ff4a10"/><stop offset="1" stop-color="#ff1010"/></linearGradient>
+    <clipPath id="tbRampa"><path d="M0,120 L0,72 L340,72 C560,72 700,48 820,0 L1000,0 L1000,120 Z"/></clipPath></defs>
+    <g clip-path="url(#tbRampa)"><rect width="1000" height="120" fill="url(#tbGrad)"/><rect id="tbGris" x="0" width="1000" height="120" fill="#3c3c3c"/></g>
+   </svg>
+   <span class="tbEsc" style="left:14.61%">1</span><span class="tbEsc" style="left:28.03%">2</span><span class="tbEsc" style="left:41.44%">3</span><span class="tbEsc" style="left:54.86%">4</span><span class="tbEsc" style="left:68.27%">5</span><span class="tbEsc" style="left:81.69%">6</span><span class="tbEsc" style="left:95.10%">7</span>
+   <b class="tbW" id="tbRpm" data-tb="rpm">0</b>
+   <div id="tbLim"><span data-tb="rpmMax">0</span><button id="tbRec" title="Grabar"><i></i>REC</button><br>RPM</div>
+   <div id="tbShift">CAMBIO</div>
+   <!-- Pantalla 1 -->
+   <div class="tbP1" style="inset:0">
+    <canvas id="cG" style="left:3%;top:33%;width:37cqh;height:37cqh"></canvas>
+    <span class="tbO c" style="left:51%;top:31%">Marcha</span>
+    <b class="tbW c" data-tb="mar" style="left:51%;top:37%;font-size:38cqh">N</b>
+    <span class="tbO d" style="right:2%;top:31%" data-tb="velL">Vel.</span>
+    <b class="tbW d" data-tb="vel" style="right:2%;top:37%;font-size:24cqh">0</b>
+    <span class="d" style="right:2%;top:59%;font-size:5cqh">km/h</span>
+    <span class="tbO c" style="left:75%;top:64%">T.Motor</span>
+    <div class="tbV" style="left:68%;width:14%;top:70%;height:28%"><i data-tbv="ect" style="background:#18d21e"></i><span data-pos="110">110</span><span data-pos="80">80</span><b data-tbmk="ect"></b></div>
+    <span class="tbO c" style="left:92.4%;top:64%" data-tb="consL">Consumo</span>
+    <div class="tbV" style="left:85.5%;width:14%;top:70%;height:28%"><i data-tbv="cons" style="background:#ff7a1a"></i><span data-pos="30">30</span><span data-pos="15">15</span><b data-tbmk="cons"></b></div>
+    <span class="tbO c" style="left:12.5%;top:80%">MAP</span>
+    <b class="tbW c" data-tb="map" style="left:12.5%;top:86.5%;font-size:9.5cqh">--</b>
+    <span class="tbO c" style="left:27%;top:80%" data-tbal="bat">Bat.</span>
+    <b class="tbW c" data-tb="bat" style="left:27%;top:86.5%;font-size:9.5cqh">--</b>
+    <span class="tbO c" style="left:50.5%;top:80%">Acelerador</span>
+    <div class="tbH" style="left:35.5%;width:31%;top:87%;height:5.5%"><i data-tbh="tps" style="background:#18d21e"></i><em style="left:25%"></em><em style="left:50%"></em><em style="left:75%"></em></div>
+    <span style="left:35.5%;top:93.8%;width:31%;height:.6cqh;background:linear-gradient(90deg,transparent 73%,#ff1010 73%)"></span>
+    <span class="c" style="left:36.5%;top:94.6%;font-size:4.6cqh">0</span><span class="c" style="left:51%;top:94.6%;font-size:4.6cqh">50</span><span class="c" style="left:64%;top:94.6%;font-size:4.6cqh">100</span>
+   </div>
+   <!-- Pantalla 2 -->
+   <div class="tbP2" style="inset:0">
+    <span class="tbO d" style="right:67%;top:31%">Odómetro</span>
+    <span class="tbO d" style="right:67%;top:37.5%;font-size:5cqh">Total</span>
+    <b class="tbW d" data-tb="odoT" style="right:67%;top:42.5%;font-size:6.2cqh">0</b>
+    <span class="tbO d" style="right:67%;top:49.5%;font-size:5cqh">Parcial</span>
+    <b class="tbW d" data-tb="odoP" style="right:67%;top:54.5%;font-size:6.2cqh">0</b>
+    <span class="tbO c" style="left:49.5%;top:31%">Marcha</span>
+    <b class="tbW c" data-tb="mar" style="left:49.5%;top:37%;font-size:23cqh">N</b>
+    <span class="tbO d" style="right:2%;top:31%" data-tb="velL">Vel.</span>
+    <b class="tbW d" data-tb="vel" style="right:2%;top:37%;font-size:23cqh">0</b>
+    <span class="d" style="right:2%;top:56%;font-size:5cqh">km/h</span>
+    <span class="tbO d" style="right:84%;top:64%" data-tbal="ect">T.Motor</span>
+    <b class="tbW d" data-tb="ect" style="right:84%;top:70%;font-size:6.5cqh">--</b>
+    <span class="tbO c" style="left:25%;top:64%">Carga</span>
+    <div class="tbV" style="left:18%;width:14%;top:70.5%;height:26%"><i data-tbv="carga" style="background:#18d21e"></i><span data-pos="75">75</span><span data-pos="50">50</span><span data-pos="25">25</span><b data-tbmk="carga"></b></div>
+    <span class="tbO c" style="left:59%;top:64%">Avance</span>
+    <b class="tbW c" data-tb="adv" style="left:59%;top:70%;font-size:8.5cqh">--</b>
+    <span class="tbO c" style="left:74.5%;top:64%" data-tb="consL">Consumo</span>
+    <div class="tbV" style="left:67.5%;width:14.5%;top:70.5%;height:26%"><i data-tbv="cons" style="background:#ff7a1a"></i><span data-pos="30">30</span><span data-pos="20">20</span><span data-pos="10">10</span><b data-tbmk="cons"></b></div>
+    <span class="tbO d" style="right:2%;top:64%" data-tbal="bat">Bat.</span>
+    <b class="tbW d" data-tb="bat" style="right:2%;top:70%;font-size:6.5cqh">--</b>
+    <div class="tbCaja" style="left:.6%;width:15.5%;top:81%;height:15%"><span class="tbO">Grab.</span><div style="background:#555"><i data-tbh="grab" style="left:0;top:0;bottom:0;background:#18d21e"></i><span data-tb="grab">0%</span></div></div>
+    <span class="tbO c" style="left:49%;top:77.5%">Tanque</span>
+    <div class="tbH" style="left:34%;width:30%;top:84.5%;height:5.5%"><i data-tbh="fuel" style="background:#18d21e"></i><em style="left:25%"></em><em style="left:50%"></em><em style="left:75%"></em></div>
+    <span style="left:34%;top:90.8%;width:30%;height:.6cqh;background:linear-gradient(90deg,#ff1010 12%,transparent 12%)"></span>
+    <span class="c" style="left:35%;top:92%;font-size:4.6cqh">0</span><span class="c" style="left:49%;top:92%;font-size:4.6cqh">50</span><span class="c" style="left:62%;top:92%;font-size:4.6cqh">100</span>
+   </div>
+   <div class="tbCaja" id="tbMotC" style="right:.8%;width:15.5%;top:81%;height:15%;display:none"><span class="tbO">Motor</span><div data-tbmot><span data-tb="mot">--</span></div></div>
+  </div>
+  <div id="tbBtns"><button id="tbSalir" title="Salir">✕</button><button id="tbPag" title="Cambiar pantalla">⇄</button></div>
+ </div>
+</div>
 <div id="portada">
   <div id="pToca">Toca para empezar</div>
   <div id="pMenu">
     <button class="prin" data-a="conectar"><b>🔌</b><span id="pConT">Conectar al auto<small>Ediag por Bluetooth</small></span></button>
+    <button class="prin" data-a="tablero" style="background:linear-gradient(180deg,#2b2d31,#0c0c0d);border-color:#ff3b3b"><b>🏁</b><span>Tablero deportivo<small>pantalla horizontal tipo carrera</small></span></button>
     <button data-a="vivo"><b>◉</b><span>En vivo<small>rpm, temperatura, consumo</small></span></button>
     <button data-a="acel"><b>⏱</b><span>Acelerar<small>0-100, potencia, marchas</small></span></button>
     <button data-a="ruta"><b>🧭</b><span>Viaje GPS<small>ruta, consejos, mapa 3D</small></span></button>
@@ -423,6 +533,7 @@ header h1{cursor:pointer}
   <button data-v="salud"><b>♥</b>Salud</button>
   <button data-v="fallas"><b>⚠</b>Fallas</button>
   <button data-v="bytes"><b>▦</b>Bytes</button>
+  <button data-v="tablero"><b>🏁</b>Tablero</button>
 </nav>
 
 <div class="modal" id="mAj"><div class="hoja">
@@ -430,6 +541,7 @@ header h1{cursor:pointer}
   <div class="campo"><label>Peso del auto con gente<small>Alto vacío ≈ 730 kg + ocupantes</small></label><input id="peso" type="number" inputmode="numeric" value="810"></div>
   <div class="campo"><label>Arrastre aerodinámico (Cd·A)<small>Alto ≈ 0.62 m²</small></label><input id="cda" type="number" step="0.01" inputmode="decimal" value="0.62"></div>
   <div class="campo"><label>Corrección de temperatura<small>déjalo en 40 si no sabes</small></label><input id="toff" type="number" inputmode="numeric" value="40"></div>
+  <div class="campo"><label>Luz de cambio del tablero (rpm)<small>avisa cuándo pasar el cambio; para ahorrar usa ~2800</small></label><input id="shiftRpm" type="number" inputmode="numeric" value="5500"></div>
   <div class="campo"><label>Precio de la bencina ($/L)<small>para calcular el costo del viaje</small></label><input id="precio" type="number" inputmode="numeric" value="1300"></div>
   <div class="campo"><label>Calibración de consumo (%)<small>la misma del Tablero Alto (≈100)</small></label><input id="kcal" type="number" inputmode="numeric" value="100"></div>
   <div class="campo"><label>Avisos con voz<small>en la prueba de aceleración</small></label><select id="voz"><option value="si">Sí</option><option value="no">No</option></select></div>
@@ -464,7 +576,7 @@ const fx = (x, d = 0) => x == null || isNaN(x) ? '--' : x.toFixed(d);
 function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', ms); }
 
 // ---------------- Ajustes ----------------
-const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje', 'pcAuto', 'pcOct', 'pcModo'];
+const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje', 'pcAuto', 'pcOct', 'pcModo', 'shiftRpm'];
 function leerAj(k) { try { return localStorage.getItem('sa_' + k); } catch (e) { return null; } }
 function guardarAj(k, v) { try { localStorage.setItem('sa_' + k, v); return true; } catch (e) { return false; } }
 AJ.forEach(k => { const v = leerAj(k); if (v != null && v !== '') $(k).value = v; $(k).onchange = () => { if ($(k).value.trim() === '') $(k).value = $(k).defaultValue; guardarAj(k, $(k).value); }; });
@@ -478,6 +590,7 @@ let vista = 'vivo';
 let navSinHist = false;
 $('nav').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.v === 'tablero') { abrirTablero(); return; }
   if (!navSinHist && b.dataset.v !== vista) history.pushState({ v: b.dataset.v }, '');
   navSinHist = false;
   vista = b.dataset.v;
@@ -954,6 +1067,7 @@ function procesar(d, ahora = performance.now()) {
   s.lh = consumoLh(s);
   if (tUlt) { const dt = ahora - tUlt; if (dt > 20 && dt < 3000) hz = hz ? hz * 0.85 + 1000 / dt * 0.15 : 1000 / dt; }
   tUlt = ahora;
+  odometro(s, cur);
   d = Uint8Array.from(d); cur = s; ultD = d;
   vivo.push(s); while (vivo.length && ahora - vivo[0].t > 600000) vivo.shift();
   if (registro.length < 60000) registro.push({ s, raw: d });
@@ -1017,6 +1131,7 @@ function pintarVivo() {
   pon('xLoad', s.load);
   pon('xFuel', s.fuel != null ? Math.round(s.fuel) : '--');
   ecoVivo(s);
+  if (tb.abierto) pintarTablero(s);
   pon('grabInfo', registro.length + ' lecturas en memoria (' + Math.round(registro.length / Math.max(0.5, hz || 4) / 60) + ' min).');
   pedirDibujo();
 }
@@ -2740,7 +2855,8 @@ function grafByte() {
 }
 
 // ================= Registro CSV =================
-$('bCsv').onclick = () => {
+$('bCsv').onclick = () => descargarRegistro(registro);
+function descargarRegistro(registro, sufijo = '') {
   if (!registro.length) { toast('Todavía no hay lecturas'); return; }
   const t0 = registro[0].s.t;
   let csv = 'seg;rpm;kmh;marcha;temp_c;map_kpa;baro_kpa;acel_pct;avance_grados;carga;iny_ms;bateria_v;combustible_pct;l_h;lat;lon;alt_m;bytes\n';
@@ -2750,9 +2866,9 @@ $('bCsv').onclick = () => {
   });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  a.download = 'alto-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.csv';
+  a.download = 'alto-' + sufijo + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.csv';
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-};
+}
 $('bBorrarReg').onclick = () => { if (confirm('¿Borrar el registro en memoria?')) { registro.length = 0; pintarVivo(); } };
 
 // ================= Modo demo (simulación del Alto) =================
@@ -2852,6 +2968,154 @@ $('bDemo').onclick = () => demo ? pararDemo() : iniciarDemo();
 
 window.addEventListener('resize', () => { document.querySelectorAll('canvas').forEach(c => c._w = 0); pedirDibujo(); if (vista === 'acel' && ultimoRes) requestAnimationFrame(() => grafRun(ultimoRes)); });
 
+
+// ================= Tablero deportivo horizontal =================
+// Odómetro de la app (suma la velocidad de la ECU; total y parcial)
+const odo = { t: +(leerAj('odoT') || 0), p: +(leerAj('odoP') || 0), guard: 0 };
+function odometro(s, prev) {
+  if (!prev || demo) return;
+  const dt = (s.t - prev.t) / 1000; if (dt <= 0 || dt > 2) return;
+  const km = (s.v + prev.v) / 2 * dt / 3600; odo.t += km; odo.p += km;
+  if (Date.now() - odo.guard > 20000) { odo.guard = Date.now(); guardarAj('odoT', odo.t.toFixed(3)); guardarAj('odoP', odo.p.toFixed(3)); }
+}
+const tb = { abierto: false, pag: 1, rpmMax: 0, rec: null, g: { lat: 0, lon: 0, max: 0, up: null, yaw: 0, hist: [], vPrev: null, aLon: 0 }, raf: 0, kml: null };
+function abrirTablero() {
+  if (tb.abierto) return;
+  tb.abierto = true; $('tablero').classList.add('on'); history.pushState({ tb: 1 }, '');
+  $('tbScr').classList.toggle('pag2', tb.pag === 2); if (cur) pintarTablero(cur);
+  const el = document.documentElement;
+  try { const f = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null; Promise.resolve(f).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (e) {}
+  if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {});
+  window.addEventListener('devicemotion', alMovimiento);
+  despertar();
+  if (cur) pintarTablero(cur); else pintarTablero(null);
+  tb.raf = requestAnimationFrame(bucleG);
+}
+function cerrarTablero(desdeAtras) {
+  if (!tb.abierto) return;
+  tb.abierto = false; $('tablero').classList.remove('on');
+  window.removeEventListener('devicemotion', alMovimiento); cancelAnimationFrame(tb.raf);
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (tb.rec != null) pararRec();
+  if (!desdeAtras) history.back();
+}
+$('tbSalir').onclick = () => cerrarTablero(false);
+$('tbPag').onclick = () => { tb.pag = tb.pag === 1 ? 2 : 1; $('tbScr').classList.toggle('pag2', tb.pag === 2); if (cur) pintarTablero(cur); vibrar(10); };
+$('cG').onclick = () => { toast('G máxima: ' + tb.g.max.toFixed(2).replace('.', ',') + ' g (vuelve a cero)'); tb.g.max = 0; tb.g.hist = []; };
+document.querySelectorAll('#tablero [data-tb="odoP"]').forEach(e => { e.style.pointerEvents = 'auto'; e.onclick = () => { if (confirm('¿Poner en cero el odómetro parcial?')) { odo.p = 0; guardarAj('odoP', '0'); pintarOdo(); } }; });
+$('tbRpm').onclick = () => { tb.rpmMax = 0; tbSet('rpmMax', 0); };
+$('tbRec').onclick = () => tb.rec == null ? (tb.rec = registro.length, $('tbRec').classList.add('on'), toast('Grabando… toca REC otra vez para guardar')) : pararRec();
+function pararRec() {
+  const desde = tb.rec; tb.rec = null; $('tbRec').classList.remove('on');
+  const tramo = registro.slice(desde);
+  if (tramo.length < 4) return toast('Grabación muy corta');
+  descargarRegistro(tramo, 'tablero-'); toast('Grabación guardada (' + Math.round((tramo[tramo.length - 1].s.t - tramo[0].s.t) / 1000) + ' s)');
+}
+// Barra vertical: 0 abajo, 1 arriba
+const fracV = (x, a, b) => clamp((x - a) / (b - a), 0, 1);
+const tbQ = (attr, k) => document.querySelectorAll('#tablero [' + attr + '="' + k + '"]');
+const tbSet = (k, t) => tbQ('data-tb', k).forEach(e => { if (e.textContent !== String(t)) e.textContent = t; });
+const tbH = (k, f, col) => tbQ('data-tbh', k).forEach(e => { e.style.width = clamp(f, 0, 1) * 100 + '%'; if (col) e.style.background = col; });
+function tbV(k, f, col) { tbQ('data-tbv', k).forEach(e => { e.style.height = clamp(f, 0, 1) * 100 + '%'; if (col) e.style.background = col; }); }
+function tbEscala(k, min, max, valores) {
+  tbQ('data-tbv', k).forEach(e => e.parentElement.querySelectorAll('span[data-pos]').forEach(sp => {
+    const v = +sp.dataset.pos; sp.style.top = (1 - fracV(v, min, max)) * 100 + '%';
+  }));
+}
+function tbMarca(k, desde, hasta) { tbQ('data-tbmk', k).forEach(e => { e.style.top = desde * 100 + '%'; e.style.height = (hasta - desde) * 100 + '%'; }); }
+function tbAlarma(k, on) { tbQ('data-tbal', k).forEach(e => e.classList.toggle('alarma', !!on)); }
+function pintarTablero(s) {
+  $('tbMotC').style.display = tb.pag === 2 ? 'block' : 'none';
+  const fresco = s && performance.now() - s.t < 3000;
+  if (!fresco) {
+    ['rpm', 'map', 'bat', 'ect', 'adv'].forEach(k => tbSet(k, '--'));
+    tbSet('mar', '-'); $('tbGris').setAttribute('x', 0);
+    const vg = viaje.activo && viaje.ult && Date.now() - viaje.ult.t < 4000 ? viaje.ult.vg : null;
+    tbSet('vel', vg != null ? Math.round(vg) : '--'); tbSet('velL', vg != null ? 'Vel. GPS' : 'Vel.');
+    tbSet('mot', 'SIN ECU'); tbQ('data-tbmot', '').forEach(e => e.className = 'warn');
+    pintarOdo(); return;
+  }
+  const lim = aj('shiftRpm') || 5500, rpm = Math.round(s.rpm / 10) * 10;
+  tb.rpmMax = Math.max(tb.rpmMax, rpm);
+  tbSet('rpm', rpm); tbSet('rpmMax', tb.rpmMax);
+  $('tbGris').setAttribute('x', clamp(s.rpm / 7000, 0, 1) * 1000);
+  const cambio = s.rpm >= lim && s.g && s.g < 5;
+  $('tbBar').classList.toggle('cambio', s.rpm >= lim); $('tbShift').style.visibility = cambio ? 'visible' : 'hidden';
+  if (cambio && !tb.vibro) { vibrar(60); tb.vibro = true; } else if (s.rpm < lim - 300) tb.vibro = false;
+  tbSet('mar', s.g ? s.g : (s.v < 6 ? 'N' : '-'));
+  tbSet('vel', s.v); tbSet('velL', 'Vel.');
+  tbSet('map', s.map);
+  tbSet('bat', s.volt != null ? s.volt.toFixed(1) : '--');
+  const batMal = s.volt != null && (s.rpm > 1200 ? (s.volt < 13.1 || s.volt > 15.1) : s.volt < 12.0);
+  tbAlarma('bat', batMal); tbAlarma('ect', s.ect > 105);
+  tbSet('ect', s.ect.toFixed(1)); tbSet('adv', s.adv.toFixed(1));
+  tbH('tps', s.tps / 100);
+  tbH('fuel', s.fuel != null ? s.fuel / 100 : 0);
+  tbH('grab', registro.length / 60000); tbSet('grab', Math.round(registro.length / 600) + '%');
+  // Temperatura del motor: 50 a 120 °C
+  tbV('ect', fracV(s.ect, 50, 120), s.ect > 105 ? '#ff1a1a' : s.ect > 100 ? '#ffc21a' : s.ect < 70 ? '#3aa0ff' : '#18d21e');
+  tbEscala('ect', 50, 120); tbMarca('ect', 0, 1 - fracV(105, 50, 120));
+  tbV('carga', s.load / 100); tbEscala('carga', 0, 100); tbMarca('carga', 0, .1);
+  // Consumo instantáneo
+  const corte = s.pw < 0.05 && s.rpm > 1000, parado = s.v < 5 && !corte;
+  let kml = corte ? 40 : s.v >= 5 ? s.v / Math.max(0.05, s.lh) : null;
+  tb.kml = kml == null ? null : tb.kml == null ? kml : tb.kml + (kml - tb.kml) * 0.25;
+  if (parado) { tbSet('consL', 'L/h ' + s.lh.toFixed(1)); tbV('cons', fracV(s.lh, 0, 3), '#ff7a1a'); tbEscala('cons', 0, 3); }
+  else { tbSet('consL', (tb.kml >= 39 ? '∞' : Math.round(tb.kml)) + ' km/L'); tbV('cons', fracV(tb.kml, 0, 40), tb.kml >= 39 ? '#3aa0ff' : tb.kml >= 25 ? '#18d21e' : '#ff7a1a'); tbEscala('cons', 0, 40); }
+  tbMarca('cons', 0, .08);
+  // Estado del motor
+  const graves = [], leves = [];
+  if (s.ect > 105) graves.push('TEMP'); else if (s.ect > 100) leves.push('TEMP');
+  if (batMal) (s.volt < 12 ? graves : leves).push('BAT');
+  if (s.rpm > 6300) graves.push('RPM');
+  tbSet('mot', graves[0] || (leves.length ? 'REVISAR' : 'OK'));
+  tbQ('data-tbmot', '').forEach(e => e.className = graves.length ? 'bad' : leves.length ? 'warn' : '');
+  $('tbScr').classList.toggle('borde', graves.length > 0);
+  // aceleración longitudinal a partir de la velocidad de la ECU
+  const G = tb.g;
+  if (G.vPrev && s.t - G.vPrev.t > 150) { const a = ((s.v - G.vPrev.v) / 3.6) / ((s.t - G.vPrev.t) / 1000) / 9.81; G.aLon += (clamp(a, -1.2, 1.2) - G.aLon) * 0.5; G.vPrev = { v: s.v, t: s.t }; }
+  else if (!G.vPrev) G.vPrev = { v: s.v, t: s.t };
+  pintarOdo();
+}
+function pintarOdo() { tbSet('odoT', odo.t.toFixed(1)); tbSet('odoP', odo.p.toFixed(1)); }
+// Medidor G: aceleración y frenada (velocidad de la ECU) y curvas (giroscopio del teléfono × velocidad)
+function alMovimiento(e) {
+  const G = tb.g, ag = e.accelerationIncludingGravity, rr = e.rotationRate;
+  if (ag && ag.x != null) {
+    const v = [ag.x, ag.y, ag.z];
+    G.up = G.up ? G.up.map((u, i) => u + (v[i] - u) * 0.03) : v;
+  }
+  if (rr && rr.alpha != null && G.up) {
+    const n = Math.hypot(...G.up) || 1, w = [rr.beta, rr.gamma, rr.alpha];
+    const yaw = -(w[0] * G.up[0] + w[1] * G.up[1] + w[2] * G.up[2]) / n * Math.PI / 180;    // rad/s, + = giro a la derecha
+    G.yaw += (yaw - G.yaw) * 0.25;
+  }
+}
+function bucleG() {
+  if (!tb.abierto) return;
+  tb.raf = requestAnimationFrame(bucleG);
+  if (tb.pag !== 1) return;
+  const G = tb.g, now = performance.now();
+  if (now - (G.tDib || 0) < 33) return; G.tDib = now;
+  const v = cur && now - cur.t < 3000 ? cur.v : (viaje.ult && viaje.ult.vg) || 0;
+  const lat = clamp(v / 3.6 * G.yaw / 9.81, -1.2, 1.2), lon = cur && now - cur.t < 3000 ? G.aLon : 0;
+  G.lat += (lat - G.lat) * 0.3; G.lon = lon;
+  const tot = Math.hypot(G.lat, G.lon); G.max = Math.max(G.max, tot);
+  G.hist.push([G.lat, G.lon, now]); while (G.hist.length && now - G.hist[0][2] > 2500) G.hist.shift();
+  const c = $('cG'), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (!r.width) return;
+  if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
+  const x = c.getContext('2d'), W = c.width, R = W / 2 - 3 * dpr, cx = W / 2, cy = c.height / 2;
+  x.clearRect(0, 0, W, c.height); x.strokeStyle = '#d8d8d8'; x.lineWidth = 2 * dpr;
+  x.beginPath(); x.arc(cx, cy, R, 0, 7); x.stroke();
+  x.strokeStyle = '#b8b8b8'; x.lineWidth = 1.4 * dpr; x.beginPath(); x.arc(cx, cy, R / 2, 0, 7); x.stroke();
+  x.beginPath(); x.moveTo(cx - R, cy); x.lineTo(cx + R, cy); x.moveTo(cx, cy - R); x.lineTo(cx, cy + R); x.stroke();
+  const esc = R / 1.0;   // borde = 1 g, círculo interior = 0,5 g
+  G.hist.forEach(h => { x.fillStyle = 'rgba(255,90,60,' + (0.08 + 0.25 * (1 - (now - h[2]) / 2500)) + ')'; x.beginPath(); x.arc(cx + h[0] * esc, cy - h[1] * esc, 3 * dpr, 0, 7); x.fill(); });
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(cx + G.lat * esc, cy - G.lon * esc, R * 0.13, 0, 7); x.fill();
+}
+
 // ================= Portada tipo juego =================
 const portada = {
   el: $('portada'),
@@ -2872,6 +3136,7 @@ $('pMenu').onclick = e => {
   vibrar(15); const a = b.dataset.a; portada.cerrar();
   if (a === 'conectar') { portada.ir('vivo'); if (!(conectado)) conectar(); }
   else if (a === 'demo') { portada.ir('vivo'); if (!demo) iniciarDemo(); }
+  else if (a === 'tablero') { portada.ir(vista); abrirTablero(); }
   else if (a === 'ajustes') { history.pushState({ v: vista }, ''); $('bAj').click(); }
   else portada.ir(a);
 };
@@ -2879,6 +3144,7 @@ document.querySelector('header h1').onclick = () => portada.abrir(true);
 // Botón "atrás" del teléfono: cierra ajustes, vuelve a la pestaña anterior y al final al menú principal
 history.replaceState({ inicio: 1 }, '');
 window.addEventListener('popstate', e => {
+  if (tb.abierto) { cerrarTablero(true); return; }
   if ($('mAj').classList.contains('on')) { $('mAj').classList.remove('on'); return; }
   if ($('mBt') && $('mBt').classList.contains('on')) { $('mBt').classList.remove('on'); return; }
   const st = e.state || {};

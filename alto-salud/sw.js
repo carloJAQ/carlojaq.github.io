@@ -1,6 +1,6 @@
 // Permite abrir Salud Alto sin señal (en el auto). Con internet, siempre trae la versión nueva.
-const CACHE = 'salud-alto-v12';
-const ARCHIVOS = ['./', './index.html', './manifest.json', './icono-192.png', './icono-512.png', './portada.webp'];
+const CACHE = 'salud-alto-v14';
+const ARCHIVOS = ['./', './index.html', './manifest.json', './icono-192.png', './icono-512.png', './portada.webp', './fuentes/montserrat-800.woff2', './fuentes/montserrat-500.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('salud-alto') && k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
