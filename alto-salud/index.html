@@ -91,6 +91,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
 .campo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .campo label{font-size:14px}.campo label small{display:block;color:var(--ink3);font-size:12px}
 .campo input,.campo select{width:110px;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit;text-align:right}
+.avFila{flex-wrap:wrap}.avFila label{flex:1 1 100%}.avFila input{width:100%;text-align:left}.avFila .fila{width:100%;gap:6px}.avFila .btn{flex:1;padding:7px 4px;font-size:13px}
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b3442;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:30;display:none;max-width:90vw;text-align:center}
 .resumen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:6px}
 .resumen div{background:var(--card2);border-radius:10px;padding:8px 4px}
@@ -546,6 +547,11 @@ header h1{cursor:pointer}
   <div class="campo"><label>Cambio deportivo (rpm)<small>donde quieres sacarle todo al motor</small></label><input id="shiftRpm" type="number" inputmode="numeric" value="5500"></div>
   <div class="campo"><label>Volumen del aviso<small>0 a 100</small></label><input id="tbVol" type="number" inputmode="numeric" value="70"></div>
   <div class="fila" style="margin:4px 0 10px"><button class="btn" id="bProbEco">🔔 Probar económico</button><button class="btn" id="bProbSport">🏁 Probar deportivo</button></div>
+  <h4 style="margin:14px 0 4px">🎙️ Voces de eventos</h4>
+  <div class="campo"><label>Voz<small>«Anime» es la voz del teléfono más aguda y rápida. Puedes cambiar cada frase o subir tu propio audio (por ejemplo, hecho en VOICEVOX).</small></label><select id="avVoz"><option value="anime">Anime</option><option value="normal">Normal</option><option value="no">Sin voces</option></select></div>
+  <div class="campo"><label>Aviso de velocidad (km/h)</label><input id="avVmax" type="number" inputmode="numeric" value="110"></div>
+  <div id="avLista"><div class="campo avFila"><label>🔑 Al encender el auto<small class="avArch" id="avA_enc"></small></label><input id="av_enc" type="text" value="¡Motor encendido! Vamos con todo."><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="enc">▶ Probar</button><button class="btn" data-av="subir" data-k="enc">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="enc">✖ Quitar audio</button></div></div><div class="campo avFila"><label>🚨 Al pasar la velocidad<small class="avArch" id="avA_vel"></small></label><input id="av_vel" type="text" value="¡Cuidado! Vas muy rápido."><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="vel">▶ Probar</button><button class="btn" data-av="subir" data-k="vel">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="vel">✖ Quitar audio</button></div></div><div class="campo avFila"><label>🛑 Al apagar el auto<small class="avArch" id="avA_apag"></small></label><input id="av_apag" type="text" value="Motor apagado. ¡Nos vemos!"><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="apag">▶ Probar</button><button class="btn" data-av="subir" data-k="apag">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="apag">✖ Quitar audio</button></div></div><div class="campo avFila"><label>🛰️ Al activar el GPS<small class="avArch" id="avA_gps"></small></label><input id="av_gps" type="text" value="GPS activado."><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="gps">▶ Probar</button><button class="btn" data-av="subir" data-k="gps">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="gps">✖ Quitar audio</button></div></div><div class="campo avFila"><label>🏁 Al comenzar el viaje<small class="avArch" id="avA_viaje"></small></label><input id="av_viaje" type="text" value="¡Comenzamos el viaje!"><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="viaje">▶ Probar</button><button class="btn" data-av="subir" data-k="viaje">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="viaje">✖ Quitar audio</button></div></div></div>
+  <input type="file" id="avArchivo" accept="audio/*" style="display:none">
   <div class="campo"><label>RPM fluidas en el tablero<small>anima la barra y el número entre lecturas del escáner</small></label><select id="tbFluido"><option value="si">Sí</option><option value="no">No</option></select></div>
   <div class="campo"><label>Desenfoque al llegar al corte<small>efecto suave de movimiento en las rpm altas</small></label><select id="tbBlur"><option value="si">Sí</option><option value="no">No</option></select></div>
   <div class="campo"><label>Precio de la bencina ($/L)<small>para calcular el costo del viaje</small></label><input id="precio" type="number" inputmode="numeric" value="1300"></div>
@@ -582,7 +588,7 @@ const fx = (x, d = 0) => x == null || isNaN(x) ? '--' : x.toFixed(d);
 function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', ms); }
 
 // ---------------- Ajustes ----------------
-const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje', 'pcAuto', 'pcOct', 'pcModo', 'shiftRpm', 'tbFluido', 'tbBlur', 'tbModo', 'ecoRpm', 'tbVol'];
+const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje', 'pcAuto', 'pcOct', 'pcModo', 'shiftRpm', 'tbFluido', 'tbBlur', 'tbModo', 'ecoRpm', 'tbVol', 'avVoz', 'avVmax', 'av_enc', 'av_vel', 'av_apag', 'av_gps', 'av_viaje'];
 function leerAj(k) { try { return localStorage.getItem('sa_' + k); } catch (e) { return null; } }
 function guardarAj(k, v) { try { localStorage.setItem('sa_' + k, v); return true; } catch (e) { return false; } }
 AJ.forEach(k => { const v = leerAj(k); if (v != null && v !== '') $(k).value = v; $(k).onchange = () => { if ($(k).value.trim() === '') $(k).value = $(k).defaultValue; guardarAj(k, $(k).value); }; });
@@ -861,6 +867,7 @@ let reintentos = 0, reconT = null, manualDesc = false;
 function alDesconectar() {
   const estaba = conectado;
   conectado = false; loopId++; chW = null;
+  if (estaba && AVM.on) { AVM.on = false; if (AVM.rpm < 1500) eventoVoz('apag'); }
   while (tareas.length) tareas.shift().rej(new Error('Se cortó la conexión con el escáner'));
   $('bCon').textContent = 'Conectar'; $('bCon').disabled = false;
   if (estaba) logC('!', 'Bluetooth desconectado');
@@ -1080,6 +1087,7 @@ function procesar(d, ahora = performance.now()) {
   salud.agregar(s);
   if (!demo) eco.agregar(s);   // la demo no ensucia lo medido en carretera
   viajeAuto(s);
+  eventosMotor(s);
   prueba.agregar(s);
   bytesAgregar(d, ahora);
   pintarVivo();
@@ -1933,6 +1941,7 @@ async function iniciarViaje() {
   $('bViaje').textContent = 'Terminar viaje'; $('bViaje').classList.remove('pri'); $('bViaje').classList.add('rojo');
   $('gpsEst').textContent = demo ? 'GPS simulado (demo)' : 'Buscando GPS…';
   despertar();
+  eventoVoz('viaje');
   if (demo) iniciarGpsDemo();
   else viaje.watch = navigator.geolocation.watchPosition(alGps, errorGps, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   pintarViaje();
@@ -1960,6 +1969,8 @@ function alGps(pos) {
   const c = pos.coords;
   const p = { la: c.latitude, lo: c.longitude, al: c.altitude, acc: c.accuracy, vg: c.speed != null && !isNaN(c.speed) ? c.speed * 3.6 : null, t: Date.now() };
   viaje.fixes++;
+  if (viaje.fixes === 1) eventoVoz('gps');
+  if (!conectado && p.vg != null) avisoVel(p.vg);
   $('gpsEst').textContent = 'GPS ±' + Math.round(c.accuracy) + ' m' + (p.al != null ? ' · altura ' + Math.round(p.al) + ' m' : '');
   if (c.accuracy > 40) { $('gpsEst').textContent += ' (señal débil)'; return; }
   const u = viaje.ult;
@@ -3215,6 +3226,55 @@ $('tbModoB').onclick = () => {
 $('tbModo').addEventListener('change', pintarModo);
 $('bProbEco').onclick = () => sonarCambio('eco');
 $('bProbSport').onclick = () => sonarCambio('sport');
+
+// ================= Voces de eventos =================
+const AVM = { on: false, bajo: 0, rpm: 0, vAlta: false, ult: {} };
+function eventoVoz(k, forzar) {
+  const modo = $('avVoz').value; if (modo === 'no' && !forzar) return;
+  const ahora = Date.now(); if (!forzar && ahora - (AVM.ult[k] || 0) < 30000) return;   // no repetir antes de 30 s
+  if (!forzar) AVM.ult[k] = ahora;
+  const vol = clamp((aj('tbVol') || 0) / 100, 0, 1);
+  const arch = leerAj('avf_' + k);
+  if (arch) { try { const a = new Audio(arch); a.volume = vol || 0.7; a.play().catch(() => {}); return; } catch (e) {} }
+  let txt = $('av_' + k).value || $('av_' + k).defaultValue;
+  if (k === 'vel') txt = txt.replace('{v}', aj('avVmax') || 110);
+  try {
+    const u = new SpeechSynthesisUtterance(txt); u.lang = 'es-CL';
+    if (modo === 'anime') { u.pitch = 1.8; u.rate = 1.12; } else { u.pitch = 1; u.rate = 1.05; }
+    u.volume = vol || 0.7; speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function avisoVel(v) {
+  const lim = aj('avVmax') || 110;
+  if (v >= lim && !AVM.vAlta) { AVM.vAlta = true; eventoVoz('vel'); }
+  else if (v < lim - 8) AVM.vAlta = false;
+}
+function eventosMotor(s) {
+  if (s.rpm == null) return;
+  AVM.rpm = s.rpm;
+  if (!AVM.on && s.rpm > 450) { AVM.on = true; AVM.bajo = 0; eventoVoz('enc'); }
+  else if (AVM.on && s.rpm < 150) { if (!AVM.bajo) AVM.bajo = s.t; else if (s.t - AVM.bajo > 1500) { AVM.on = false; eventoVoz('apag'); } }
+  else AVM.bajo = 0;
+  if (s.v != null) avisoVel(s.v);
+}
+function pintarAvArch() { ['enc', 'vel', 'apag', 'gps', 'viaje'].forEach(k => { $('avA_' + k).textContent = leerAj('avf_' + k) ? '🎵 usando tu audio' : ''; }); }
+let avSubiendo = null;
+$('avLista').onclick = e => {
+  const b = e.target.closest('button[data-av]'); if (!b) return;
+  const k = b.dataset.k;
+  if (b.dataset.av === 'probar') eventoVoz(k, true);
+  else if (b.dataset.av === 'subir') { avSubiendo = k; $('avArchivo').value = ''; $('avArchivo').click(); }
+  else { try { localStorage.removeItem('sa_avf_' + k); } catch (er) {} pintarAvArch(); toast('Se usa la voz del teléfono'); }
+};
+$('avArchivo').onchange = () => {
+  const f = $('avArchivo').files[0]; if (!f || !avSubiendo) return;
+  if (f.size > 700000) { toast('Audio muy grande: usa uno corto (menos de 700 KB, ojalá mp3 u ogg)', 4000); return; }
+  const r = new FileReader();
+  r.onload = () => { if (guardarAj('avf_' + avSubiendo, r.result)) { pintarAvArch(); toast('Audio guardado'); eventoVoz(avSubiendo, true); } else toast('No cupo el audio en el teléfono'); };
+  r.readAsDataURL(f);
+};
+pintarAvArch();
+
 pintarModo();
 
 // ================= Portada tipo juego =================
