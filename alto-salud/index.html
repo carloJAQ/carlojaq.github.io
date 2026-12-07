@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d1117">
+<meta name="theme-color" content="#0a0a0b">
 <title>Salud Alto</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icono-192.png">
@@ -103,6 +103,30 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
 .resumen .ok b{color:var(--ok)}.resumen .warn b{color:var(--warn)}.resumen .bad b{color:var(--bad)}
 @media (min-width:640px){.grid{grid-template-columns:repeat(4,1fr)}.t.big{grid-column:span 2}.bytes{grid-template-columns:repeat(10,1fr)}}
 
+/* ---------- Tema Alto: carbono, rojo y cromo (igual que la portada) ---------- */
+:root{--bg:#0a0a0b;--card:#141517;--card2:#1e2024;--line:#2d3036;--ink:#f3f4f6;--ink2:#b5b9c1;--ink3:#7a7f89;--acc:#e32626;--acc2:#ff4a4a}
+html,body{background:#0a0a0b}
+body{background:radial-gradient(120% 60% at 50% -10%,rgba(227,38,38,.16),transparent 60%),
+  repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 2px,transparent 2px 6px),#0a0a0b;background-attachment:fixed}
+header{background:linear-gradient(180deg,#151618,#0a0a0b);border-bottom:2px solid var(--acc);box-shadow:0 4px 18px rgba(227,38,38,.18)}
+header h1{font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:1px;
+  background:linear-gradient(180deg,#ffffff,#a7abb2 55%,#e9ebee);-webkit-background-clip:text;background-clip:text;color:transparent}
+header h1 span{background:linear-gradient(180deg,#ff6b6b,#c11515);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{background:linear-gradient(180deg,#26282c,#17181b);border-color:#3a3d44;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.btn.pri{background:linear-gradient(180deg,#e32626,#9a1010);border-color:#ff6b6b;color:#fff;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 12px rgba(227,38,38,.35)}
+.btn.rojo{background:linear-gradient(180deg,#3a1212,#230a0a);border-color:#7a2020}
+.card,.t{background:linear-gradient(180deg,#17181b,#101113);border-color:#2a2d33}
+.card{border-top:2px solid rgba(227,38,38,.55)}
+.card h2{font-style:italic;font-weight:800;color:#d9dce1;letter-spacing:1px;padding-left:9px;border-left:3px solid var(--acc)}
+.t .n{color:#8c919b}
+.barra{background:#24262b}.barra i{background:linear-gradient(90deg,#ff8a3d,var(--acc))}
+canvas{background:#0d0d0f;border:1px solid #222429}
+.seg{background:#141517}.seg button.on{background:linear-gradient(180deg,#e32626,#9a1010);color:#fff}
+nav{background:linear-gradient(180deg,#121315,#060607);border-top:2px solid var(--acc)}
+nav button.on{color:#fff}nav button.on b{color:var(--acc2);text-shadow:0 0 10px rgba(255,60,60,.7)}
+.hoja{background:linear-gradient(180deg,#18191c,#0f1012);border-top:2px solid var(--acc)}
+.sel,input,select{accent-color:var(--acc)}
+
 /* ---------- Portada tipo juego ---------- */
 #portada{position:fixed;inset:0;z-index:60;background:#050505 url(portada.webp) center top/100% auto no-repeat;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;transition:opacity .45s,transform .45s}
 #portada.fuera{opacity:0;transform:scale(1.08);pointer-events:none}
@@ -124,6 +148,25 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
 #pMenu button.prin small{color:#ffd9d9}
 @keyframes entra{from{opacity:0;transform:translateX(-18px) skewX(-8deg)}to{opacity:1;transform:none}}
 header h1{cursor:pointer}
+/* ---------- Horizontal ---------- */
+@media (orientation:landscape) and (max-height:560px){
+  header{padding:calc(4px + env(safe-area-inset-top)) 12px 4px calc(88px + env(safe-area-inset-left))}
+  header .btn{min-height:38px;padding:5px 12px}
+  nav{top:0;bottom:0;right:auto;width:calc(78px + env(safe-area-inset-left));flex-direction:column;border-top:0;border-right:2px solid var(--acc);
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom) env(safe-area-inset-left);z-index:11}
+  nav button{font-size:10px;padding:2px 1px}nav button b{font-size:17px}
+  main{padding:8px 10px 12px calc(88px + env(safe-area-inset-left));max-width:none}
+  .grid{grid-template-columns:repeat(5,1fr)}.t.big{grid-column:span 2}.t.big .v{font-size:44px}
+  .vista.on:not(#v-vivo){columns:2;column-gap:10px}
+  .vista .card{break-inside:avoid;display:inline-block;width:100%}
+  .modal{align-items:center}.hoja{max-height:94vh;border-radius:14px}
+  #portada{background-size:auto 100%;background-position:left center;flex-direction:row;justify-content:flex-end;align-items:stretch}
+  #portada::after{background:linear-gradient(90deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.85) 55%,#000 100%)}
+  #pToca{align-self:center;margin:0 6vw 0 0}
+  #pMenu{width:58%;max-height:none;height:100%;overflow:auto;grid-auto-rows:min-content;border-top:0;border-left:2px solid #d81e1e;align-content:center;padding:12px}
+  #pMenu button{min-height:46px}#pMenu button.prin{min-height:50px}
+  @keyframes subir{from{transform:translateX(100%)}to{transform:none}}
+}
 </style>
 </head>
 <body>
@@ -426,14 +469,17 @@ function leerAj(k) { try { return localStorage.getItem('sa_' + k); } catch (e) {
 function guardarAj(k, v) { try { localStorage.setItem('sa_' + k, v); return true; } catch (e) { return false; } }
 AJ.forEach(k => { const v = leerAj(k); if (v != null && v !== '') $(k).value = v; $(k).onchange = () => { if ($(k).value.trim() === '') $(k).value = $(k).defaultValue; guardarAj(k, $(k).value); }; });
 const aj = k => +$(k).value;
-$('bAj').onclick = () => $('mAj').classList.add('on');
+$('bAj').onclick = () => { $('mAj').classList.add('on'); history.pushState({ m: 1 }, ''); };
 $('bCerrarAj').onclick = () => $('mAj').classList.remove('on');
 $('mAj').onclick = e => { if (e.target === $('mAj')) $('mAj').classList.remove('on'); };
 
 // ---------------- Navegación ----------------
 let vista = 'vivo';
+let navSinHist = false;
 $('nav').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
+  if (!navSinHist && b.dataset.v !== vista) history.pushState({ v: b.dataset.v }, '');
+  navSinHist = false;
   vista = b.dataset.v;
   document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.vista').forEach(x => x.classList.toggle('on', x.id === 'v-' + vista));
@@ -2817,7 +2863,7 @@ const portada = {
   },
   animar() { this.el.querySelectorAll('#pMenu button').forEach((b, i) => { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; b.style.animationDelay = (0.06 * i + 0.1) + 's'; }); },
   cerrar() { this.el.classList.add('fuera'); setTimeout(() => { if (this.el.classList.contains('fuera')) this.el.style.display = 'none'; }, 460); },
-  ir(v) { const b = document.querySelector('#nav button[data-v="' + v + '"]'); if (b) b.click(); }
+  ir(v) { const b = document.querySelector('#nav button[data-v="' + v + '"]'); if (!b) return; if (v === vista) history.pushState({ v }, ''); b.click(); }
 };
 $('pToca').onclick = () => { vibrar(25); portada.el.classList.add('menu'); portada.animar(); };
 portada.el.onclick = e => { if (e.target === portada.el && !portada.el.classList.contains('menu')) $('pToca').click(); };
@@ -2826,10 +2872,20 @@ $('pMenu').onclick = e => {
   vibrar(15); const a = b.dataset.a; portada.cerrar();
   if (a === 'conectar') { portada.ir('vivo'); if (!(conectado)) conectar(); }
   else if (a === 'demo') { portada.ir('vivo'); if (!demo) iniciarDemo(); }
-  else if (a === 'ajustes') $('mAj').classList.add('on');
+  else if (a === 'ajustes') { history.pushState({ v: vista }, ''); $('bAj').click(); }
   else portada.ir(a);
 };
 document.querySelector('header h1').onclick = () => portada.abrir(true);
+// Botón "atrás" del teléfono: cierra ajustes, vuelve a la pestaña anterior y al final al menú principal
+history.replaceState({ inicio: 1 }, '');
+window.addEventListener('popstate', e => {
+  if ($('mAj').classList.contains('on')) { $('mAj').classList.remove('on'); return; }
+  if ($('mBt') && $('mBt').classList.contains('on')) { $('mBt').classList.remove('on'); return; }
+  const st = e.state || {};
+  if (st.v) { navSinHist = true; const b = document.querySelector('#nav button[data-v="' + st.v + '"]'); if (b) b.click(); if (portada.el.style.display !== 'none') portada.cerrar(); }
+  else { portada.abrir(true); }
+});
+
 // Las pruebas automáticas y el modo demo por enlace saltan la portada
 if ((navigator.webdriver && location.hash !== '#portada') || location.hash === '#demo') portada.el.style.display = 'none';
 
