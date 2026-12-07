@@ -549,7 +549,9 @@ header h1{cursor:pointer}
   <div class="fila" style="margin:4px 0 10px"><button class="btn" id="bProbEco">🔔 Probar económico</button><button class="btn" id="bProbSport">🏁 Probar deportivo</button></div>
   <h4 style="margin:14px 0 4px">🎙️ Voces de eventos</h4>
   <div class="campo"><label>Voz<small>voz del teléfono, más aguda y rápida en «anime». Para japonés el teléfono necesita la voz japonesa (Google TTS). Puedes cambiar cada frase o subir tu propio audio (por ejemplo, hecho en VOICEVOX).</small></label><select id="avVoz"><option value="ja">Japonés anime</option><option value="anime">Español anime</option><option value="normal">Español normal</option><option value="no">Sin voces</option></select></div>
-  <div class="campo"><label>Aviso de velocidad (km/h)</label><input id="avVmax" type="number" inputmode="numeric" value="110"></div>
+  <div class="campo"><label>Aviso de velocidad (km/h)<small>los autos japoneses usaban 100</small></label><input id="avVmax" type="number" inputmode="numeric" value="110"></div>
+  <div class="campo"><label>Campanita «kin-kon»<small>suena seguido mientras vas sobre el límite, como los autos japoneses</small></label><select id="avKin"><option value="si">Kin-kon + voz</option><option value="solo">Solo kin-kon</option><option value="no">Solo voz</option></select></div>
+  <div class="fila avFila" id="avKinBtns" style="margin:4px 0 10px;border:0"><small class="avArch" id="avA_kin" style="width:100%"></small><button class="btn" id="bProbKin">🔔 Probar</button><button class="btn" data-av="subir" data-k="kin">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="kin">✖ Quitar audio</button></div>
   <div id="avLista"><div class="campo avFila"><label>🔑 Al encender el auto<small>«¡Motor encendido! ¡Vamos!»</small><small class="avArch" id="avA_enc"></small></label><input id="av_enc" type="text" value="エンジン始動！いくぞー！" data-es="¡Motor encendido! Vamos con todo."><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="enc">▶ Probar</button><button class="btn" data-av="subir" data-k="enc">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="enc">✖ Quitar audio</button></div></div><div class="campo avFila"><label>🚨 Al pasar la velocidad<small>«¡Cuidado! ¡Vas demasiado rápido!»</small><small class="avArch" id="avA_vel"></small></label><input id="av_vel" type="text" value="あぶない！スピード出しすぎだよ！" data-es="¡Cuidado! Vas muy rápido."><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="vel">▶ Probar</button><button class="btn" data-av="subir" data-k="vel">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="vel">✖ Quitar audio</button></div></div><div class="campo avFila"><label>🛑 Al apagar el auto<small>«Motor apagado. ¡Buen trabajo!»</small><small class="avArch" id="avA_apag"></small></label><input id="av_apag" type="text" value="エンジン停止。おつかれさまでした！" data-es="Motor apagado. ¡Nos vemos!"><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="apag">▶ Probar</button><button class="btn" data-av="subir" data-k="apag">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="apag">✖ Quitar audio</button></div></div><div class="campo avFila"><label>🛰️ Al activar el GPS<small>«¡GPS activado!»</small><small class="avArch" id="avA_gps"></small></label><input id="av_gps" type="text" value="GPS、起動しました！" data-es="GPS activado."><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="gps">▶ Probar</button><button class="btn" data-av="subir" data-k="gps">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="gps">✖ Quitar audio</button></div></div><div class="campo avFila"><label>🏁 Al comenzar el viaje<small>«¡Bien, partimos!»</small><small class="avArch" id="avA_viaje"></small></label><input id="av_viaje" type="text" value="さあ、出発だ！" data-es="¡Comenzamos el viaje!"><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="viaje">▶ Probar</button><button class="btn" data-av="subir" data-k="viaje">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="viaje">✖ Quitar audio</button></div></div></div>
   <input type="file" id="avArchivo" accept="audio/*" style="display:none">
   <div class="campo"><label>RPM fluidas en el tablero<small>anima la barra y el número entre lecturas del escáner</small></label><select id="tbFluido"><option value="si">Sí</option><option value="no">No</option></select></div>
@@ -588,7 +590,7 @@ const fx = (x, d = 0) => x == null || isNaN(x) ? '--' : x.toFixed(d);
 function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', ms); }
 
 // ---------------- Ajustes ----------------
-const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje', 'pcAuto', 'pcOct', 'pcModo', 'shiftRpm', 'tbFluido', 'tbBlur', 'tbModo', 'ecoRpm', 'tbVol', 'avVoz', 'avVmax', 'av_enc', 'av_vel', 'av_apag', 'av_gps', 'av_viaje'];
+const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje', 'pcAuto', 'pcOct', 'pcModo', 'shiftRpm', 'tbFluido', 'tbBlur', 'tbModo', 'ecoRpm', 'tbVol', 'avVoz', 'avVmax', 'avKin', 'av_enc', 'av_vel', 'av_apag', 'av_gps', 'av_viaje'];
 function leerAj(k) { try { return localStorage.getItem('sa_' + k); } catch (e) { return null; } }
 function guardarAj(k, v) { try { localStorage.setItem('sa_' + k, v); return true; } catch (e) { return false; } }
 AJ.forEach(k => { const v = leerAj(k); if (v != null && v !== '') $(k).value = v; $(k).onchange = () => { if ($(k).value.trim() === '') $(k).value = $(k).defaultValue; guardarAj(k, $(k).value); }; });
@@ -3250,11 +3252,38 @@ function eventoVoz(k, forzar) {
     u.volume = vol || 0.7; speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (e) {}
 }
-function avisoVel(v) {
-  const lim = aj('avVmax') || 110;
-  if (v >= lim && !AVM.vAlta) { AVM.vAlta = true; eventoVoz('vel'); }
-  else if (v < lim - 8) AVM.vAlta = false;
+// Campanita japonesa de exceso de velocidad: «kin-kon» repetido
+function kinkon() {
+  const v = clamp((aj('tbVol') || 0) / 100, 0, 1); if (v <= 0) return;
+  const arch = leerAj('avf_kin');
+  if (arch) { try { if (!AVM.kinA || AVM.kinA.src !== arch) AVM.kinA = new Audio(arch); AVM.kinA.volume = v; AVM.kinA.currentTime = 0; AVM.kinA.play().catch(() => {}); } catch (e) {} return; }
+  const ctx = audio(); if (!ctx) return;
+  const t = ctx.currentTime + 0.02;
+  // varilla metálica golpeada: «kin» 2560 Hz y «kon» 2232 Hz, con brillo a 6 kHz; se apagan rápido
+  [[0, 1, [[2560, 1, 22], [6051, 0.55, 30], [7640, 0.04, 34]]], [0.45, 1, [[2232, 0.35, 36], [6051, 0.45, 40], [7590, 0.17, 42]]]].forEach(([d, a, P]) => P.forEach(([f, g, k]) => {
+    const o = ctx.createOscillator(), gn = ctx.createGain(), t0 = t + d, dur = 6.9 / k;   // hasta −60 dB
+    o.type = 'sine'; o.frequency.value = f;
+    gn.gain.setValueAtTime(0.0001, t0); gn.gain.linearRampToValueAtTime(0.28 * g * a * v, t0 + 0.0015); gn.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(gn).connect(ctx.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  }));
 }
+function kinPeriodo() { const a = leerAj('avf_kin') && AVM.kinA; return a && a.duration > 0.3 && isFinite(a.duration) ? a.duration * 1000 + 60 : 1130; }
+function pararKin() { clearTimeout(AVM.kinT); clearInterval(AVM.kinT); AVM.kinT = null; try { AVM.kinA && AVM.kinA.pause(); } catch (e) {} }
+function avisoVel(v) {
+  const lim = aj('avVmax') || 110, kin = $('avKin').value;
+  AVM.vUlt = Date.now();
+  if (v >= lim && !AVM.vAlta) {
+    AVM.vAlta = true;
+    if (kin !== 'solo') eventoVoz('vel');
+    if (kin !== 'no') {
+      pararKin();
+      const tick = () => { if (!AVM.vAlta || Date.now() - AVM.vUlt > 3000) { AVM.vAlta = false; pararKin(); return; } kinkon(); };
+      AVM.kinT = setTimeout(() => { tick(); if (AVM.vAlta) AVM.kinT = setInterval(tick, kinPeriodo()); }, kin === 'si' ? 2200 : 0);
+    }
+  }
+  else if (v < lim - 8) { AVM.vAlta = false; pararKin(); }
+}
+$('bProbKin').onclick = () => { pararKin(); kinkon(); if (!leerAj('avf_kin')) { setTimeout(kinkon, 1130); setTimeout(kinkon, 2260); } };
 function eventosMotor(s) {
   if (s.rpm == null) return;
   AVM.rpm = s.rpm;
@@ -3263,12 +3292,14 @@ function eventosMotor(s) {
   else AVM.bajo = 0;
   if (s.v != null) avisoVel(s.v);
 }
-function pintarAvArch() { ['enc', 'vel', 'apag', 'gps', 'viaje'].forEach(k => { $('avA_' + k).textContent = leerAj('avf_' + k) ? '🎵 usando tu audio' : ''; }); }
+function pintarAvArch() { ['enc', 'vel', 'apag', 'gps', 'viaje', 'kin'].forEach(k => { $('avA_' + k).textContent = leerAj('avf_' + k) ? '🎵 usando tu audio' : ''; }); }
 let avSubiendo = null;
+$('avKinBtns').onclick = e => { if (e.target.closest('button[data-av]')) $('avLista').onclick(e); };
 $('avLista').onclick = e => {
   const b = e.target.closest('button[data-av]'); if (!b) return;
   const k = b.dataset.k;
   if (b.dataset.av === 'probar') eventoVoz(k, true);
+  else if (b.dataset.av === 'quitar' && k === 'kin') { pararKin(); AVM.kinA = null; try { localStorage.removeItem('sa_avf_kin'); } catch (er) {} pintarAvArch(); toast('Se usa la campanita de la app'); }
   else if (b.dataset.av === 'subir') { avSubiendo = k; $('avArchivo').value = ''; $('avArchivo').click(); }
   else { try { localStorage.removeItem('sa_avf_' + k); } catch (er) {} pintarAvArch(); toast('Se usa la voz del teléfono'); }
 };
@@ -3276,7 +3307,7 @@ $('avArchivo').onchange = () => {
   const f = $('avArchivo').files[0]; if (!f || !avSubiendo) return;
   if (f.size > 700000) { toast('Audio muy grande: usa uno corto (menos de 700 KB, ojalá mp3 u ogg)', 4000); return; }
   const r = new FileReader();
-  r.onload = () => { if (guardarAj('avf_' + avSubiendo, r.result)) { pintarAvArch(); toast('Audio guardado'); eventoVoz(avSubiendo, true); } else toast('No cupo el audio en el teléfono'); };
+  r.onload = () => { if (guardarAj('avf_' + avSubiendo, r.result)) { pintarAvArch(); toast('Audio guardado'); if (avSubiendo === 'kin') kinkon(); else eventoVoz(avSubiendo, true); } else toast('No cupo el audio en el teléfono'); };
   r.readAsDataURL(f);
 };
 pintarAvArch();
