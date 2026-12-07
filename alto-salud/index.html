@@ -3174,7 +3174,25 @@ const SONIDOS = {
   // Económico: campanita de dos notas, suave y ascendente (Mi → La)
   eco(ctx, v) { const t = ctx.currentTime + 0.02; nota(ctx, t, 659.3, 0.55, 0.22 * v, 'sine', 0.25); nota(ctx, t + 0.16, 880, 0.75, 0.22 * v, 'sine', 0.25); },
   // Deportivo: tres bips cortos que suben (La → Do → Mi), firmes pero no chillones
-  sport(ctx, v) { const t = ctx.currentTime + 0.02; [880, 1046.5, 1318.5].forEach((f, i) => nota(ctx, t + i * 0.095, f, 0.085, 0.2 * v, 'triangle')); }
+  sport(ctx, v) {
+    // Turbo: subida de tono + soplido corto (válvula de alivio) + bip final
+    const t = ctx.currentTime + 0.02, sal = ctx.createBiquadFilter();
+    sal.type = 'lowpass'; sal.frequency.value = 5000; sal.connect(ctx.destination);
+    const sube = ctx.createOscillator(), gs = ctx.createGain();
+    sube.type = 'sawtooth'; sube.frequency.setValueAtTime(500, t); sube.frequency.exponentialRampToValueAtTime(1700, t + 0.22);
+    gs.gain.setValueAtTime(0.0001, t); gs.gain.linearRampToValueAtTime(0.16 * v, t + 0.006); gs.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    sube.connect(gs).connect(sal); sube.start(t); sube.stop(t + 0.23);
+    const n = Math.floor(ctx.sampleRate * 0.35), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const ruido = ctx.createBufferSource(), fr = ctx.createBiquadFilter(), gr = ctx.createGain(), t1 = t + 0.2;
+    ruido.buffer = buf; fr.type = 'lowpass'; fr.frequency.value = 2500; fr.Q.value = 0.5;
+    gr.gain.setValueAtTime(0.0001, t1); gr.gain.linearRampToValueAtTime(0.55 * v, t1 + 0.01); gr.gain.exponentialRampToValueAtTime(0.001, t1 + 0.35);
+    ruido.connect(fr).connect(gr).connect(sal); ruido.start(t1); ruido.stop(t1 + 0.35);
+    const bip = ctx.createOscillator(), gb = ctx.createGain(), t2 = t + 0.5;
+    bip.type = 'sine'; bip.frequency.value = 1760;
+    gb.gain.setValueAtTime(0.0001, t2); gb.gain.linearRampToValueAtTime(0.2 * v, t2 + 0.006); gb.gain.exponentialRampToValueAtTime(0.001, t2 + 0.16);
+    bip.connect(gb).connect(sal); bip.start(t2); bip.stop(t2 + 0.17);
+  }
 };
 function sonarCambio(modo) {
   modo = modo || $('tbModo').value; if (!SONIDOS[modo]) return;
