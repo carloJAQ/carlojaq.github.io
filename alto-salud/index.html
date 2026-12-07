@@ -542,6 +542,8 @@ header h1{cursor:pointer}
   <div class="campo"><label>Arrastre aerodinámico (Cd·A)<small>Alto ≈ 0.62 m²</small></label><input id="cda" type="number" step="0.01" inputmode="decimal" value="0.62"></div>
   <div class="campo"><label>Corrección de temperatura<small>déjalo en 40 si no sabes</small></label><input id="toff" type="number" inputmode="numeric" value="40"></div>
   <div class="campo"><label>Luz de cambio del tablero (rpm)<small>avisa cuándo pasar el cambio; para ahorrar usa ~2800</small></label><input id="shiftRpm" type="number" inputmode="numeric" value="5500"></div>
+  <div class="campo"><label>RPM fluidas en el tablero<small>anima la barra y el número entre lecturas del escáner</small></label><select id="tbFluido"><option value="si">Sí</option><option value="no">No</option></select></div>
+  <div class="campo"><label>Desenfoque al llegar al corte<small>efecto suave de movimiento en las rpm altas</small></label><select id="tbBlur"><option value="si">Sí</option><option value="no">No</option></select></div>
   <div class="campo"><label>Precio de la bencina ($/L)<small>para calcular el costo del viaje</small></label><input id="precio" type="number" inputmode="numeric" value="1300"></div>
   <div class="campo"><label>Calibración de consumo (%)<small>la misma del Tablero Alto (≈100)</small></label><input id="kcal" type="number" inputmode="numeric" value="100"></div>
   <div class="campo"><label>Avisos con voz<small>en la prueba de aceleración</small></label><select id="voz"><option value="si">Sí</option><option value="no">No</option></select></div>
@@ -576,7 +578,7 @@ const fx = (x, d = 0) => x == null || isNaN(x) ? '--' : x.toFixed(d);
 function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', ms); }
 
 // ---------------- Ajustes ----------------
-const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje', 'pcAuto', 'pcOct', 'pcModo', 'shiftRpm'];
+const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje', 'pcAuto', 'pcOct', 'pcModo', 'shiftRpm', 'tbFluido', 'tbBlur'];
 function leerAj(k) { try { return localStorage.getItem('sa_' + k); } catch (e) { return null; } }
 function guardarAj(k, v) { try { localStorage.setItem('sa_' + k, v); return true; } catch (e) { return false; } }
 AJ.forEach(k => { const v = leerAj(k); if (v != null && v !== '') $(k).value = v; $(k).onchange = () => { if ($(k).value.trim() === '') $(k).value = $(k).defaultValue; guardarAj(k, $(k).value); }; });
@@ -2978,7 +2980,7 @@ function odometro(s, prev) {
   const km = (s.v + prev.v) / 2 * dt / 3600; odo.t += km; odo.p += km;
   if (Date.now() - odo.guard > 20000) { odo.guard = Date.now(); guardarAj('odoT', odo.t.toFixed(3)); guardarAj('odoP', odo.p.toFixed(3)); }
 }
-const tb = { abierto: false, pag: 1, rpmMax: 0, rec: null, g: { lat: 0, lon: 0, max: 0, up: null, yaw: 0, hist: [], vPrev: null, aLon: 0 }, raf: 0, kml: null };
+const tb = { r: { v: 0, t: 0, m: 0, d: 0 }, abierto: false, pag: 1, rpmMax: 0, rec: null, g: { lat: 0, lon: 0, max: 0, up: null, yaw: 0, hist: [], vPrev: null, aLon: 0 }, raf: 0, kml: null };
 function abrirTablero() {
   if (tb.abierto) return;
   tb.abierto = true; $('tablero').classList.add('on'); history.pushState({ tb: 1 }, '');
@@ -3042,8 +3044,12 @@ function pintarTablero(s) {
   }
   const lim = aj('shiftRpm') || 5500, rpm = Math.round(s.rpm / 10) * 10;
   tb.rpmMax = Math.max(tb.rpmMax, rpm);
-  tbSet('rpm', rpm); tbSet('rpmMax', tb.rpmMax);
-  $('tbGris').setAttribute('x', clamp(s.rpm / 7000, 0, 1) * 1000);
+  tbSet('rpmMax', tb.rpmMax);
+  // pendiente de las rpm para estimar entre lecturas
+  const R = tb.r;
+  if (R.t && s.t > R.t) { const m = (s.rpm - R.v) / ((s.t - R.t) / 1000); R.m = R.m == null ? m : R.m + (m - R.m) * 0.5; }
+  R.v = s.rpm; R.t = s.t;
+  if ($('tbFluido').value !== 'si') { tbSet('rpm', rpm); $('tbGris').setAttribute('x', clamp(s.rpm / 7000, 0, 1) * 1000); R.d = s.rpm; }
   const cambio = s.rpm >= lim && s.g && s.g < 5;
   $('tbBar').classList.toggle('cambio', s.rpm >= lim); $('tbShift').style.visibility = cambio ? 'visible' : 'hidden';
   if (cambio && !tb.vibro) { vibrar(60); tb.vibro = true; } else if (s.rpm < lim - 300) tb.vibro = false;
@@ -3096,9 +3102,34 @@ function alMovimiento(e) {
     G.yaw += (yaw - G.yaw) * 0.25;
   }
 }
+function animarRpm(now) {
+  const R = tb.r, fresco = cur && now - cur.t < 3000;
+  if (!fresco) { R.m = 0; R.d += (0 - R.d) * 0.2; }
+  else if ($('tbFluido').value === 'si') {
+    const edad = Math.min(0.25, (now - R.t) / 1000);                 // se estima como máximo 0,25 s hacia adelante
+    const obj = clamp(R.v + (R.m || 0) * edad, 0, 8000);
+    const dt = Math.min(0.1, (now - (R.tA || now)) / 1000);
+    R.d += (obj - R.d) * (1 - Math.exp(-dt / 0.06));                  // suavizado de ~60 ms
+    $('tbGris').setAttribute('x', clamp(R.d / 7000, 0, 1) * 1000);
+    if (now - (R.tN || 0) > 66) { R.tN = now; tbSet('rpm', Math.max(0, Math.round(R.d / 10) * 10)); }
+  }
+  R.tA = now;
+  // desenfoque de movimiento cerca del corte (muy tenue)
+  const corte = Math.max(aj('shiftRpm') || 5500, 4500), f = $('tbBlur').value === 'si' && fresco ? clamp((R.d - (corte - 900)) / 900, 0, 1) : 0;
+  if (Math.abs(f - (R.f || 0)) > 0.02 || (f === 0 && R.f)) {
+    R.f = f;
+    const bar = $('tbBar'), num = $('tbRpm');
+    if (f > 0) {
+      bar.style.filter = 'blur(' + (0.3 + f * 0.9).toFixed(2) + 'px)';
+      num.style.filter = 'blur(' + (f * 0.7).toFixed(2) + 'px)';
+      num.style.textShadow = (-0.5 - f) + 'cqh 0 ' + (2 + f * 3) + 'px rgba(255,255,255,' + (0.1 + f * 0.15).toFixed(2) + '),' + (-1.2 - f * 2) + 'cqh 0 ' + (4 + f * 5) + 'px rgba(255,140,40,' + (0.06 + f * 0.1).toFixed(2) + ')';
+    } else { bar.style.filter = ''; num.style.filter = ''; num.style.textShadow = ''; }
+  }
+}
 function bucleG() {
   if (!tb.abierto) return;
   tb.raf = requestAnimationFrame(bucleG);
+  animarRpm(performance.now());
   if (tb.pag !== 1) return;
   const G = tb.g, now = performance.now();
   if (now - (G.tDib || 0) < 33) return; G.tDib = now;
