@@ -173,9 +173,9 @@ header h1{cursor:pointer}
 @font-face{font-family:TbF;src:url(fuentes/montserrat-500.woff2) format('woff2');font-weight:500;font-display:swap}
 #tablero{position:fixed;inset:0;z-index:70;background:#000;display:none;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #tablero.on{display:block}
-.tbDash{position:absolute;left:0;top:0;width:100vw;height:100vh;container-type:size;background:#000;display:flex;align-items:center;justify-content:center}
-@media (orientation:portrait){.tbDash{width:100vh;height:100vw;transform:translateX(100vw) rotate(90deg);transform-origin:0 0}}
-.tbScr{position:relative;width:min(100cqw,172cqh);height:min(100cqh,58.14cqw);container-type:size;background:#000;color:#fff;font-family:TbF,system-ui,sans-serif;font-weight:500;overflow:hidden}
+.tbDash{position:absolute;left:0;top:0;width:100vw;height:100vh;width:100dvw;height:100dvh;container-type:size;background:#000;display:flex;align-items:center;justify-content:center}
+@media (orientation:portrait){.tbDash{width:100vh;height:100vw;width:100dvh;height:100dvw;transform:translateX(100vw) rotate(90deg);transform-origin:0 0}}
+.tbScr{position:relative;height:min(88cqh,50cqw);aspect-ratio:1.72/1;margin:max(5cqh,env(safe-area-inset-top)) 0 max(5cqh,env(safe-area-inset-bottom));container-type:size;background:#000;color:#fff;font-family:TbF,system-ui,sans-serif;font-weight:500;overflow:hidden}
 .tbScr *{position:absolute;margin:0}
 #tablero canvas{background:none;border:0;border-radius:0}
 .tbScr .c{transform:translateX(-50%);text-align:center;white-space:nowrap}
@@ -235,7 +235,7 @@ header h1{cursor:pointer}
     <span class="d" style="right:2%;top:59%;font-size:5cqh">km/h</span>
     <span class="tbO c" style="left:75%;top:64%">T.Motor</span>
     <div class="tbV" style="left:68%;width:14%;top:70%;height:28%"><i data-tbv="ect" style="background:#18d21e"></i><span data-pos="110">110</span><span data-pos="80">80</span><b data-tbmk="ect"></b></div>
-    <span class="tbO c" style="left:92.4%;top:64%" data-tb="consL">Consumo</span>
+    <span class="tbO c" style="left:92.4%;top:64%" data-tb="consL">Cons.</span>
     <div class="tbV" style="left:85.5%;width:14%;top:70%;height:28%"><i data-tbv="cons" style="background:#ff7a1a"></i><span data-pos="30">30</span><span data-pos="15">15</span><b data-tbmk="cons"></b></div>
     <span class="tbO c" style="left:12.5%;top:80%">MAP</span>
     <b class="tbW c" data-tb="map" style="left:12.5%;top:86.5%;font-size:9.5cqh">--</b>
@@ -264,7 +264,7 @@ header h1{cursor:pointer}
     <div class="tbV" style="left:18%;width:14%;top:70.5%;height:26%"><i data-tbv="carga" style="background:#18d21e"></i><span data-pos="75">75</span><span data-pos="50">50</span><span data-pos="25">25</span><b data-tbmk="carga"></b></div>
     <span class="tbO c" style="left:59%;top:64%">Avance</span>
     <b class="tbW c" data-tb="adv" style="left:59%;top:70%;font-size:8.5cqh">--</b>
-    <span class="tbO c" style="left:74.5%;top:64%" data-tb="consL">Consumo</span>
+    <span class="tbO c" style="left:74.5%;top:64%" data-tb="consL">Cons.</span>
     <div class="tbV" style="left:67.5%;width:14.5%;top:70.5%;height:26%"><i data-tbv="cons" style="background:#ff7a1a"></i><span data-pos="30">30</span><span data-pos="20">20</span><span data-pos="10">10</span><b data-tbmk="cons"></b></div>
     <span class="tbO d" style="right:2%;top:64%" data-tbal="bat">Bat.</span>
     <b class="tbW d" data-tb="bat" style="right:2%;top:70%;font-size:6.5cqh">--</b>
@@ -3019,8 +3019,10 @@ const tbSet = (k, t) => tbQ('data-tb', k).forEach(e => { if (e.textContent !== S
 const tbH = (k, f, col) => tbQ('data-tbh', k).forEach(e => { e.style.width = clamp(f, 0, 1) * 100 + '%'; if (col) e.style.background = col; });
 function tbV(k, f, col) { tbQ('data-tbv', k).forEach(e => { e.style.height = clamp(f, 0, 1) * 100 + '%'; if (col) e.style.background = col; }); }
 function tbEscala(k, min, max, valores) {
-  tbQ('data-tbv', k).forEach(e => e.parentElement.querySelectorAll('span[data-pos]').forEach(sp => {
-    const v = +sp.dataset.pos; sp.style.top = (1 - fracV(v, min, max)) * 100 + '%';
+  tbQ('data-tbv', k).forEach(e => e.parentElement.querySelectorAll('span[data-pos]').forEach((sp, i, L) => {
+    const v = valores ? valores[Math.round(i * (valores.length - 1) / Math.max(1, L.length - 1))] : +sp.dataset.pos;
+    if (sp.textContent !== String(v)) sp.textContent = v;
+    sp.style.top = (1 - fracV(v, min, max)) * 100 + '%';
   }));
 }
 function tbMarca(k, desde, hasta) { tbQ('data-tbmk', k).forEach(e => { e.style.top = desde * 100 + '%'; e.style.height = (hasta - desde) * 100 + '%'; }); }
@@ -3029,7 +3031,9 @@ function pintarTablero(s) {
   $('tbMotC').style.display = tb.pag === 2 ? 'block' : 'none';
   const fresco = s && performance.now() - s.t < 3000;
   if (!fresco) {
-    ['rpm', 'map', 'bat', 'ect', 'adv'].forEach(k => tbSet(k, '--'));
+    ['map', 'bat', 'ect', 'adv'].forEach(k => tbSet(k, '--')); tbSet('rpm', 0); tbSet('consL', 'Cons.');
+    ['ect', 'carga', 'cons'].forEach(k => tbV(k, 0)); tbH('tps', 0); tbH('fuel', 0);
+    tbEscala('ect', 50, 120); tbEscala('carga', 0, 100); tbEscala('cons', 0, 40);
     tbSet('mar', '-'); $('tbGris').setAttribute('x', 0);
     const vg = viaje.activo && viaje.ult && Date.now() - viaje.ult.t < 4000 ? viaje.ult.vg : null;
     tbSet('vel', vg != null ? Math.round(vg) : '--'); tbSet('velL', vg != null ? 'Vel. GPS' : 'Vel.');
@@ -3061,8 +3065,8 @@ function pintarTablero(s) {
   const corte = s.pw < 0.05 && s.rpm > 1000, parado = s.v < 5 && !corte;
   let kml = corte ? 40 : s.v >= 5 ? s.v / Math.max(0.05, s.lh) : null;
   tb.kml = kml == null ? null : tb.kml == null ? kml : tb.kml + (kml - tb.kml) * 0.25;
-  if (parado) { tbSet('consL', 'L/h ' + s.lh.toFixed(1)); tbV('cons', fracV(s.lh, 0, 3), '#ff7a1a'); tbEscala('cons', 0, 3); }
-  else { tbSet('consL', (tb.kml >= 39 ? '∞' : Math.round(tb.kml)) + ' km/L'); tbV('cons', fracV(tb.kml, 0, 40), tb.kml >= 39 ? '#3aa0ff' : tb.kml >= 25 ? '#18d21e' : '#ff7a1a'); tbEscala('cons', 0, 40); }
+  if (parado) { tbSet('consL', 'L/h ' + s.lh.toFixed(1)); tbV('cons', fracV(s.lh, 0, 3), '#ff7a1a'); tbEscala('cons', 0, 3, [2, 1.5, 1]); }
+  else { tbSet('consL', (tb.kml >= 39 ? '∞' : Math.round(tb.kml)) + ' km/L'); tbV('cons', fracV(tb.kml, 0, 40), tb.kml >= 39 ? '#3aa0ff' : tb.kml >= 25 ? '#18d21e' : '#ff7a1a'); tbEscala('cons', 0, 40, [30, 20, 10]); }
   tbMarca('cons', 0, .08);
   // Estado del motor
   const graves = [], leves = [];
