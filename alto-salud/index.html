@@ -276,7 +276,7 @@ header h1{cursor:pointer}
    </div>
    <div class="tbCaja" id="tbMotC" style="right:.8%;width:15.5%;top:81%;height:15%;display:none"><span class="tbO">Motor</span><div data-tbmot><span data-tb="mot">--</span></div></div>
   </div>
-  <div id="tbBtns"><button id="tbSalir" title="Salir">✕</button><button id="tbPag" title="Cambiar pantalla">⇄</button></div>
+  <div id="tbBtns"><button id="tbSalir" title="Salir">✕</button><button id="tbPag" title="Cambiar pantalla">⇄</button><button id="tbModoB" title="Aviso de cambio" style="font-size:3.2cqh;font-weight:800">ECO</button></div>
  </div>
 </div>
 <div id="portada">
@@ -541,7 +541,11 @@ header h1{cursor:pointer}
   <div class="campo"><label>Peso del auto con gente<small>Alto vacío ≈ 730 kg + ocupantes</small></label><input id="peso" type="number" inputmode="numeric" value="810"></div>
   <div class="campo"><label>Arrastre aerodinámico (Cd·A)<small>Alto ≈ 0.62 m²</small></label><input id="cda" type="number" step="0.01" inputmode="decimal" value="0.62"></div>
   <div class="campo"><label>Corrección de temperatura<small>déjalo en 40 si no sabes</small></label><input id="toff" type="number" inputmode="numeric" value="40"></div>
-  <div class="campo"><label>Luz de cambio del tablero (rpm)<small>avisa cuándo pasar el cambio; para ahorrar usa ~2800</small></label><input id="shiftRpm" type="number" inputmode="numeric" value="5500"></div>
+  <div class="campo"><label>Aviso de cambio en el tablero<small>sonido + luz; también se cambia con el botón del tablero</small></label><select id="tbModo"><option value="eco">Económico</option><option value="sport">Deportivo</option><option value="mudo">Solo luz (sin sonido)</option></select></div>
+  <div class="campo"><label>Cambio económico (rpm)<small>el Alto rinde más cambiando entre 2200 y 2700</small></label><input id="ecoRpm" type="number" inputmode="numeric" value="2500"></div>
+  <div class="campo"><label>Cambio deportivo (rpm)<small>donde quieres sacarle todo al motor</small></label><input id="shiftRpm" type="number" inputmode="numeric" value="5500"></div>
+  <div class="campo"><label>Volumen del aviso<small>0 a 100</small></label><input id="tbVol" type="number" inputmode="numeric" value="70"></div>
+  <div class="fila" style="margin:4px 0 10px"><button class="btn" id="bProbEco">🔔 Probar económico</button><button class="btn" id="bProbSport">🏁 Probar deportivo</button></div>
   <div class="campo"><label>RPM fluidas en el tablero<small>anima la barra y el número entre lecturas del escáner</small></label><select id="tbFluido"><option value="si">Sí</option><option value="no">No</option></select></div>
   <div class="campo"><label>Desenfoque al llegar al corte<small>efecto suave de movimiento en las rpm altas</small></label><select id="tbBlur"><option value="si">Sí</option><option value="no">No</option></select></div>
   <div class="campo"><label>Precio de la bencina ($/L)<small>para calcular el costo del viaje</small></label><input id="precio" type="number" inputmode="numeric" value="1300"></div>
@@ -578,7 +582,7 @@ const fx = (x, d = 0) => x == null || isNaN(x) ? '--' : x.toFixed(d);
 function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', ms); }
 
 // ---------------- Ajustes ----------------
-const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje', 'pcAuto', 'pcOct', 'pcModo', 'shiftRpm', 'tbFluido', 'tbBlur'];
+const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje', 'pcAuto', 'pcOct', 'pcModo', 'shiftRpm', 'tbFluido', 'tbBlur', 'tbModo', 'ecoRpm', 'tbVol'];
 function leerAj(k) { try { return localStorage.getItem('sa_' + k); } catch (e) { return null; } }
 function guardarAj(k, v) { try { localStorage.setItem('sa_' + k, v); return true; } catch (e) { return false; } }
 AJ.forEach(k => { const v = leerAj(k); if (v != null && v !== '') $(k).value = v; $(k).onchange = () => { if ($(k).value.trim() === '') $(k).value = $(k).defaultValue; guardarAj(k, $(k).value); }; });
@@ -2989,6 +2993,7 @@ function abrirTablero() {
   try { const f = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null; Promise.resolve(f).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (e) {}
   if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {});
   window.addEventListener('devicemotion', alMovimiento);
+  audio(); pintarModo();
   despertar();
   if (cur) pintarTablero(cur); else pintarTablero(null);
   tb.raf = requestAnimationFrame(bucleG);
@@ -3042,7 +3047,7 @@ function pintarTablero(s) {
     tbSet('mot', 'SIN ECU'); tbQ('data-tbmot', '').forEach(e => e.className = 'warn');
     pintarOdo(); return;
   }
-  const lim = aj('shiftRpm') || 5500, rpm = Math.round(s.rpm / 10) * 10;
+  const lim = limiteCambio(), rpm = Math.round(s.rpm / 10) * 10;
   tb.rpmMax = Math.max(tb.rpmMax, rpm);
   tbSet('rpmMax', tb.rpmMax);
   // pendiente de las rpm para estimar entre lecturas
@@ -3051,8 +3056,8 @@ function pintarTablero(s) {
   R.v = s.rpm; R.t = s.t;
   if ($('tbFluido').value !== 'si') { tbSet('rpm', rpm); $('tbGris').setAttribute('x', clamp(s.rpm / 7000, 0, 1) * 1000); R.d = s.rpm; }
   const cambio = s.rpm >= lim && s.g && s.g < 5;
-  $('tbBar').classList.toggle('cambio', s.rpm >= lim); $('tbShift').style.visibility = cambio ? 'visible' : 'hidden';
-  if (cambio && !tb.vibro) { vibrar(60); tb.vibro = true; } else if (s.rpm < lim - 300) tb.vibro = false;
+  $('tbBar').classList.toggle('cambio', !!cambio); $('tbShift').style.visibility = cambio ? 'visible' : 'hidden';
+  if (cambio && !tb.vibro && s.tps > 8) { vibrar(60); tb.vibro = true; sonarCambio(); } else if (s.rpm < lim - 400) tb.vibro = false;
   tbSet('mar', s.g ? s.g : (s.v < 6 ? 'N' : '-'));
   tbSet('vel', s.v); tbSet('velL', 'Vel.');
   tbSet('map', s.map);
@@ -3150,6 +3155,49 @@ function bucleG() {
   G.hist.forEach(h => { x.fillStyle = 'rgba(255,90,60,' + (0.08 + 0.25 * (1 - (now - h[2]) / 2500)) + ')'; x.beginPath(); x.arc(cx + h[0] * esc, cy - h[1] * esc, 3 * dpr, 0, 7); x.fill(); });
   x.fillStyle = '#fff'; x.beginPath(); x.arc(cx + G.lat * esc, cy - G.lon * esc, R * 0.13, 0, 7); x.fill();
 }
+
+
+// ================= Sonidos de aviso de cambio (generados, sin archivos) =================
+let audioCtx = null;
+function audio() {
+  try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) { audioCtx = null; }
+  return audioCtx;
+}
+// Una nota con ataque suave y caída natural
+function nota(ctx, t, frec, dur, vol, tipo = 'sine', armonico = 0) {
+  const g = ctx.createGain(); g.connect(ctx.destination);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  const o = ctx.createOscillator(); o.type = tipo; o.frequency.setValueAtTime(frec, t); o.connect(g); o.start(t); o.stop(t + dur + 0.02);
+  if (armonico) { const g2 = ctx.createGain(); g2.gain.value = armonico; g2.connect(g); const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = frec * 2.01; o2.connect(g2); o2.start(t); o2.stop(t + dur * 0.6); }
+}
+const SONIDOS = {
+  // Económico: campanita de dos notas, suave y ascendente (Mi → La)
+  eco(ctx, v) { const t = ctx.currentTime + 0.02; nota(ctx, t, 659.3, 0.55, 0.22 * v, 'sine', 0.25); nota(ctx, t + 0.16, 880, 0.75, 0.22 * v, 'sine', 0.25); },
+  // Deportivo: tres bips cortos que suben (La → Do → Mi), firmes pero no chillones
+  sport(ctx, v) { const t = ctx.currentTime + 0.02; [880, 1046.5, 1318.5].forEach((f, i) => nota(ctx, t + i * 0.095, f, 0.085, 0.2 * v, 'triangle')); }
+};
+function sonarCambio(modo) {
+  modo = modo || $('tbModo').value; if (!SONIDOS[modo]) return;
+  const ctx = audio(); if (!ctx) return;
+  const v = clamp((aj('tbVol') || 0) / 100, 0, 1); if (v <= 0) return;
+  SONIDOS[modo](ctx, v);
+}
+function limiteCambio() { return $('tbModo').value === 'eco' ? (aj('ecoRpm') || 2500) : (aj('shiftRpm') || 5500); }
+function pintarModo() {
+  const m = $('tbModo').value, b = $('tbModoB');
+  b.textContent = m === 'eco' ? 'ECO' : m === 'sport' ? 'SPORT' : '🔇';
+  b.style.color = m === 'eco' ? '#3ecf6e' : m === 'sport' ? '#ff4a4a' : '#aaa';
+  b.style.borderColor = m === 'eco' ? '#1f7a3c' : m === 'sport' ? '#8a1c1c' : '#444';
+}
+$('tbModoB').onclick = () => {
+  const orden = ['eco', 'sport', 'mudo'], m = orden[(orden.indexOf($('tbModo').value) + 1) % 3];
+  $('tbModo').value = m; guardarAj('tbModo', m); pintarModo(); sonarCambio(m); tb.vibro = false;
+  toast(m === 'eco' ? 'Modo económico: aviso a ' + limiteCambio() + ' rpm' : m === 'sport' ? 'Modo deportivo: aviso a ' + limiteCambio() + ' rpm' : 'Aviso solo con luz, sin sonido');
+};
+$('tbModo').addEventListener('change', pintarModo);
+$('bProbEco').onclick = () => sonarCambio('eco');
+$('bProbSport').onclick = () => sonarCambio('sport');
+pintarModo();
 
 // ================= Portada tipo juego =================
 const portada = {
