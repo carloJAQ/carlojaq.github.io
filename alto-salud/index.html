@@ -2570,7 +2570,7 @@ function descargarGpx(v) {
   v.pts.forEach(p => { g += '<trkpt lat="' + p.la + '" lon="' + p.lo + '">' + (p.al != null ? '<ele>' + p.al + '</ele>' : '') + '<time>' + new Date(p.t).toISOString() + '</time>' + '<desc>' + (p.v != null ? p.v + ' km/h' : '') + (p.L > 0 && p.d > 0 ? ' · ' + (p.d / 1000 / p.L).toFixed(1) + ' km/L' : '') + '</desc></trkpt>\n'; });
   g += '</trkseg></trk>\n</gpx>\n';
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([g], { type: 'application/gpx+xml' }));
-  a.download = 'alto-viaje-' + new Date(v.f).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.gpx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  a.download = nombreViaje(v) + '.gpx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function pintarVelGps() {
   const vc = viaje.activo && viaje.velCmp.length >= 20 ? med(viaje.velCmp) : +(leerAj('velCorr') || 0);
@@ -2885,7 +2885,7 @@ function descargarRegistro(registro, sufijo = '') {
   });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  a.download = 'alto-' + sufijo + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.csv';
+  a.download = 'alto-' + sufijo + new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.csv';
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 $('bBorrarReg').onclick = () => { if (confirm('¿Borrar el registro en memoria?')) { registro.length = 0; pintarVivo(); } };
