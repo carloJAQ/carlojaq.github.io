@@ -91,6 +91,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
 .campo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .campo label{font-size:14px}.campo label small{display:block;color:var(--ink3);font-size:12px}
 .campo input,.campo select{width:110px;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit;text-align:right}
+.avFila{flex-wrap:wrap}.avFila label{flex:1 1 100%}.avFila input{width:100%;text-align:left}.avFila .fila{width:100%;gap:6px}.avFila .btn{flex:1;padding:7px 4px;font-size:13px}
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b3442;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:30;display:none;max-width:90vw;text-align:center}
 .resumen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:6px}
 .resumen div{background:var(--card2);border-radius:10px;padding:8px 4px}
@@ -276,7 +277,7 @@ header h1{cursor:pointer}
    </div>
    <div class="tbCaja" id="tbMotC" style="right:.8%;width:15.5%;top:81%;height:15%;display:none"><span class="tbO">Motor</span><div data-tbmot><span data-tb="mot">--</span></div></div>
   </div>
-  <div id="tbBtns"><button id="tbSalir" title="Salir">✕</button><button id="tbPag" title="Cambiar pantalla">⇄</button></div>
+  <div id="tbBtns"><button id="tbSalir" title="Salir">✕</button><button id="tbPag" title="Cambiar pantalla">⇄</button><button id="tbModoB" title="Aviso de cambio" style="font-size:3.2cqh;font-weight:800">ECO</button></div>
  </div>
 </div>
 <div id="portada">
@@ -541,7 +542,16 @@ header h1{cursor:pointer}
   <div class="campo"><label>Peso del auto con gente<small>Alto vacío ≈ 730 kg + ocupantes</small></label><input id="peso" type="number" inputmode="numeric" value="810"></div>
   <div class="campo"><label>Arrastre aerodinámico (Cd·A)<small>Alto ≈ 0.62 m²</small></label><input id="cda" type="number" step="0.01" inputmode="decimal" value="0.62"></div>
   <div class="campo"><label>Corrección de temperatura<small>déjalo en 40 si no sabes</small></label><input id="toff" type="number" inputmode="numeric" value="40"></div>
-  <div class="campo"><label>Luz de cambio del tablero (rpm)<small>avisa cuándo pasar el cambio; para ahorrar usa ~2800</small></label><input id="shiftRpm" type="number" inputmode="numeric" value="5500"></div>
+  <div class="campo"><label>Aviso de cambio en el tablero<small>sonido + luz; también se cambia con el botón del tablero</small></label><select id="tbModo"><option value="eco">Económico</option><option value="sport">Deportivo</option><option value="mudo">Solo luz (sin sonido)</option></select></div>
+  <div class="campo"><label>Cambio económico (rpm)<small>el Alto rinde más cambiando entre 2200 y 2700</small></label><input id="ecoRpm" type="number" inputmode="numeric" value="2500"></div>
+  <div class="campo"><label>Cambio deportivo (rpm)<small>donde quieres sacarle todo al motor</small></label><input id="shiftRpm" type="number" inputmode="numeric" value="5500"></div>
+  <div class="campo"><label>Volumen del aviso<small>0 a 100</small></label><input id="tbVol" type="number" inputmode="numeric" value="70"></div>
+  <div class="fila" style="margin:4px 0 10px"><button class="btn" id="bProbEco">🔔 Probar económico</button><button class="btn" id="bProbSport">🏁 Probar deportivo</button></div>
+  <h4 style="margin:14px 0 4px">🎙️ Voces de eventos</h4>
+  <div class="campo"><label>Voz<small>voz del teléfono, más aguda y rápida en «anime». Para japonés el teléfono necesita la voz japonesa (Google TTS). Puedes cambiar cada frase o subir tu propio audio (por ejemplo, hecho en VOICEVOX).</small></label><select id="avVoz"><option value="ja">Japonés anime</option><option value="anime">Español anime</option><option value="normal">Español normal</option><option value="no">Sin voces</option></select></div>
+  <div class="campo"><label>Aviso de velocidad (km/h)</label><input id="avVmax" type="number" inputmode="numeric" value="110"></div>
+  <div id="avLista"><div class="campo avFila"><label>🔑 Al encender el auto<small>«¡Motor encendido! ¡Vamos!»</small><small class="avArch" id="avA_enc"></small></label><input id="av_enc" type="text" value="エンジン始動！いくぞー！" data-es="¡Motor encendido! Vamos con todo."><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="enc">▶ Probar</button><button class="btn" data-av="subir" data-k="enc">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="enc">✖ Quitar audio</button></div></div><div class="campo avFila"><label>🚨 Al pasar la velocidad<small>«¡Cuidado! ¡Vas demasiado rápido!»</small><small class="avArch" id="avA_vel"></small></label><input id="av_vel" type="text" value="あぶない！スピード出しすぎだよ！" data-es="¡Cuidado! Vas muy rápido."><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="vel">▶ Probar</button><button class="btn" data-av="subir" data-k="vel">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="vel">✖ Quitar audio</button></div></div><div class="campo avFila"><label>🛑 Al apagar el auto<small>«Motor apagado. ¡Buen trabajo!»</small><small class="avArch" id="avA_apag"></small></label><input id="av_apag" type="text" value="エンジン停止。おつかれさまでした！" data-es="Motor apagado. ¡Nos vemos!"><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="apag">▶ Probar</button><button class="btn" data-av="subir" data-k="apag">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="apag">✖ Quitar audio</button></div></div><div class="campo avFila"><label>🛰️ Al activar el GPS<small>«¡GPS activado!»</small><small class="avArch" id="avA_gps"></small></label><input id="av_gps" type="text" value="GPS、起動しました！" data-es="GPS activado."><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="gps">▶ Probar</button><button class="btn" data-av="subir" data-k="gps">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="gps">✖ Quitar audio</button></div></div><div class="campo avFila"><label>🏁 Al comenzar el viaje<small>«¡Bien, partimos!»</small><small class="avArch" id="avA_viaje"></small></label><input id="av_viaje" type="text" value="さあ、出発だ！" data-es="¡Comenzamos el viaje!"><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="viaje">▶ Probar</button><button class="btn" data-av="subir" data-k="viaje">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="viaje">✖ Quitar audio</button></div></div></div>
+  <input type="file" id="avArchivo" accept="audio/*" style="display:none">
   <div class="campo"><label>RPM fluidas en el tablero<small>anima la barra y el número entre lecturas del escáner</small></label><select id="tbFluido"><option value="si">Sí</option><option value="no">No</option></select></div>
   <div class="campo"><label>Desenfoque al llegar al corte<small>efecto suave de movimiento en las rpm altas</small></label><select id="tbBlur"><option value="si">Sí</option><option value="no">No</option></select></div>
   <div class="campo"><label>Precio de la bencina ($/L)<small>para calcular el costo del viaje</small></label><input id="precio" type="number" inputmode="numeric" value="1300"></div>
@@ -578,7 +588,7 @@ const fx = (x, d = 0) => x == null || isNaN(x) ? '--' : x.toFixed(d);
 function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', ms); }
 
 // ---------------- Ajustes ----------------
-const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje', 'pcAuto', 'pcOct', 'pcModo', 'shiftRpm', 'tbFluido', 'tbBlur'];
+const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje', 'pcAuto', 'pcOct', 'pcModo', 'shiftRpm', 'tbFluido', 'tbBlur', 'tbModo', 'ecoRpm', 'tbVol', 'avVoz', 'avVmax', 'av_enc', 'av_vel', 'av_apag', 'av_gps', 'av_viaje'];
 function leerAj(k) { try { return localStorage.getItem('sa_' + k); } catch (e) { return null; } }
 function guardarAj(k, v) { try { localStorage.setItem('sa_' + k, v); return true; } catch (e) { return false; } }
 AJ.forEach(k => { const v = leerAj(k); if (v != null && v !== '') $(k).value = v; $(k).onchange = () => { if ($(k).value.trim() === '') $(k).value = $(k).defaultValue; guardarAj(k, $(k).value); }; });
@@ -857,6 +867,7 @@ let reintentos = 0, reconT = null, manualDesc = false;
 function alDesconectar() {
   const estaba = conectado;
   conectado = false; loopId++; chW = null;
+  if (estaba && AVM.on) { AVM.on = false; if (AVM.rpm < 1500) eventoVoz('apag'); }
   while (tareas.length) tareas.shift().rej(new Error('Se cortó la conexión con el escáner'));
   $('bCon').textContent = 'Conectar'; $('bCon').disabled = false;
   if (estaba) logC('!', 'Bluetooth desconectado');
@@ -1076,6 +1087,7 @@ function procesar(d, ahora = performance.now()) {
   salud.agregar(s);
   if (!demo) eco.agregar(s);   // la demo no ensucia lo medido en carretera
   viajeAuto(s);
+  eventosMotor(s);
   prueba.agregar(s);
   bytesAgregar(d, ahora);
   pintarVivo();
@@ -1929,6 +1941,7 @@ async function iniciarViaje() {
   $('bViaje').textContent = 'Terminar viaje'; $('bViaje').classList.remove('pri'); $('bViaje').classList.add('rojo');
   $('gpsEst').textContent = demo ? 'GPS simulado (demo)' : 'Buscando GPS…';
   despertar();
+  eventoVoz('viaje');
   if (demo) iniciarGpsDemo();
   else viaje.watch = navigator.geolocation.watchPosition(alGps, errorGps, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
   pintarViaje();
@@ -1956,6 +1969,8 @@ function alGps(pos) {
   const c = pos.coords;
   const p = { la: c.latitude, lo: c.longitude, al: c.altitude, acc: c.accuracy, vg: c.speed != null && !isNaN(c.speed) ? c.speed * 3.6 : null, t: Date.now() };
   viaje.fixes++;
+  if (viaje.fixes === 1) eventoVoz('gps');
+  if (!conectado && p.vg != null) avisoVel(p.vg);
   $('gpsEst').textContent = 'GPS ±' + Math.round(c.accuracy) + ' m' + (p.al != null ? ' · altura ' + Math.round(p.al) + ' m' : '');
   if (c.accuracy > 40) { $('gpsEst').textContent += ' (señal débil)'; return; }
   const u = viaje.ult;
@@ -2989,6 +3004,7 @@ function abrirTablero() {
   try { const f = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null; Promise.resolve(f).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (e) {}
   if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {});
   window.addEventListener('devicemotion', alMovimiento);
+  audio(); pintarModo();
   despertar();
   if (cur) pintarTablero(cur); else pintarTablero(null);
   tb.raf = requestAnimationFrame(bucleG);
@@ -3042,7 +3058,7 @@ function pintarTablero(s) {
     tbSet('mot', 'SIN ECU'); tbQ('data-tbmot', '').forEach(e => e.className = 'warn');
     pintarOdo(); return;
   }
-  const lim = aj('shiftRpm') || 5500, rpm = Math.round(s.rpm / 10) * 10;
+  const lim = limiteCambio(), rpm = Math.round(s.rpm / 10) * 10;
   tb.rpmMax = Math.max(tb.rpmMax, rpm);
   tbSet('rpmMax', tb.rpmMax);
   // pendiente de las rpm para estimar entre lecturas
@@ -3051,8 +3067,8 @@ function pintarTablero(s) {
   R.v = s.rpm; R.t = s.t;
   if ($('tbFluido').value !== 'si') { tbSet('rpm', rpm); $('tbGris').setAttribute('x', clamp(s.rpm / 7000, 0, 1) * 1000); R.d = s.rpm; }
   const cambio = s.rpm >= lim && s.g && s.g < 5;
-  $('tbBar').classList.toggle('cambio', s.rpm >= lim); $('tbShift').style.visibility = cambio ? 'visible' : 'hidden';
-  if (cambio && !tb.vibro) { vibrar(60); tb.vibro = true; } else if (s.rpm < lim - 300) tb.vibro = false;
+  $('tbBar').classList.toggle('cambio', !!cambio); $('tbShift').style.visibility = cambio ? 'visible' : 'hidden';
+  if (cambio && !tb.vibro && s.tps > 8) { vibrar(60); tb.vibro = true; sonarCambio(); } else if (s.rpm < lim - 400) tb.vibro = false;
   tbSet('mar', s.g ? s.g : (s.v < 6 ? 'N' : '-'));
   tbSet('vel', s.v); tbSet('velL', 'Vel.');
   tbSet('map', s.map);
@@ -3150,6 +3166,122 @@ function bucleG() {
   G.hist.forEach(h => { x.fillStyle = 'rgba(255,90,60,' + (0.08 + 0.25 * (1 - (now - h[2]) / 2500)) + ')'; x.beginPath(); x.arc(cx + h[0] * esc, cy - h[1] * esc, 3 * dpr, 0, 7); x.fill(); });
   x.fillStyle = '#fff'; x.beginPath(); x.arc(cx + G.lat * esc, cy - G.lon * esc, R * 0.13, 0, 7); x.fill();
 }
+
+
+// ================= Sonidos de aviso de cambio (generados, sin archivos) =================
+let audioCtx = null;
+function audio() {
+  try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) { audioCtx = null; }
+  return audioCtx;
+}
+// Una nota con ataque suave y caída natural
+function nota(ctx, t, frec, dur, vol, tipo = 'sine', armonico = 0) {
+  const g = ctx.createGain(); g.connect(ctx.destination);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  const o = ctx.createOscillator(); o.type = tipo; o.frequency.setValueAtTime(frec, t); o.connect(g); o.start(t); o.stop(t + dur + 0.02);
+  if (armonico) { const g2 = ctx.createGain(); g2.gain.value = armonico; g2.connect(g); const o2 = ctx.createOscillator(); o2.type = 'sine'; o2.frequency.value = frec * 2.01; o2.connect(g2); o2.start(t); o2.stop(t + dur * 0.6); }
+}
+const SONIDOS = {
+  // Económico: campanita de dos notas, suave y ascendente (Mi → La)
+  eco(ctx, v) { const t = ctx.currentTime + 0.02; nota(ctx, t, 659.3, 0.55, 0.22 * v, 'sine', 0.25); nota(ctx, t + 0.16, 880, 0.75, 0.22 * v, 'sine', 0.25); },
+  // Deportivo: tres bips cortos que suben (La → Do → Mi), firmes pero no chillones
+  sport(ctx, v) {
+    // Turbo: subida de tono + soplido corto (válvula de alivio) + bip final
+    const t = ctx.currentTime + 0.02, sal = ctx.createBiquadFilter();
+    sal.type = 'lowpass'; sal.frequency.value = 5000; sal.connect(ctx.destination);
+    const sube = ctx.createOscillator(), gs = ctx.createGain();
+    sube.type = 'sawtooth'; sube.frequency.setValueAtTime(500, t); sube.frequency.exponentialRampToValueAtTime(1700, t + 0.22);
+    gs.gain.setValueAtTime(0.0001, t); gs.gain.linearRampToValueAtTime(0.16 * v, t + 0.006); gs.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+    sube.connect(gs).connect(sal); sube.start(t); sube.stop(t + 0.23);
+    const n = Math.floor(ctx.sampleRate * 0.35), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const ruido = ctx.createBufferSource(), fr = ctx.createBiquadFilter(), gr = ctx.createGain(), t1 = t + 0.2;
+    ruido.buffer = buf; fr.type = 'lowpass'; fr.frequency.value = 2500; fr.Q.value = 0.5;
+    gr.gain.setValueAtTime(0.0001, t1); gr.gain.linearRampToValueAtTime(0.55 * v, t1 + 0.01); gr.gain.exponentialRampToValueAtTime(0.001, t1 + 0.35);
+    ruido.connect(fr).connect(gr).connect(sal); ruido.start(t1); ruido.stop(t1 + 0.35);
+    const bip = ctx.createOscillator(), gb = ctx.createGain(), t2 = t + 0.5;
+    bip.type = 'sine'; bip.frequency.value = 1760;
+    gb.gain.setValueAtTime(0.0001, t2); gb.gain.linearRampToValueAtTime(0.2 * v, t2 + 0.006); gb.gain.exponentialRampToValueAtTime(0.001, t2 + 0.16);
+    bip.connect(gb).connect(sal); bip.start(t2); bip.stop(t2 + 0.17);
+  }
+};
+function sonarCambio(modo) {
+  modo = modo || $('tbModo').value; if (!SONIDOS[modo]) return;
+  const ctx = audio(); if (!ctx) return;
+  const v = clamp((aj('tbVol') || 0) / 100, 0, 1); if (v <= 0) return;
+  SONIDOS[modo](ctx, v);
+}
+function limiteCambio() { return $('tbModo').value === 'eco' ? (aj('ecoRpm') || 2500) : (aj('shiftRpm') || 5500); }
+function pintarModo() {
+  const m = $('tbModo').value, b = $('tbModoB');
+  b.textContent = m === 'eco' ? 'ECO' : m === 'sport' ? 'SPORT' : '🔇';
+  b.style.color = m === 'eco' ? '#3ecf6e' : m === 'sport' ? '#ff4a4a' : '#aaa';
+  b.style.borderColor = m === 'eco' ? '#1f7a3c' : m === 'sport' ? '#8a1c1c' : '#444';
+}
+$('tbModoB').onclick = () => {
+  const orden = ['eco', 'sport', 'mudo'], m = orden[(orden.indexOf($('tbModo').value) + 1) % 3];
+  $('tbModo').value = m; guardarAj('tbModo', m); pintarModo(); sonarCambio(m); tb.vibro = false;
+  toast(m === 'eco' ? 'Modo económico: aviso a ' + limiteCambio() + ' rpm' : m === 'sport' ? 'Modo deportivo: aviso a ' + limiteCambio() + ' rpm' : 'Aviso solo con luz, sin sonido');
+};
+$('tbModo').addEventListener('change', pintarModo);
+$('bProbEco').onclick = () => sonarCambio('eco');
+$('bProbSport').onclick = () => sonarCambio('sport');
+
+// ================= Voces de eventos =================
+const AVM = { on: false, bajo: 0, rpm: 0, vAlta: false, ult: {} };
+function eventoVoz(k, forzar) {
+  const modo = $('avVoz').value; if (modo === 'no' && !forzar) return;
+  const ahora = Date.now(); if (!forzar && ahora - (AVM.ult[k] || 0) < 30000) return;   // no repetir antes de 30 s
+  if (!forzar) AVM.ult[k] = ahora;
+  const vol = clamp((aj('tbVol') || 0) / 100, 0, 1);
+  const arch = leerAj('avf_' + k);
+  if (arch) { try { const a = new Audio(arch); a.volume = vol || 0.7; a.play().catch(() => {}); return; } catch (e) {} }
+  const inp = $('av_' + k), ja = modo === 'ja' || (modo === 'no' && /[\u3040-\u30ff\u4e00-\u9fff]/.test(inp.value));
+  let txt = inp.value || inp.defaultValue;
+  // en español, si la frase sigue en japonés (la de fábrica), usar la versión en español
+  if (!ja && /[\u3040-\u30ff\u4e00-\u9fff]/.test(txt)) txt = inp.dataset.es;
+  try {
+    const u = new SpeechSynthesisUtterance(txt);
+    if (ja) {
+      u.lang = 'ja-JP'; u.pitch = 1.6; u.rate = 1.1;
+      const vj = speechSynthesis.getVoices().find(x => /^ja/i.test(x.lang)); if (vj) u.voice = vj;
+      else if (forzar && speechSynthesis.getVoices().length) toast('Tu teléfono no tiene voz japonesa: instálala en Ajustes → Texto a voz (Google) → Japonés', 5000);
+    } else { u.lang = 'es-CL'; if (modo === 'anime') { u.pitch = 1.8; u.rate = 1.12; } else { u.pitch = 1; u.rate = 1.05; } }
+    u.volume = vol || 0.7; speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch (e) {}
+}
+function avisoVel(v) {
+  const lim = aj('avVmax') || 110;
+  if (v >= lim && !AVM.vAlta) { AVM.vAlta = true; eventoVoz('vel'); }
+  else if (v < lim - 8) AVM.vAlta = false;
+}
+function eventosMotor(s) {
+  if (s.rpm == null) return;
+  AVM.rpm = s.rpm;
+  if (!AVM.on && s.rpm > 450) { AVM.on = true; AVM.bajo = 0; eventoVoz('enc'); }
+  else if (AVM.on && s.rpm < 150) { if (!AVM.bajo) AVM.bajo = s.t; else if (s.t - AVM.bajo > 1500) { AVM.on = false; eventoVoz('apag'); } }
+  else AVM.bajo = 0;
+  if (s.v != null) avisoVel(s.v);
+}
+function pintarAvArch() { ['enc', 'vel', 'apag', 'gps', 'viaje'].forEach(k => { $('avA_' + k).textContent = leerAj('avf_' + k) ? '🎵 usando tu audio' : ''; }); }
+let avSubiendo = null;
+$('avLista').onclick = e => {
+  const b = e.target.closest('button[data-av]'); if (!b) return;
+  const k = b.dataset.k;
+  if (b.dataset.av === 'probar') eventoVoz(k, true);
+  else if (b.dataset.av === 'subir') { avSubiendo = k; $('avArchivo').value = ''; $('avArchivo').click(); }
+  else { try { localStorage.removeItem('sa_avf_' + k); } catch (er) {} pintarAvArch(); toast('Se usa la voz del teléfono'); }
+};
+$('avArchivo').onchange = () => {
+  const f = $('avArchivo').files[0]; if (!f || !avSubiendo) return;
+  if (f.size > 700000) { toast('Audio muy grande: usa uno corto (menos de 700 KB, ojalá mp3 u ogg)', 4000); return; }
+  const r = new FileReader();
+  r.onload = () => { if (guardarAj('avf_' + avSubiendo, r.result)) { pintarAvArch(); toast('Audio guardado'); eventoVoz(avSubiendo, true); } else toast('No cupo el audio en el teléfono'); };
+  r.readAsDataURL(f);
+};
+pintarAvArch();
+
+pintarModo();
 
 // ================= Portada tipo juego =================
 const portada = {
