@@ -184,89 +184,49 @@ header h1{cursor:pointer}
 @font-face{font-family:TbF;src:url(fuentes/montserrat-500.woff2) format('woff2');font-weight:500;font-display:swap}
 #tablero{position:fixed;inset:0;z-index:70;background:#000;display:none;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #tablero.on{display:block}
-.tbDash{position:absolute;left:0;top:0;width:100vw;height:100vh;width:100dvw;height:100dvh;container-type:size;background:radial-gradient(ellipse 70% 80% at 50% 45%,#0d1014 0,#000 80%);display:flex;align-items:center;justify-content:center}
+.tbDash{position:absolute;left:0;top:0;width:100vw;height:100vh;width:100dvw;height:100dvh;container-type:size;background:#000;display:flex;align-items:center;justify-content:center}
 @media (orientation:portrait){.tbDash{width:100vh;height:100vw;width:100dvh;height:100dvw;transform:translateX(100vw) rotate(90deg);transform-origin:0 0}}
-.tbScr{position:relative;height:min(88cqh,50cqw);aspect-ratio:1.72/1;margin:max(5cqh,env(safe-area-inset-top)) 0 max(5cqh,env(safe-area-inset-bottom));container-type:size;color:#fff;font-family:TbF,system-ui,sans-serif;font-weight:500;overflow:hidden;border-radius:2.6cqh;
-  background:radial-gradient(ellipse 75% 65% at 50% 40%,#161a21 0,#0b0d11 62%,#060709 100%);
-  box-shadow:inset 0 0 0 .25cqh rgba(255,255,255,.07),inset 0 .4cqh 0 rgba(255,255,255,.05),inset 0 -2cqh 4cqh rgba(0,0,0,.6)}
-.tbScr::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
-  background:repeating-linear-gradient(135deg,rgba(255,255,255,.018) 0 .35cqh,transparent .35cqh 1cqh)}
+.tbScr{position:relative;height:min(88cqh,50cqw);aspect-ratio:1.72/1;margin:max(5cqh,env(safe-area-inset-top)) 0 max(5cqh,env(safe-area-inset-bottom));container-type:size;background:#000;color:#fff;font-family:TbF,system-ui,sans-serif;font-weight:500;overflow:hidden}
 .tbScr *{position:absolute;margin:0}
 #tablero canvas{background:none;border:0;border-radius:0}
 .tbScr .c{transform:translateX(-50%);text-align:center;white-space:nowrap}
 .tbScr .d{text-align:right;white-space:nowrap}
-.tbO{color:#ffa63d;font-size:5.4cqh;line-height:1;font-weight:500;letter-spacing:.02em}
-.tbU{color:#9ba4b3;font-size:4.4cqh;line-height:1}
-.tbW{font-weight:800;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;text-shadow:0 .3cqh .8cqh rgba(0,0,0,.6)}
-/* paneles con relieve */
-.tbPn{display:block;border-radius:1.8cqh;pointer-events:none;
-  background:linear-gradient(180deg,#1b2028 0,#11141a 55%,#0b0d11 100%);
-  box-shadow:inset 0 .25cqh 0 rgba(255,255,255,.08),inset 0 0 0 .18cqh rgba(255,255,255,.05),inset 0 -.8cqh 1.4cqh rgba(0,0,0,.55),0 .8cqh 1.8cqh rgba(0,0,0,.7)}
-.tbPn::after{content:"";position:absolute;inset:-.5cqh;border-radius:2.2cqh;pointer-events:none;opacity:0;
-  box-shadow:0 0 0 .45cqh #ff2a1a,0 0 3.5cqh .6cqh rgba(255,40,20,.75);transition:opacity .2s}
-.tbScr.shift .tbAviso::after{opacity:1;animation:tbDest .32s steps(2,jump-none) infinite}
-@keyframes tbDest{0%{opacity:1}100%{opacity:.25}}
-/* barra de RPM */
-#tbBar{left:1.2%;width:98.6%;top:3.5%;height:19%;overflow:visible}
+.tbO{color:#ff9a1f;font-size:5.6cqh;line-height:1;font-weight:500}
+.tbW{font-weight:800;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+#tbBar{left:1.2%;width:98.6%;top:3.5%;height:19%}
 #tbBar.cambio{animation:flash .16s steps(2) infinite}
-@keyframes flash{50%{filter:brightness(1.7) saturate(.35)}}
-#tbGris{transition:none}
-.tbEsc{top:23.4%;font-size:4.8cqh;transform:translateX(-50%);font-weight:500;color:#c9cfd8}
-.tbEsc.r{color:#ff4a3a}
-#tbRpm{left:7%;top:4.2%;font-size:14cqh;text-shadow:0 0 2cqh rgba(0,0,0,.9),0 .4cqh .6cqh #000}
-#tbLim{left:36.5%;top:5%;font-size:5.4cqh;line-height:.95;font-weight:500;white-space:nowrap;color:#d7dce4}
+@keyframes flash{50%{filter:brightness(1.9) saturate(.2)}}
+.tbEsc{top:23.6%;font-size:5.1cqh;transform:translateX(-50%);font-weight:500}
+#tbRpm{left:8%;top:4.5%;font-size:14cqh}
+#tbLim{left:36.5%;top:5%;font-size:5.6cqh;line-height:.95;font-weight:500;white-space:nowrap}
 #tbLim *{position:static}
 #tbRec{background:none;border:0;color:#ff2020;font:500 6cqh/1 TbF,system-ui;padding:0 0 0 .5cqw;cursor:pointer;opacity:.5}
 #tbRec.on{opacity:1;animation:pulso 1s infinite}
-#tbRec i{display:inline-block;width:5cqh;height:5cqh;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff8a7a,#ff2020 45%,#a00 100%);vertical-align:-.6cqh;margin-right:.6cqw;box-shadow:0 0 1.2cqh rgba(255,30,30,.6)}
-#tbShift{left:58%;top:4.2%;font:800 6.5cqh/1 TbF,system-ui;color:#fff;letter-spacing:.05em;padding:.9cqh 1.8cqw;visibility:hidden;border-radius:1.2cqh;
-  background:linear-gradient(180deg,#ff5a44,#e01010 55%,#a30808);box-shadow:inset 0 .3cqh 0 rgba(255,255,255,.45),0 0 3cqh rgba(255,30,20,.75);text-shadow:0 .2cqh .4cqh rgba(0,0,0,.4)}
-/* marcha */
-.tbGearN{background:linear-gradient(180deg,#fff 35%,#cfd6e0 70%,#8e98a8);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 .6cqh 1cqh rgba(0,0,0,.8))}
-.tbScr.shift .tbGearN{background-image:linear-gradient(180deg,#fff 20%,#ffb3a6 55%,#ff3422)}
-/* barras verticales (se mantienen por compatibilidad) */
-.tbV{background:#1a1d22;overflow:hidden;border-radius:1cqh}
+#tbRec i{display:inline-block;width:5cqh;height:5cqh;border-radius:50%;background:#ff2020;vertical-align:-.6cqh;margin-right:.6cqw}
+#tbShift{left:58%;top:4.5%;font:800 6.5cqh/1 TbF,system-ui;color:#fff;background:#ff1010;padding:.8cqh 1.6cqw;visibility:hidden;border-radius:.6cqh}
+.tbV{background:#333;overflow:hidden}
 .tbV i{left:0;right:0;bottom:0;transition:height .15s}
 .tbV span{left:14%;right:14%;border-top:.45cqh solid #000;color:#000;font:800 4.4cqh/1 TbF,system-ui;text-align:center;padding-top:.6cqh}
 .tbV b{right:0;width:2.4%;top:0;background:#ff1010}
-/* mini medidores de arco */
-.tbArc{}
-.tbArcG{left:1.7cqh;right:1.7cqh;top:2cqh;aspect-ratio:1}
-.tbArcG svg{left:0;top:0;width:100%;height:100%;overflow:visible}
-.tbArcG path{fill:none}
-.tbArcG .pista{stroke:#06080b;stroke-width:12.5}
-.tbArcG .pista2{stroke:#1d222b;stroke-width:10}
-.tbArcG .tics{stroke:#596273;stroke-width:3;stroke-dasharray:.6 9.4;stroke-dashoffset:.3}
-.tbArcG .zona{stroke:#ff2a1a;stroke-width:3.4;stroke-dasharray:0 200}
-.tbArcG .val{stroke:#18d21e;stroke-width:10;stroke-dasharray:100 100;stroke-dashoffset:100;transition:stroke-dashoffset .35s cubic-bezier(.2,.7,.3,1),stroke .4s}
-.tbArcG .halo{stroke-width:17;opacity:.16}
-.tbArcG .lus{stroke:rgba(255,255,255,.16);stroke-width:1.6}
-.tbArcG span[data-pos]{transform:translate(-50%,-50%);font:500 3.2cqh/1 TbF,system-ui;color:#8b95a5}
-.tbArcG .tbW{top:36%;font-size:6.2cqh}
-.tbArcG .tbU{top:62%;font-size:3.3cqh}
-.tbArcG .tbO{top:80%;font-size:4.6cqh}
-/* barras horizontales */
-.tbH{background:#06070a;border-radius:.9cqh;overflow:hidden;box-shadow:inset 0 .5cqh .9cqh rgba(0,0,0,.95),0 .25cqh 0 rgba(255,255,255,.06)}
-.tbH i{left:0;top:0;bottom:0;transition:width .15s ease-out}
-.tbH::after{content:"";position:absolute;inset:0;pointer-events:none;
-  background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,0) 50%,rgba(0,0,0,.28)),repeating-linear-gradient(90deg,transparent 0 calc(5% - .35cqh),#06070a calc(5% - .35cqh) 5%)}
-.tbH em{top:0;bottom:0;width:.5cqh;background:#06070a;z-index:1}
-.tbCaja{border-radius:1.8cqh;background:linear-gradient(180deg,#1b2028,#0b0d11);
-  box-shadow:inset 0 .25cqh 0 rgba(255,255,255,.08),inset 0 0 0 .18cqh rgba(255,255,255,.05),0 .8cqh 1.8cqh rgba(0,0,0,.7)}
-.tbCaja .tbO{left:0;right:0;top:9%;text-align:center}
-.tbCaja div{left:8%;right:8%;bottom:11%;height:44%;border-radius:1cqh;overflow:hidden;background:linear-gradient(180deg,#45e57f,#16a846);
-  box-shadow:inset 0 .3cqh 0 rgba(255,255,255,.4),inset 0 -.5cqh .8cqh rgba(0,0,0,.3),0 0 2cqh rgba(40,220,100,.22)}
-.tbCaja div.warn{background:linear-gradient(180deg,#ffd75a,#f0a800);box-shadow:inset 0 .3cqh 0 rgba(255,255,255,.45),0 0 2cqh rgba(255,190,30,.3)}
-.tbCaja div.bad{background:linear-gradient(180deg,#ff5a4a,#d00c0c);box-shadow:inset 0 .3cqh 0 rgba(255,255,255,.4),0 0 2.4cqh rgba(255,30,20,.5);animation:pulso .8s infinite}
-.tbCaja div span{left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#000;font:800 4.6cqh/1 TbF,system-ui;z-index:1}
+.tbH{background:#333}
+.tbH i{left:0;top:0;bottom:0;transition:width .12s}
+.tbH em{top:25%;bottom:25%;width:.22cqw;background:#000}
+.tbCaja{border:.45cqh solid #6e6e6e;border-radius:1.2cqh 0 0 0}
+.tbCaja .tbO{left:0;right:0;top:4%;text-align:center}
+.tbCaja div{left:6%;right:6%;bottom:9%;height:44%;background:#18d21e;border:.35cqh solid #111}
+.tbCaja div.warn{background:#ffc21a}.tbCaja div.bad{background:#ff1a1a;animation:pulso .8s infinite}
+.tbCaja div span{left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#000;font:800 4.6cqh/1 TbF,system-ui}
 .tbP1,.tbP2{pointer-events:none}.tbP2{display:none}.pag2 .tbP1{display:none}.pag2 .tbP2{display:block}#cG{pointer-events:auto;cursor:pointer}
 .alarma{color:#ff2a2a!important;animation:pulso .7s infinite}
 .tbScr.borde{box-shadow:inset 0 0 0 1.3cqh #ff1a1a}
+#tbLeds{position:absolute;left:50%;transform:translateX(-50%);top:max(.4cqh,calc((100cqh - min(88cqh,50cqw)) / 2 - 5.4cqh));display:flex;gap:2.2cqh;pointer-events:none}
+#tbLeds i{width:4.4cqh;height:4.4cqh;border-radius:50%;background:#1c1c1c;border:.3cqh solid #2c2c2c}
+#tbLeds i.on{border-color:transparent}
+#tbLeds i.v.on{background:#18d21e}#tbLeds i.r.on{background:#ff1a1a}#tbLeds i.a.on{background:#2f7bff}
+#tbLeds.cambio i{animation:tbLed .16s steps(2) infinite}
+@keyframes tbLed{50%{background:#1c1c1c}}
 #tbBtns{position:absolute;right:max(1cqw,env(safe-area-inset-right));top:1.5cqh;display:flex;flex-direction:column;gap:1.5cqh;z-index:2}
-#tbBtns button{background:linear-gradient(180deg,#2a2f38,#13161b);border:1px solid #3a404b;color:#e3e7ed;border-radius:1.6cqh;font-size:5cqh;width:9cqh;height:9cqh;cursor:pointer;line-height:1;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 .6cqh 1.4cqh rgba(0,0,0,.7)}
-#tbBtns button:active{transform:translateY(.3cqh);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 .2cqh .6cqh rgba(0,0,0,.7)}
-@media (prefers-reduced-motion:reduce){.tbArcG .val,.tbH i{transition:none}}
+#tbBtns button{background:rgba(30,30,30,.85);border:1px solid #444;color:#ddd;border-radius:1.4cqh;font-size:5cqh;width:9cqh;height:9cqh;cursor:pointer;line-height:1}
 </style>
 </head>
 <body>
@@ -275,77 +235,66 @@ header h1{cursor:pointer}
   <div class="tbScr" id="tbScr">
    <i class="tbPn tbAviso" style="left:.5%;width:99%;top:1.4%;height:28.6%"></i>
    <svg id="tbBar" viewBox="0 0 1000 120" preserveAspectRatio="none">
-    <defs><linearGradient id="tbGrad" x1="0" x2="1000" y1="0" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1ec8ff"/><stop offset=".22" stop-color="#22e39a"/><stop offset=".42" stop-color="#b9ef32"/><stop offset=".58" stop-color="#ffd419"/><stop offset=".73" stop-color="#ff8a17"/><stop offset=".85" stop-color="#ff3c17"/><stop offset="1" stop-color="#ff1236"/></linearGradient>
-    <linearGradient id="tbBrillo" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".42" stop-color="#fff" stop-opacity=".06"/><stop offset=".5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".38"/></linearGradient>
-    <pattern id="tbHueco" width="14.2857" height="120" patternUnits="userSpaceOnUse"><rect width="2.6" height="120" fill="#0b0d11"/></pattern>
-    <pattern id="tbMil" width="142.857" height="120" patternUnits="userSpaceOnUse"><rect width="5" height="120" fill="#0b0d11"/></pattern>
-    <clipPath id="tbRampa"><path d="M0,120 L0,90 L360,90 C590,90 745,62 865,3 L1000,3 L1000,120 Z"/></clipPath></defs>
-    <path d="M0,120 L0,90 L360,90 C590,90 745,62 865,3 L1000,3 L1000,120 Z" fill="#06070a"/>
-    <g clip-path="url(#tbRampa)"><rect width="1000" height="120" fill="url(#tbGrad)"/><rect id="tbGris" x="0" width="1000" height="120" fill="#0d1015" fill-opacity=".88"/>
-     <rect x="857.14" width="142.86" height="120" fill="#ff1a1a" fill-opacity=".14"/><rect width="1000" height="120" fill="url(#tbBrillo)"/>
-     <rect width="1000" height="120" fill="url(#tbHueco)"/><rect width="1000" height="120" fill="url(#tbMil)"/>
-     <rect id="tbMarcaC" x="-10" width="5" height="120" fill="#fff" fill-opacity=".9"/></g>
-    <path d="M0,90 L360,90 C590,90 745,62 865,3 L1000,3" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+    <defs><linearGradient id="tbGrad" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#ffe81c"/><stop offset=".34" stop-color="#ffd616"/><stop offset=".6" stop-color="#ffa114"/><stop offset=".8" stop-color="#ff4a10"/><stop offset="1" stop-color="#ff1010"/></linearGradient>
+    <clipPath id="tbRampa"><path d="M0,120 L0,72 L340,72 C560,72 700,48 820,0 L1000,0 L1000,120 Z"/></clipPath></defs>
+    <g clip-path="url(#tbRampa)"><rect width="1000" height="120" fill="url(#tbGrad)"/><rect id="tbGris" x="0" width="1000" height="120" fill="#3c3c3c"/></g>
    </svg>
-   <span class="tbEsc" style="left:14.61%">1</span><span class="tbEsc" style="left:28.03%">2</span><span class="tbEsc" style="left:41.44%">3</span><span class="tbEsc" style="left:54.86%">4</span><span class="tbEsc" style="left:68.27%">5</span><span class="tbEsc r" style="left:81.69%">6</span><span class="tbEsc r" style="left:95.10%">7</span>
+   <span class="tbEsc" style="left:14.61%">1</span><span class="tbEsc" style="left:28.03%">2</span><span class="tbEsc" style="left:41.44%">3</span><span class="tbEsc" style="left:54.86%">4</span><span class="tbEsc" style="left:68.27%">5</span><span class="tbEsc" style="left:81.69%">6</span><span class="tbEsc" style="left:95.10%">7</span>
    <b class="tbW" id="tbRpm" data-tb="rpm">0</b>
    <div id="tbLim"><span data-tb="rpmMax">0</span><button id="tbRec" title="Grabar"><i></i>REC</button><br>RPM</div>
    <div id="tbShift">CAMBIO</div>
    <!-- Pantalla 1 -->
    <div class="tbP1" style="inset:0">
-    <i class="tbPn tbAviso c" style="left:51%;top:31%;width:33cqh;height:46.5%"></i>
-    <i class="tbPn" style="right:1%;width:29%;top:31%;height:35%"></i>
-    <i class="tbPn" style="left:1.5%;width:31%;top:78.5%;height:19.5%"></i>
-    <i class="tbPn" style="left:34%;width:31.5%;top:78.5%;height:19.5%"></i>
     <canvas id="cG" style="left:3%;top:33%;width:37cqh;height:37cqh"></canvas>
-    <span class="tbO c" style="left:51%;top:32.8%">Marcha</span>
-    <b class="tbW c tbGearN" data-tb="mar" style="left:51%;top:37.5%;font-size:38cqh">N</b>
-    <span class="tbO" style="left:72%;top:32.8%" data-tb="velL">Vel.</span>
-    <b class="tbW d" data-tb="vel" style="right:3%;top:36.5%;font-size:24cqh">0</b>
-    <span class="tbU d" style="right:3%;top:59.5%">km/h</span>
-    <div class="tbPn tbArc" style="left:67.3%;width:15.2%;top:67.8%;height:30.4%"><div class="tbArcG"><svg viewBox="0 0 100 100"><path class="pista" d="M15.36 74A40 40 0 1 1 84.64 74"/><path class="pista2" d="M15.36 74A40 40 0 1 1 84.64 74"/><path class="val halo" data-tbv="ect" pathLength="100" d="M15.36 74A40 40 0 1 1 84.64 74"/><path class="val" data-tbv="ect" pathLength="100" d="M15.36 74A40 40 0 1 1 84.64 74"/><path class="lus" d="M11.9 76A44 44 0 1 1 88.1 76"/><path class="tics" pathLength="100" d="M21.42 70.5A33 33 0 1 1 78.58 70.5"/><path class="zona" data-tbmk="ect" pathLength="100" d="M21.42 70.5A33 33 0 1 1 78.58 70.5"/></svg><span data-pos="110">110</span><span data-pos="80">80</span><b class="tbW c" data-tb="ectA" style="left:50%">--</b><span class="tbU c"  style="left:50%">°C</span><span class="tbO c"  style="left:50%">T.Motor</span></div></div>
-    <div class="tbPn tbArc" style="left:83.8%;width:15.2%;top:67.8%;height:30.4%"><div class="tbArcG"><svg viewBox="0 0 100 100"><path class="pista" d="M15.36 74A40 40 0 1 1 84.64 74"/><path class="pista2" d="M15.36 74A40 40 0 1 1 84.64 74"/><path class="val halo" data-tbv="cons" pathLength="100" d="M15.36 74A40 40 0 1 1 84.64 74"/><path class="val" data-tbv="cons" pathLength="100" d="M15.36 74A40 40 0 1 1 84.64 74"/><path class="lus" d="M11.9 76A44 44 0 1 1 88.1 76"/><path class="tics" pathLength="100" d="M21.42 70.5A33 33 0 1 1 78.58 70.5"/><path class="zona" data-tbmk="cons" pathLength="100" d="M21.42 70.5A33 33 0 1 1 78.58 70.5"/></svg><span data-pos="30">30</span><span data-pos="15">15</span><b class="tbW c" data-tb="consL" style="left:50%">--</b><span class="tbU c" data-tb="consU" style="left:50%">km/L</span><span class="tbO c"  style="left:50%">Consumo</span></div></div>
-    <span class="tbO c" style="left:9.5%;top:80.5%">MAP</span>
-    <b class="tbW c" data-tb="map" style="left:9.5%;top:86.5%;font-size:9.5cqh">--</b>
-    <span class="tbO c" style="left:24.5%;top:80.5%" data-tbal="bat">Bat.</span>
-    <b class="tbW c" data-tb="bat" style="left:24.5%;top:86.5%;font-size:9.5cqh">--</b>
-    <span class="tbO c" style="left:49.75%;top:80.2%">Acelerador</span>
-    <div class="tbH" style="left:36%;width:27.5%;top:86.2%;height:5.6%"><i data-tbh="tps" style="background:linear-gradient(90deg,#1aa84c,#3fe27c 55%,#c4f23a)"></i><em style="left:25%"></em><em style="left:50%"></em><em style="left:75%"></em></div>
-    <span style="left:36%;top:92.6%;width:27.5%;height:.6cqh;border-radius:.3cqh;background:linear-gradient(90deg,transparent 73%,#ff2a1a 73%)"></span>
-    <span class="c tbU" style="left:36.6%;top:93.6%;font-size:3.8cqh">0</span><span class="c tbU" style="left:49.75%;top:93.6%;font-size:3.8cqh">50</span><span class="c tbU" style="left:62.4%;top:93.6%;font-size:3.8cqh">100</span>
+    <span class="tbO c" style="left:51%;top:31%">Marcha</span>
+    <b class="tbW c" data-tb="mar" style="left:51%;top:37%;font-size:38cqh">N</b>
+    <span class="tbO d" style="right:2%;top:31%" data-tb="velL">Vel.</span>
+    <b class="tbW d" data-tb="vel" style="right:2%;top:37%;font-size:24cqh">0</b>
+    <span class="d" style="right:2%;top:57.6%;font-size:4.6cqh">km/h</span>
+    <span class="tbO c" style="left:75%;top:64%">T.Motor</span>
+    <div class="tbV" style="left:68%;width:14%;top:70%;height:28%"><i data-tbv="ect" style="background:#18d21e"></i><span data-pos="110">110</span><span data-pos="80">80</span><b data-tbmk="ect"></b></div>
+    <span class="tbO c" style="left:92.4%;top:64%" data-tb="consL">Cons.</span>
+    <div class="tbV" style="left:85.5%;width:14%;top:70%;height:28%"><i data-tbv="cons" style="background:#ff7a1a"></i><span data-pos="30">30</span><span data-pos="15">15</span><b data-tbmk="cons"></b></div>
+    <span class="tbO c" style="left:12.5%;top:80%">MAP</span>
+    <b class="tbW c" data-tb="map" style="left:12.5%;top:86.5%;font-size:9.5cqh">--</b>
+    <span class="tbO c" style="left:27%;top:80%" data-tbal="bat">Bat.</span>
+    <b class="tbW c" data-tb="bat" style="left:27%;top:86.5%;font-size:9.5cqh">--</b>
+    <span class="tbO c" style="left:50.5%;top:80%">Acelerador</span>
+    <div class="tbH" style="left:35.5%;width:31%;top:87%;height:5.5%"><i data-tbh="tps" style="background:#18d21e"></i><em style="left:25%"></em><em style="left:50%"></em><em style="left:75%"></em></div>
+    <span style="left:35.5%;top:93.8%;width:31%;height:.6cqh;background:linear-gradient(90deg,transparent 73%,#ff1010 73%)"></span>
+    <span class="c" style="left:36.5%;top:94.6%;font-size:4.6cqh">0</span><span class="c" style="left:51%;top:94.6%;font-size:4.6cqh">50</span><span class="c" style="left:64%;top:94.6%;font-size:4.6cqh">100</span>
    </div>
    <!-- Pantalla 2 -->
    <div class="tbP2" style="inset:0">
-    <i class="tbPn" style="left:1%;width:32%;top:31%;height:31%"></i>
-    <i class="tbPn tbAviso c" style="left:49.5%;top:31%;width:27cqh;height:31%"></i>
-    <i class="tbPn" style="right:1%;width:29%;top:31%;height:31%"></i>
-    <i class="tbPn" style="left:33.5%;width:32%;top:79.5%;height:18.5%"></i>
-    <span class="tbO d" style="right:69%;top:33%">Odómetro</span>
-    <span class="tbO d" style="right:69%;top:39%;font-size:4.6cqh">Total</span>
-    <b class="tbW d" data-tb="odoT" style="right:69%;top:43.5%;font-size:6.2cqh">0</b>
-    <span class="tbO d" style="right:69%;top:50.5%;font-size:4.6cqh">Parcial</span>
-    <b class="tbW d" data-tb="odoP" style="right:69%;top:55%;font-size:6.2cqh">0</b>
-    <span class="tbO c" style="left:49.5%;top:32.8%">Marcha</span>
-    <b class="tbW c tbGearN" data-tb="mar" style="left:49.5%;top:38%;font-size:23cqh">N</b>
-    <span class="tbO" style="left:72%;top:32.8%" data-tb="velL">Vel.</span>
-    <b class="tbW d" data-tb="vel" style="right:3%;top:37%;font-size:20cqh">0</b>
-    <span class="tbU d" style="right:3%;top:56.5%">km/h</span>
-    <span class="tbO d" style="right:84%;top:64.5%" data-tbal="ect">T.Motor</span>
-    <b class="tbW d" data-tb="ect" style="right:84%;top:70.5%;font-size:6.5cqh">--</b>
-    <div class="tbPn tbArc" style="left:17.3%;width:15.2%;top:64%;height:30.4%"><div class="tbArcG"><svg viewBox="0 0 100 100"><path class="pista" d="M15.36 74A40 40 0 1 1 84.64 74"/><path class="pista2" d="M15.36 74A40 40 0 1 1 84.64 74"/><path class="val halo" data-tbv="carga" pathLength="100" d="M15.36 74A40 40 0 1 1 84.64 74"/><path class="val" data-tbv="carga" pathLength="100" d="M15.36 74A40 40 0 1 1 84.64 74"/><path class="lus" d="M11.9 76A44 44 0 1 1 88.1 76"/><path class="tics" pathLength="100" d="M21.42 70.5A33 33 0 1 1 78.58 70.5"/><path class="zona" data-tbmk="carga" pathLength="100" d="M21.42 70.5A33 33 0 1 1 78.58 70.5"/></svg><span data-pos="75">75</span><span data-pos="25">25</span><b class="tbW c" data-tb="carga" style="left:50%">--</b><span class="tbU c"  style="left:50%">%</span><span class="tbO c"  style="left:50%">Carga</span></div></div>
-    <span class="tbO c" style="left:49.5%;top:64.5%">Avance</span>
-    <b class="tbW c" data-tb="adv" style="left:49.5%;top:70%;font-size:8.5cqh">--</b>
-    <div class="tbPn tbArc" style="left:66.8%;width:15.2%;top:64%;height:30.4%"><div class="tbArcG"><svg viewBox="0 0 100 100"><path class="pista" d="M15.36 74A40 40 0 1 1 84.64 74"/><path class="pista2" d="M15.36 74A40 40 0 1 1 84.64 74"/><path class="val halo" data-tbv="cons" pathLength="100" d="M15.36 74A40 40 0 1 1 84.64 74"/><path class="val" data-tbv="cons" pathLength="100" d="M15.36 74A40 40 0 1 1 84.64 74"/><path class="lus" d="M11.9 76A44 44 0 1 1 88.1 76"/><path class="tics" pathLength="100" d="M21.42 70.5A33 33 0 1 1 78.58 70.5"/><path class="zona" data-tbmk="cons" pathLength="100" d="M21.42 70.5A33 33 0 1 1 78.58 70.5"/></svg><span data-pos="30">30</span><span data-pos="10">10</span><b class="tbW c" data-tb="consL" style="left:50%">--</b><span class="tbU c" data-tb="consU" style="left:50%">km/L</span><span class="tbO c"  style="left:50%">Consumo</span></div></div>
-    <span class="tbO d" style="right:2%;top:64.5%" data-tbal="bat">Bat.</span>
-    <b class="tbW d" data-tb="bat" style="right:2%;top:70.5%;font-size:6.5cqh">--</b>
-    <div class="tbCaja" style="left:.6%;width:15.5%;top:81%;height:15%"><span class="tbO">Grab.</span><div style="background:#2a2f37"><i data-tbh="grab" style="left:0;top:0;bottom:0;background:linear-gradient(180deg,#45e57f,#16a846)"></i><span data-tb="grab">0%</span></div></div>
-    <span class="tbO c" style="left:49.5%;top:81%">Tanque</span>
-    <div class="tbH" style="left:35.5%;width:28%;top:87%;height:5.4%"><i data-tbh="fuel" style="background:linear-gradient(90deg,#ff8a17,#3fe27c 30%,#22c7a0)"></i><em style="left:25%"></em><em style="left:50%"></em><em style="left:75%"></em></div>
-    <span style="left:35.5%;top:93.1%;width:28%;height:.6cqh;border-radius:.3cqh;background:linear-gradient(90deg,#ff2a1a 12%,transparent 12%)"></span>
-    <span class="c tbU" style="left:36.2%;top:93.9%;font-size:3.6cqh">0</span><span class="c tbU" style="left:49.5%;top:93.9%;font-size:3.6cqh">50</span><span class="c tbU" style="left:62.8%;top:93.9%;font-size:3.6cqh">100</span>
+    <span class="tbO d" style="right:67%;top:31%">Odómetro</span>
+    <span class="tbO d" style="right:67%;top:37.5%;font-size:5cqh">Total</span>
+    <b class="tbW d" data-tb="odoT" style="right:67%;top:42.5%;font-size:6.2cqh">0</b>
+    <span class="tbO d" style="right:67%;top:49.5%;font-size:5cqh">Parcial</span>
+    <b class="tbW d" data-tb="odoP" style="right:67%;top:54.5%;font-size:6.2cqh">0</b>
+    <span class="tbO c" style="left:49.5%;top:31%">Marcha</span>
+    <b class="tbW c" data-tb="mar" style="left:49.5%;top:37%;font-size:23cqh">N</b>
+    <span class="tbO d" style="right:2%;top:31%" data-tb="velL">Vel.</span>
+    <b class="tbW d" data-tb="vel" style="right:2%;top:37%;font-size:23cqh">0</b>
+    <span class="d" style="right:2%;top:56%;font-size:5cqh">km/h</span>
+    <span class="tbO d" style="right:84%;top:64%" data-tbal="ect">T.Motor</span>
+    <b class="tbW d" data-tb="ect" style="right:84%;top:70%;font-size:6.5cqh">--</b>
+    <span class="tbO c" style="left:25%;top:64%">Carga</span>
+    <div class="tbV" style="left:18%;width:14%;top:70.5%;height:26%"><i data-tbv="carga" style="background:#18d21e"></i><span data-pos="75">75</span><span data-pos="50">50</span><span data-pos="25">25</span><b data-tbmk="carga"></b></div>
+    <span class="tbO c" style="left:59%;top:64%">Avance</span>
+    <b class="tbW c" data-tb="adv" style="left:59%;top:70%;font-size:8.5cqh">--</b>
+    <span class="tbO c" style="left:74.5%;top:64%" data-tb="consL">Cons.</span>
+    <div class="tbV" style="left:67.5%;width:14.5%;top:70.5%;height:26%"><i data-tbv="cons" style="background:#ff7a1a"></i><span data-pos="30">30</span><span data-pos="20">20</span><span data-pos="10">10</span><b data-tbmk="cons"></b></div>
+    <span class="tbO d" style="right:2%;top:64%" data-tbal="bat">Bat.</span>
+    <b class="tbW d" data-tb="bat" style="right:2%;top:70%;font-size:6.5cqh">--</b>
+    <div class="tbCaja" style="left:.6%;width:15.5%;top:81%;height:15%"><span class="tbO">Grab.</span><div style="background:#555"><i data-tbh="grab" style="left:0;top:0;bottom:0;background:#18d21e"></i><span data-tb="grab">0%</span></div></div>
+    <span class="tbO c" style="left:49%;top:77.5%">Tanque</span>
+    <div class="tbH" style="left:34%;width:30%;top:84.5%;height:5.5%"><i data-tbh="fuel" style="background:#18d21e"></i><em style="left:25%"></em><em style="left:50%"></em><em style="left:75%"></em></div>
+    <span style="left:34%;top:90.8%;width:30%;height:.6cqh;background:linear-gradient(90deg,#ff1010 12%,transparent 12%)"></span>
+    <span class="c" style="left:35%;top:92%;font-size:4.6cqh">0</span><span class="c" style="left:49%;top:92%;font-size:4.6cqh">50</span><span class="c" style="left:62%;top:92%;font-size:4.6cqh">100</span>
    </div>
    <div class="tbCaja" id="tbMotC" style="right:.8%;width:15.5%;top:81%;height:15%;display:none"><span class="tbO">Motor</span><div data-tbmot><span data-tb="mot">--</span></div></div>
   </div>
+  <div id="tbLeds"><i class="v"></i><i class="v"></i><i class="v"></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="a"></i><i class="a"></i><i class="a"></i></div>
   <div id="tbBtns"><button id="tbSalir" title="Salir">✕</button><button id="tbPag" title="Cambiar pantalla">⇄</button><button id="tbModoB" title="Aviso de cambio" style="font-size:3.2cqh;font-weight:800">ECO</button></div>
  </div>
 </div>
@@ -3153,48 +3102,31 @@ const fracV = (x, a, b) => clamp((x - a) / (b - a), 0, 1);
 const tbQ = (attr, k) => document.querySelectorAll('#tablero [' + attr + '="' + k + '"]');
 const tbSet = (k, t) => tbQ('data-tb', k).forEach(e => { if (e.textContent !== String(t)) e.textContent = t; });
 const tbH = (k, f, col) => tbQ('data-tbh', k).forEach(e => { e.style.width = clamp(f, 0, 1) * 100 + '%'; if (col) e.style.background = col; });
-// Barras verticales (div) o arcos (path con pathLength=100): 0 = mínimo, 1 = máximo
-function tbV(k, f, col) {
-  f = clamp(f, 0, 1);
-  tbQ('data-tbv', k).forEach(e => {
-    if (e.tagName === 'path') { const o = (100 - f * 100).toFixed(1); if (e.style.strokeDashoffset !== o) e.style.strokeDashoffset = o; if (col && e._c !== col) { e._c = col; e.style.stroke = col; } }
-    else { e.style.height = f * 100 + '%'; if (col) e.style.background = col; }
-  });
-}
+function tbV(k, f, col) { tbQ('data-tbv', k).forEach(e => { e.style.height = clamp(f, 0, 1) * 100 + '%'; if (col) e.style.background = col; }); }
 function tbEscala(k, min, max, valores) {
-  tbQ('data-tbv', k).forEach(e => { const caja = e.closest('.tbV,.tbArcG'); if (!caja) return; const arco = e.tagName === 'path';
-    caja.querySelectorAll('span[data-pos]').forEach((sp, i, L) => {
-      const v = valores ? valores[Math.round(i * (valores.length - 1) / Math.max(1, L.length - 1))] : +sp.dataset.pos;
-      if (sp.textContent !== String(v)) sp.textContent = v;
-      const f = fracV(v, min, max); if (sp._f === f) return; sp._f = f;
-      if (arco) { const a = (-120 + 240 * f) * Math.PI / 180; sp.style.left = (50 + 52 * Math.sin(a)).toFixed(1) + '%'; sp.style.top = (54 - 52 * Math.cos(a)).toFixed(1) + '%'; }
-      else sp.style.top = (1 - f) * 100 + '%';
-    });
-  });
+  tbQ('data-tbv', k).forEach(e => e.parentElement.querySelectorAll('span[data-pos]').forEach((sp, i, L) => {
+    const v = valores ? valores[Math.round(i * (valores.length - 1) / Math.max(1, L.length - 1))] : +sp.dataset.pos;
+    if (sp.textContent !== String(v)) sp.textContent = v;
+    sp.style.top = (1 - fracV(v, min, max)) * 100 + '%';
+  }));
 }
-function tbMarca(k, desde, hasta) {
-  tbQ('data-tbmk', k).forEach(e => {
-    if (e.tagName === 'path') { e.style.strokeDasharray = ((hasta - desde) * 100).toFixed(1) + ' 200'; e.style.strokeDashoffset = (-(1 - hasta) * 100).toFixed(1); }
-    else { e.style.top = desde * 100 + '%'; e.style.height = (hasta - desde) * 100 + '%'; }
-  });
-}
+function tbMarca(k, desde, hasta) { tbQ('data-tbmk', k).forEach(e => { e.style.top = desde * 100 + '%'; e.style.height = (hasta - desde) * 100 + '%'; }); }
 function tbAlarma(k, on) { tbQ('data-tbal', k).forEach(e => e.classList.toggle('alarma', !!on)); }
 function pintarTablero(s) {
   $('tbMotC').style.display = tb.pag === 2 ? 'block' : 'none';
   const fresco = s && performance.now() - s.t < 3000;
   if (!fresco) {
-    ['map', 'bat', 'ect', 'ectA', 'adv', 'carga', 'consL'].forEach(k => tbSet(k, '--')); tbSet('rpm', 0); tbSet('consU', 'km/L');
-    $('tbBar').classList.remove('cambio'); $('tbShift').style.visibility = 'hidden'; $('tbScr').classList.remove('shift');
+    ['map', 'bat', 'ect', 'adv'].forEach(k => tbSet(k, '--')); tbSet('rpm', 0); tbSet('consL', 'Cons.');
     ['ect', 'carga', 'cons'].forEach(k => tbV(k, 0)); tbH('tps', 0); tbH('fuel', 0);
     tbEscala('ect', 50, 120); tbEscala('carga', 0, 100); tbEscala('cons', 0, 40);
     tbSet('mar', '-'); $('tbGris').setAttribute('x', 0);
+    $('tbBar').classList.remove('cambio'); $('tbLeds').classList.remove('cambio'); $('tbShift').style.visibility = 'hidden';
     const vg = viaje.activo && viaje.ult && Date.now() - viaje.ult.t < 4000 ? viaje.ult.vg : null;
     tbSet('vel', vg != null ? Math.round(vg) : '--'); tbSet('velL', vg != null ? 'Vel. GPS' : 'Vel.');
     tbSet('mot', 'SIN ECU'); tbQ('data-tbmot', '').forEach(e => e.className = 'warn');
     pintarOdo(); return;
   }
   const lim = limiteCambio(), rpm = Math.round(s.rpm / 10) * 10;
-  if (tb.limP !== lim) { tb.limP = lim; $('tbMarcaC').setAttribute('x', clamp(lim / 7000, 0, 1) * 1000 - 2.5); }
   tb.rpmMax = Math.max(tb.rpmMax, rpm);
   tbSet('rpmMax', tb.rpmMax);
   // pendiente de las rpm para estimar entre lecturas
@@ -3203,7 +3135,7 @@ function pintarTablero(s) {
   R.v = s.rpm; R.t = s.t;
   if ($('tbFluido').value !== 'si') { tbSet('rpm', rpm); $('tbGris').setAttribute('x', clamp(s.rpm / 7000, 0, 1) * 1000); R.d = s.rpm; }
   const cambio = s.rpm >= lim && s.g && s.g < 5;
-  $('tbBar').classList.toggle('cambio', !!cambio); $('tbShift').style.visibility = cambio ? 'visible' : 'hidden'; $('tbScr').classList.toggle('shift', !!cambio);
+  $('tbBar').classList.toggle('cambio', !!cambio); $('tbLeds').classList.toggle('cambio', !!cambio); $('tbShift').style.visibility = cambio ? 'visible' : 'hidden';
   if (cambio && !tb.vibro && s.tps > 8) { vibrar(60); tb.vibro = true; sonarCambio(); } else if (s.rpm < lim - 400) tb.vibro = false;
   tbSet('mar', s.g ? s.g : (s.v < 6 ? 'N' : '-'));
   tbSet('vel', s.v); tbSet('velL', 'Vel.');
@@ -3211,20 +3143,20 @@ function pintarTablero(s) {
   tbSet('bat', s.volt != null ? s.volt.toFixed(1) : '--');
   const batMal = s.volt != null && (s.rpm > 1200 ? (s.volt < 13.1 || s.volt > 15.1) : s.volt < 12.0);
   tbAlarma('bat', batMal); tbAlarma('ect', s.ect > 105);
-  tbSet('ect', s.ect.toFixed(1)); tbSet('ectA', Math.round(s.ect)); tbSet('adv', s.adv.toFixed(1));
+  tbSet('ect', s.ect.toFixed(1)); tbSet('adv', s.adv.toFixed(1));
   tbH('tps', s.tps / 100);
   tbH('fuel', s.fuel != null ? s.fuel / 100 : 0);
   tbH('grab', registro.length / 60000); tbSet('grab', Math.round(registro.length / 600) + '%');
   // Temperatura del motor: 50 a 120 °C
   tbV('ect', fracV(s.ect, 50, 120), s.ect > 105 ? '#ff1a1a' : s.ect > 100 ? '#ffc21a' : s.ect < 70 ? '#3aa0ff' : '#18d21e');
   tbEscala('ect', 50, 120); tbMarca('ect', 0, 1 - fracV(105, 50, 120));
-  tbV('carga', s.load / 100, s.load > 90 ? '#ff3a1a' : s.load > 70 ? '#ffc21a' : '#18d21e'); tbSet('carga', Math.round(s.load)); tbEscala('carga', 0, 100); tbMarca('carga', 0, .1);
+  tbV('carga', s.load / 100); tbEscala('carga', 0, 100); tbMarca('carga', 0, .1);
   // Consumo instantáneo
   const corte = s.pw < 0.05 && s.rpm > 1000, parado = s.v < 5 && !corte;
   let kml = corte ? 40 : s.v >= 5 ? s.v / Math.max(0.05, s.lh) : null;
   tb.kml = kml == null ? null : tb.kml == null ? kml : tb.kml + (kml - tb.kml) * 0.25;
-  if (parado) { tbSet('consL', s.lh.toFixed(1)); tbSet('consU', 'L/h'); tbV('cons', fracV(s.lh, 0, 3), '#ff7a1a'); tbEscala('cons', 0, 3, [2, 1.5, 1]); }
-  else { tbSet('consL', tb.kml >= 39 ? '∞' : Math.round(tb.kml)); tbSet('consU', 'km/L'); tbV('cons', fracV(tb.kml, 0, 40), tb.kml >= 39 ? '#3aa0ff' : tb.kml >= 25 ? '#18d21e' : '#ff7a1a'); tbEscala('cons', 0, 40, [30, 20, 10]); }
+  if (parado) { tbSet('consL', 'L/h ' + s.lh.toFixed(1)); tbV('cons', fracV(s.lh, 0, 3), '#ff7a1a'); tbEscala('cons', 0, 3, [2.4, 1.6, 0.8]); }
+  else { tbSet('consL', (tb.kml >= 39 ? '∞' : Math.round(tb.kml)) + ' km/L'); tbV('cons', fracV(tb.kml, 0, 40), tb.kml >= 39 ? '#3aa0ff' : tb.kml >= 25 ? '#18d21e' : '#ff7a1a'); tbEscala('cons', 0, 40, [30, 20, 10]); }
   tbMarca('cons', 0, .08);
   // Estado del motor
   const graves = [], leves = [];
@@ -3266,6 +3198,8 @@ function animarRpm(now) {
     if (now - (R.tN || 0) > 66) { R.tN = now; tbSet('rpm', Math.max(0, Math.round(R.d / 10) * 10)); }
   }
   R.tA = now;
+  const nLed = fresco ? clamp(Math.ceil((R.d - (limiteCambio() - 1500)) / 150), 0, 10) : 0;
+  if (nLed !== R.nLed) { R.nLed = nLed; $('tbLeds').querySelectorAll('i').forEach((e, i) => e.classList.toggle('on', i < nLed)); }
   // desenfoque de movimiento cerca del corte (muy tenue)
   const corte = Math.max(aj('shiftRpm') || 5500, 4500), f = $('tbBlur').value === 'si' && fresco ? clamp((R.d - (corte - 900)) / 900, 0, 1) : 0;
   if (Math.abs(f - (R.f || 0)) > 0.02 || (f === 0 && R.f)) {
@@ -3293,34 +3227,14 @@ function bucleG() {
   const c = $('cG'), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
   if (!r.width) return;
   if (c.width !== Math.round(r.width * dpr)) { c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); }
-  const x = c.getContext('2d'), W = c.width, R = W / 2 - 6 * dpr, cx = W / 2, cy = c.height / 2;
-  if (!G.fondo || G.fondo.width !== W) G.fondo = fondoG(W, c.height, dpr);   // el fondo se dibuja una sola vez
-  x.clearRect(0, 0, W, c.height); x.drawImage(G.fondo, 0, 0);
+  const x = c.getContext('2d'), W = c.width, R = W / 2 - 3 * dpr, cx = W / 2, cy = c.height / 2;
+  x.clearRect(0, 0, W, c.height); x.strokeStyle = '#d8d8d8'; x.lineWidth = 2 * dpr;
+  x.beginPath(); x.arc(cx, cy, R, 0, 7); x.stroke();
+  x.strokeStyle = '#b8b8b8'; x.lineWidth = 1.4 * dpr; x.beginPath(); x.arc(cx, cy, R / 2, 0, 7); x.stroke();
+  x.beginPath(); x.moveTo(cx - R, cy); x.lineTo(cx + R, cy); x.moveTo(cx, cy - R); x.lineTo(cx, cy + R); x.stroke();
   const esc = R / 1.0;   // borde = 1 g, círculo interior = 0,5 g
-  G.hist.forEach(h => { x.fillStyle = 'rgba(255,110,50,' + (0.08 + 0.3 * (1 - (now - h[2]) / 2500)) + ')'; x.beginPath(); x.arc(cx + h[0] * esc, cy - h[1] * esc, 3 * dpr, 0, 7); x.fill(); });
-  const px = cx + G.lat * esc, py = cy - G.lon * esc;
-  x.fillStyle = 'rgba(255,120,50,.28)'; x.beginPath(); x.arc(px, py, R * 0.2, 0, 7); x.fill();
-  x.fillStyle = '#fff'; x.strokeStyle = '#ff7a32'; x.lineWidth = 2 * dpr; x.beginPath(); x.arc(px, py, R * 0.11, 0, 7); x.fill(); x.stroke();
-}
-function fondoG(W, H, dpr) {
-  const f = document.createElement('canvas'); f.width = W; f.height = H;
-  const x = f.getContext('2d'), R = W / 2 - 6 * dpr, cx = W / 2, cy = H / 2;
-  // bisel exterior
-  let g = x.createLinearGradient(0, cy - R, 0, cy + R); g.addColorStop(0, '#4a525f'); g.addColorStop(.5, '#1a1e25'); g.addColorStop(1, '#3a414c');
-  x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R + 5 * dpr, 0, 7); x.fill();
-  // disco
-  g = x.createRadialGradient(cx, cy - R * .3, R * .1, cx, cy, R); g.addColorStop(0, '#1d232c'); g.addColorStop(1, '#07090c');
-  x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.fill();
-  x.strokeStyle = '#2e3541'; x.lineWidth = 1.4 * dpr; x.setLineDash([3 * dpr, 4 * dpr]);
-  x.beginPath(); x.arc(cx, cy, R / 2, 0, 7); x.stroke(); x.setLineDash([]);
-  x.strokeStyle = '#3a4250'; x.beginPath(); x.moveTo(cx - R, cy); x.lineTo(cx + R, cy); x.moveTo(cx, cy - R); x.lineTo(cx, cy + R); x.stroke();
-  x.strokeStyle = 'rgba(255,166,61,.55)'; x.lineWidth = 2 * dpr; x.beginPath(); x.arc(cx, cy, R - 1.5 * dpr, 0, 7); x.stroke();
-  // brillo superior
-  g = x.createLinearGradient(0, cy - R, 0, cy); g.addColorStop(0, 'rgba(255,255,255,.09)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy - R * .45, R * .8, R * .5, 0, 0, 7); x.fill();
-  x.fillStyle = '#7d8696'; x.font = '500 ' + Math.round(R * .14) + 'px TbF,system-ui'; x.textAlign = 'center';
-  x.fillText('1 g', cx + R * .72, cy - R * .08); x.fillText('0,5', cx + R * .3, cy - R * .08);
-  return f;
+  G.hist.forEach(h => { x.fillStyle = 'rgba(255,90,60,' + (0.08 + 0.25 * (1 - (now - h[2]) / 2500)) + ')'; x.beginPath(); x.arc(cx + h[0] * esc, cy - h[1] * esc, 3 * dpr, 0, 7); x.fill(); });
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(cx + G.lat * esc, cy - G.lon * esc, R * 0.13, 0, 7); x.fill();
 }
 
 
