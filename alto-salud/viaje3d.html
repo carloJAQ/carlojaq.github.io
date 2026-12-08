@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0b">
+<title>Viaje en 3D · Salud Alto</title>
+<link rel="icon" href="icono-192.png">
+<style>
+@font-face{font-family:Montserrat;src:url(fuentes/montserrat-800.woff2) format('woff2');font-weight:800;font-display:swap}
+@font-face{font-family:Montserrat;src:url(fuentes/montserrat-500.woff2) format('woff2');font-weight:500;font-display:swap}
+/* VOICE everyday: a driver's own trip debrief and fuel simulator
+   IDEA the Salud Alto race dashboard replaying the drive against a ghost car driving the optimal plan
+   PICTURE the route as a 3D curtain over the land, colored by km/L, real car (red) vs ghost (green)
+   COLOUR carbon ground, white ink, app red, ghost green, km/L ramp
+   TYPE Montserrat 800 + Montserrat 500
+   LAYOUT title+figures, 3D full width with controls, synced profile, then where-to-gain, model check, tramos */
+:root{color-scheme:dark;--bg:#0a0a0b;--card:#141416;--card2:#1d1e21;--line:#2a2b30;--ink:#f3f3f4;--ink2:#b9bac0;--ink3:#86878e;--red:#ff3b3b;--gh:#3ecf6e;--cut:#5ab4ff}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--ink)}
+body{margin:0;font:16px/1.5 Montserrat,system-ui,sans-serif;font-weight:500;overflow-x:clip}
+.band{padding-block:clamp(18px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(28px,4.6vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
+h1 b{color:var(--gh)}
+h2{font-weight:800;font-size:22px;letter-spacing:-.01em;margin:0 0 12px}
+.sub{color:var(--ink2);margin:0;max-width:68ch}
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:18px}
+.cifra{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.cifra small{display:block;color:var(--ink3);font-size:13px}
+.cifra strong{font-weight:800;font-size:24px;white-space:nowrap}
+.cifra strong span{font-size:14px;color:var(--ink2);font-weight:500}
+.cifra.r strong{color:var(--red)}.cifra.g strong{color:var(--gh)}
+.visor{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+.escena{position:relative;height:min(66vh,640px);min-height:320px;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#1b1c21,#060607)}
+.escena canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.mandos{position:absolute;right:8px;top:8px;display:grid;grid-template-columns:repeat(2,40px);gap:6px;z-index:2}
+.mandos button{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:rgba(10,10,11,.55);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:18px;line-height:1;backdrop-filter:blur(4px)}
+.mandos button:active{background:rgba(255,59,59,.7)}
+.pista{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(10,10,11,.7);color:#fff;font-size:13px;padding:6px 12px;border-radius:20px;pointer-events:none;transition:opacity .6s;text-align:center;width:max-content;max-width:calc(100% - 24px)}
+.pista.oculta{opacity:0}
+.visor:fullscreen{display:flex;flex-direction:column;border-radius:0}.visor:fullscreen .escena{flex:1;height:auto}
+.datos{border-top:1px solid var(--line);padding:8px 12px 10px;font-size:13px}
+.hud .fila{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 10px}
+.hud .c small{display:block;color:var(--ink3);font-size:12px;line-height:1.3}
+.hud .c b{font-weight:800;font-size:16px;white-space:nowrap}
+.hud .tu{color:var(--red)}.hud .pl{color:var(--gh)}.hud .sep{color:var(--ink3);font-weight:500}
+.hud .consejo{margin-top:6px;color:var(--ink);font-size:13px}
+.pie{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-top:6px;color:var(--ink2);font-size:12px}
+.pie .res{color:var(--ink);font-weight:700;margin-right:auto}.pie .res b{color:var(--gh)}
+.leyenda{display:flex;flex-wrap:wrap;gap:2px 10px}
+.leyenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.controles{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button,select{font:inherit;font-size:15px;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer}
+button:hover,select:hover{border-color:#4a4b52}
+button.pri{background:var(--red);border-color:var(--red);font-weight:700}
+select.plan{border-color:var(--gh)}
+input[type=range]{flex:1 1 220px;accent-color:var(--red);height:44px}
+.fig{position:relative;height:250px;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:12px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.fig text{font-size:13px;fill:var(--ink3);paint-order:stroke;stroke:var(--card);stroke-width:4px}
+.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:15px}
+.t th,.t td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.t th{color:var(--ink3);font-weight:500;font-size:13px}
+.t th:first-child,.t td:first-child{text-align:left}
+.t td.k{font-weight:800}
+.t tr.sel td{background:#2a1517}
+.lista{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.lista li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+.lista li.clic{cursor:pointer}.lista li.clic:hover{border-color:var(--gh)}
+.lista b{font-weight:800}
+.lista .g{color:var(--gh);font-weight:800;white-space:nowrap}
+.nota{color:var(--ink3);font-size:14px}
+#cargando{position:absolute;inset:0;display:grid;place-items:center;color:var(--ink2);text-align:center;padding:20px}
+.barra{display:flex;align-items:center;gap:12px;padding:10px max(5vw,16px);max-width:1320px;margin:0 auto}
+.barra a{color:var(--ink);text-decoration:none;font-weight:700;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:44px;display:inline-flex;align-items:center}
+.barra span{color:var(--ink3);font-size:14px}
+#aviso{max-width:60ch;margin:40px auto;padding:0 16px;color:var(--ink2)}
+@media(max-width:820px){.dos{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.escena{height:56vh}.datos{padding:6px 10px 8px}.hud .fila{grid-template-columns:repeat(3,minmax(0,1fr))}.hud .c b{font-size:15px}.t{font-size:13px}.t th,.t td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<div class="barra"><a href="./">← Volver</a><span id="fechaV"></span></div>
+<div id="aviso" hidden></div>
+<div id="pagina">
+
+<div class="band">
+  <div class="visor">
+    <div class="escena" id="escena"><div id="cargando">Cargando…</div>
+      <div class="mandos" aria-label="Mover la cámara">
+        <button data-m="mas" aria-label="Acercar">＋</button><button data-m="menos" aria-label="Alejar">−</button>
+        <button data-m="izq" aria-label="Girar a la izquierda">↺</button><button data-m="der" aria-label="Girar a la derecha">↻</button>
+        <button data-m="sube" aria-label="Ver más desde arriba">⤒</button><button data-m="baja" aria-label="Ver más de lado">⤓</button>
+        <button data-m="centro" aria-label="Volver detrás del auto">◎</button><button data-m="full" aria-label="Pantalla completa">⛶</button>
+      </div>
+      <div class="pista" id="pista">Arrastra para girar · rueda o dos dedos para acercar · doble toque para volver detrás del auto</div>
+    </div>
+    <div class="datos">
+      <div class="hud" id="hud"></div>
+      <div class="pie"><span class="res" id="resPlan"></span><span class="leyenda" id="leyenda"></span></div>
+    </div>
+  </div>
+  <div class="controles">
+    <button class="pri" id="bPlay">▶ Reproducir</button>
+    <select class="plan" id="selPlan" aria-label="Plan óptimo"><option value="0">Plan: mismo tiempo</option><option value="3" selected>Plan: +3 min</option><option value="6">Plan: +6 min</option><option value="10">Plan: +10 min</option></select>
+    <select id="selVel" aria-label="Velocidad de reproducción"><option value="10">×10</option><option value="30" selected>×30</option><option value="60">×60</option><option value="120">×120</option></select>
+    <select id="selColor" aria-label="Color de la cortina"><option value="kml">Color: tus km/L</option><option value="gana">Color: dónde ganar</option><option value="vel">Color: velocidad</option><option value="marcha">Color: marcha</option></select>
+    <select id="selExa" aria-label="Exageración de altura"><option value="1" selected>Relieve real</option><option value="3">Relieve ×3</option><option value="6">Relieve ×6</option><option value="12">Relieve ×12</option></select>
+    <select id="selCam" aria-label="Cámara"><option value="detras">Cámara: detrás del auto</option><option value="arriba">Cámara: desde arriba</option><option value="general">Cámara: vista general</option><option value="libre">Cámara: libre</option></select>
+    <input type="range" id="rango" min="0" max="1000" value="0" aria-label="Posición en el viaje">
+  </div>
+  <div class="fig" id="perfil"><svg id="svgPerfil"></svg></div>
+  <p class="nota">Mapa: imagen satelital Sentinel-2 cloudless 2020 de EOX (s2maps.eu, contiene datos Copernicus Sentinel modificados, CC BY-NC-SA 4.0) y relieve de Terrain Tiles (Mapzen / AWS Open Data). La carretera se dibuja con tu GPS; la franja de color en la berma derecha muestra tu rendimiento en cada punto.</p>
+  <p class="nota">Gris: altura del camino. Rojo: tu velocidad. Verde: velocidad del plan. Toca el gráfico para saltar a ese punto.</p>
+</div>
+
+<div class="band" style="padding-top:0">
+  <h1 id="titulo">Tu viaje en 3D</h1>
+  <p class="sub" id="bajada">Tu viaje recreado en 3D junto a un auto fantasma que recorre el mismo camino con el plan de velocidades que gasta menos, según un modelo del Alto ajustado con tus propios datos.</p>
+  <div class="cifras" id="cifras"></div>
+</div>
+
+<div class="band dos">
+  <div>
+    <h2>Dónde ganar en esta ruta</h2>
+    <ul class="lista" id="ganar"></ul>
+    <p class="nota">Toca un punto para verlo en 3D. Los litros son del modelo, ajustados a lo que midió el escáner.</p>
+  </div>
+  <div>
+    <h2>¿Se puede confiar en el modelo?</h2>
+    <p class="sub" id="verif"></p>
+    <div class="fig" id="figVer" style="height:220px"><svg id="svgVer"></svg></div>
+    <p class="nota">Cada punto es 1 km: gris lo que midió el escáner, verde lo que calcula el modelo con tus velocidades y la pendiente.</p>
+  </div>
+</div>
+
+<div class="band dos">
+  <div>
+    <h2>Lo que dicen los datos</h2>
+    <ul class="lista" id="datosLista"></ul>
+  </div>
+  <div>
+    <h2>Tramo por tramo (cada 5 km)</h2>
+    <div class="scroll"><table class="t" id="tabla"><thead><tr><th>Km</th><th>Tus km/L</th><th>Tu vel.</th><th>Plan</th><th>Plan km/L</th><th>Altura</th></tr></thead><tbody></tbody></table></div>
+    <p class="nota">Toca una fila para ver ese tramo en 3D.</p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="viaje3d-carga.js"></script>
+<script>
+function iniciar() {
+const $ = id => document.getElementById(id);
+const P = DATOS.map(a => Object.fromEntries(CAMPOS.map((c, i) => [c, a[i]])));
+const N = P.length, ESC = 100;
+const fmt = (x, d = 1) => x.toLocaleString('es-CL', { minimumFractionDigits: d, maximumFractionDigits: d });
+P.forEach((p, i) => {
+  const a = Math.max(0, i - 4), b = Math.min(N - 1, i + 4);
+  let L = 0; for (let j = a + 1; j <= b; j++) L += P[j].L;
+  const d = P[b].km - P[a].km;
+  p.kml = L > 0 ? d / L : 40;
+  p.pend = d > 0.02 ? (P[b].alt - P[a].alt) / (d * 10) : 0;
+});
+const altMin = Math.min(...P.map(p => p.alt)), altMax = Math.max(...P.map(p => p.alt));
+const totL = P.reduce((s, p) => s + p.L, 0), totKm = P[N - 1].km, durT = P[N - 1].t;
+
+// ================= Modelo de consumo =================
+// Litros = a·(energía que pide el camino) + b·(vueltas del motor) + c·(tiempo). a, b y c se ajustan con este viaje.
+const M = 810, RHO_CDA = 1.19 * 0.62;
+function rpmDe(v) { return Math.max(850, v * (v >= 36 ? 47 : v >= 26 ? 62 : 90)); }
+function feats(va, vb, largo, dh, t) {
+  const ms = va / 3.6, mb = vb / 3.6; let vm = Math.max(0.5, (ms + mb) / 2); const tt = t || largo / vm; vm = largo / tt;
+  const E = M * 9.81 * (0.012 * largo + dh) + 0.5 * RHO_CDA * vm * vm * largo + 0.5 * M * 1.05 * (mb * mb - ms * ms);
+  return [E, rpmDe(vm * 3.6) * tt / 1000, tt];
+}
+let TH = [8e-8, 9e-5, 1.7e-4];
+function litros(va, vb, largo, dh, t) {
+  const [E, R, tt] = feats(va, vb, largo, dh, t);
+  return E > 0 ? TH[0] * E + TH[1] * R + TH[2] * tt : Math.max(0, TH[0] * 0.9 * E + TH[1] * R + TH[2] * tt);
+}
+// Tramos de 200 m
+const T = []; { let i = 0;
+  while (i < N - 1) {
+    let j = i + 1; while (j < N - 1 && P[j].km - P[i].km < 0.2) j++;
+    const a = P[i], b = P[j], largo = (b.km - a.km) * 1000; if (largo < 50) break;
+    let L = 0; for (let k = i + 1; k <= j; k++) L += P[k].L;
+    const t = b.t - a.t;
+    T.push({ i0: i, i1: j, km: a.km, km1: b.km, largo, dh: b.alt - a.alt, t, vact: t > 0 ? largo / t * 3.6 : 0, L, va: a.v, vb: b.v, t0: a.t });
+    i = j;
+  } }
+const nT = T.length;
+// Ajuste por mínimos cuadrados (por km, sin los 4 km de motor frío)
+{ const B = {};
+  T.forEach(s => { const [E, R, tt] = feats(s.va, s.vb, s.largo, s.dh, s.t); const k = Math.floor(s.km); B[k] = B[k] || [0, 0, 0, 0]; B[k][0] += Math.max(E, 0); B[k][1] += R; B[k][2] += tt; B[k][3] += s.L; });
+  const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], y = [0, 0, 0];
+  Object.keys(B).filter(k => +k >= 4).forEach(k => { const r = B[k]; for (let u = 0; u < 3; u++) { y[u] += r[u] * r[3]; for (let w = 0; w < 3; w++) A[u][w] += r[u] * r[w]; } });
+  const sc = [A[0][0], A[1][1], A[2][2]].map(Math.sqrt);   // escalar para estabilidad
+  const As = A.map((f, u) => f.map((x, w) => x / sc[u] / sc[w])), ys = y.map((x, u) => x / sc[u]);
+  for (let c = 0; c < 3; c++) { for (let r = c + 1; r < 3; r++) { const f = As[r][c] / As[c][c]; for (let w = c; w < 3; w++) As[r][w] -= f * As[c][w]; ys[r] -= f * ys[c]; } }
+  const x = [0, 0, 0]; for (let r = 2; r >= 0; r--) { let s = ys[r]; for (let w = r + 1; w < 3; w++) s -= As[r][w] * x[w]; x[r] = s / As[r][r]; }
+  const th = x.map((v, u) => v / sc[u]);
+  if (th.every(v => v > 0 && isFinite(v))) TH = th;
+}
+T.forEach(s => s.Lmod = litros(s.va, s.vb, s.largo, s.dh, s.t));
+const kmBloques = {}; T.forEach(s => { const k = Math.floor(s.km); kmBloques[k] = kmBloques[k] || { med: 0, mod: 0 }; kmBloques[k].med += s.L; kmBloques[k].mod += s.Lmod; });
+const kmsVer = Object.keys(kmBloques).map(Number).filter(k => k >= 4 && k < Math.floor(totKm));
+const errVer = !kmsVer.length ? 0 : kmsVer.reduce((a, k) => a + Math.abs(kmBloques[k].mod - kmBloques[k].med), 0) / kmsVer.reduce((a, k) => a + kmBloques[k].med, 0);
+const Lmodelo = T.reduce((a, s) => a + s.Lmod, 0), cal = totL / Lmodelo;   // calibra el modelo al total medido
+
+// ================= Optimizador =================
+const vBorde = [T[0].va, ...T.slice(1).map((s, i) => (T[i].vact + s.vact) / 2), T[nT - 1].vb];
+const fijo = vBorde.map((v, i) => i === 0 || i === nT || T[i - 1].vact < 35 || (i < nT && T[i].vact < 35));
+const G = []; for (let v = 40; v <= 100; v += 2) G.push(v);
+const S = vBorde.map((v, i) => {
+  if (fijo[i]) return [Math.max(5, Math.round(v))];
+  const tope = Math.min(100, Math.max(50, Math.min(T[i - 1].vact, i < nT ? T[i].vact : 999) + 10));
+  const o = G.filter(x => x <= tope); return o.length ? o : [Math.round(Math.min(v, 100))];
+});
+const COST = T.map((s, i) => S[i].map(a => S[i + 1].map(b => {
+  if (fijo[i] && fijo[i + 1]) return [s.Lmod, s.t];               // tramo de ciudad: como lo hiciste
+  const t = s.largo / Math.max(0.5, (a + b) / 2 / 3.6); return [litros(a, b, s.largo, s.dh), t];
+})));
+const tReal = T.reduce((a, s) => a + s.t, 0);
+function resolver(lam) {
+  let J = S[0].map(() => 0); const back = [];
+  for (let i = 0; i < nT; i++) {
+    const J2 = S[i + 1].map(() => Infinity), bk = S[i + 1].map(() => -1);
+    for (let a = 0; a < S[i].length; a++) { const Ja = J[a]; if (Ja === Infinity) continue; const fila = COST[i][a];
+      for (let b = 0; b < S[i + 1].length; b++) { const c = fila[b], x = Ja + c[0] + lam * c[1] + 0.0004 * Math.abs(S[i][a] - S[i + 1][b]); if (x < J2[b]) { J2[b] = x; bk[b] = a; } } }
+    back.push(bk); J = J2;
+  }
+  let b = 0; for (let x = 1; x < J.length; x++) if (J[x] < J[b]) b = x;
+  const idx = [b]; for (let i = nT - 1; i >= 0; i--) { b = back[i][b]; idx.unshift(b); }
+  let L = 0, t = 0; const seg = [];
+  for (let i = 0; i < nT; i++) { const c = COST[i][idx[i]][idx[i + 1]]; seg.push({ L: c[0], t: c[1], v0: S[i][idx[i]], v1: S[i + 1][idx[i + 1]] }); L += c[0]; t += c[1]; }
+  return { seg, L, t };
+}
+const PLANES = {};
+function plan(extra) {
+  if (PLANES[extra]) return PLANES[extra];
+  const meta = tReal + extra * 60; let lo = 0, hi = 0.0002, r = resolver(hi);
+  while (r.t > meta && hi < 1) { hi *= 2; r = resolver(hi); }
+  let mejor = r;
+  for (let it = 0; it < 16; it++) { const mid = (lo + hi) / 2, x = resolver(mid); if (x.t <= meta) { mejor = x; hi = mid; } else lo = mid; }
+  let acum = 0, Lac = 0; mejor.seg.forEach((s, i) => { s.ta = acum; acum += s.t; s.La = Lac; Lac += s.L * cal; s.gana = (T[i].Lmod - s.L) * cal; });
+  mejor.Lcal = mejor.L * cal; mejor.tot = acum;
+  return PLANES[extra] = mejor;
+}
+let PL = plan(3);
+
+// ================= Cifras y textos =================
+function textos() {
+  const kmlR = totKm / totL, kmlP = totKm / PL.Lcal, dmin = Math.round((PL.tot - tReal) / 60);
+  $('resPlan').innerHTML = `Optimizador${dmin > 0 ? ' (+' + dmin + ' min)' : ''}: <b>${fmt(kmlP, 1)} km/L</b> contra tus ${fmt(kmlR, 1)} · ahorro <b>${fmt((1 - PL.Lcal / totL) * 100, 1)} %</b>`;
+  $('titulo').innerHTML = `Con el plan óptimo: <b>${fmt(kmlP, 1)} km/L</b> en vez de ${fmt(kmlR, 1)}`;
+  $('cifras').innerHTML = [['Tú gastaste', fmt(totL, 2), 'L', 'r'], ['El plan gasta', fmt(PL.Lcal, 2), 'L', 'g'], ['Ahorro', fmt((1 - PL.Lcal / totL) * 100, 1), '%', 'g'],
+    ['Tiempo extra', (dmin > 0 ? '+' : '') + dmin, 'min', ''], ['Distancia', fmt(totKm, 1), 'km', ''], ['Duración', Math.floor(durT / 3600) + ' h ' + String(Math.round(durT % 3600 / 60)).padStart(2, '0'), 'min', '']]
+    .map(([a, b, c, k]) => `<div class="cifra ${k}"><small>${a}</small><strong>${b} <span>${c}</span></strong></div>`).join('');
+  // dónde ganar: unir tramos seguidos con ganancia
+  // tramos seguidos donde se gana y la recomendación va en el mismo sentido (más lento, más rápido o parejo)
+  const grupos = []; let g = null;
+  PL.seg.forEach((s, i) => {
+    const vp = (s.v0 + s.v1) / 2, d = vp - T[i].vact, dir = d < -3 ? -1 : d > 3 ? 1 : 0;
+    if ((fijo[i] && fijo[i + 1]) || s.gana < 0.0004) { if (g && i - g.i1 > 1) g = null; return; }
+    if (!g || g.dir !== dir || i - g.i1 > 2 || T[i].km1 - T[g.i0].km > 6) { g = { i0: i, i1: i, L: 0, vr: 0, vp: 0, n: 0, dh: 0, dir }; grupos.push(g); }
+    g.i1 = i; g.L += s.gana; g.vr += T[i].vact; g.vp += vp; g.n++; g.dh += T[i].dh; });
+  const top = grupos.filter(x => x.L > 0.002).sort((a, b) => b.L - a.L).slice(0, 6);
+  const frio = kmsVer.length ? (kmBloques[0] ? [0, 1, 2, 3].reduce((a, k) => a + (kmBloques[k] ? kmBloques[k].med - kmBloques[k].mod : 0), 0) : 0) : 0;
+  $('ganar').innerHTML = top.map(x => {
+    const vr = Math.round(x.vr / x.n), vp = Math.round(x.vp / x.n), k0 = fmt(T[x.i0].km, 1), k1 = fmt(T[x.i1].km1, 1), pend = x.dh / ((T[x.i1].km1 - T[x.i0].km) * 10);
+    const forma = pend > 0.8 ? 'subida' : pend < -0.8 ? 'bajada' : 'plano';
+    const que = vp < vr - 2 ? `ve a <b>${vp} km/h</b> en vez de ${vr}` : vp > vr + 2 ? `puedes ir a <b>${vp} km/h</b> (tú ibas a ${vr}) y recuperar tiempo sin gastar` : `mantén <b>${vp} km/h</b> parejo, sin acelerar y frenar`;
+    const tip = forma === 'subida' ? ' Sube sin perseguir la velocidad.' : forma === 'bajada' ? (vp < vr - 2 ? ` Suelta antes de la bajada y no dejes que pase de ${vp}: correr en bajada se pierde en viento.` : ' Suelta el acelerador y deja que corte la inyección.') : '';
+    return `<li class="clic" data-i="${x.i0}">Km ${k0} a ${k1} (${forma}): ${que}.${tip} <span class="g">−${fmt(x.L * 1000, 0)} mL</span></li>`;
+  }).join('') + (frio > 0.01 ? `<li><b>Arranque en frío:</b> los primeros 4 km gastaron ${fmt(frio * 1000, 0)} mL más que con el motor caliente. Parte suave apenas enciendas, sin dejarlo calentando detenido. <span class="g">−${fmt(frio * 500, 0)} mL</span></li>` : '');
+  $('verif').textContent = `Con tus mismas velocidades y la pendiente, el modelo calcula ${fmt(Lmodelo, 2)} L y el escáner midió ${fmt(totL, 2)} L. Kilómetro a kilómetro (con el motor caliente) se equivoca en promedio un ${fmt(errVer * 100, 1)} %, suficiente para comparar formas de manejar.`;
+  const filas = []; for (let k = 0; k < totKm; k += 5) {
+    const ss = T.map((s, i) => [s, i]).filter(([s]) => s.km >= k && s.km < k + 5); if (!ss.length) continue;
+    const d = ss.reduce((a, [s]) => a + s.largo, 0) / 1000, Lr = ss.reduce((a, [s]) => a + s.L, 0), Lp = ss.reduce((a, [, i]) => a + PL.seg[i].L * cal, 0);
+    const vr = ss.reduce((a, [s]) => a + s.vact * s.largo, 0) / d / 1000, vp = ss.reduce((a, [s, i]) => a + (PL.seg[i].v0 + PL.seg[i].v1) / 2 * s.largo, 0) / d / 1000;
+    filas.push({ k, kml: d / Lr, kmp: d / Lp, vr, vp, a0: ss[0][0].dh, alt0: P[ss[0][0].i0].alt, alt1: P[ss[ss.length - 1][0].i1].alt, t: ss[0][0].t0 });
+  }
+  tramosTab = filas;
+  document.querySelector('#tabla tbody').innerHTML = filas.map((r, i) => `<tr data-i="${i}" style="cursor:pointer"><td>${r.k}–${Math.min(r.k + 5, Math.floor(totKm))}</td><td class="k" style="color:${colKml(r.kml)}">${fmt(r.kml, 1)}</td><td>${Math.round(r.vr)}</td><td style="color:var(--gh)">${Math.round(r.vp)}</td><td class="k" style="color:${colKml(r.kmp)}">${fmt(r.kmp, 1)}</td><td>${Math.round(r.alt0)} → ${Math.round(r.alt1)} m</td></tr>`).join('');
+  filaSel = -1;
+}
+let tramosTab = [], filaSel = -1;
+
+// ================= Colores =================
+const CUT = '#5ab4ff', GEAR = ['#6c7789', '#ff5a4e', '#ff9a3c', '#ffc233', '#5ab4ff', '#3ecf6e'];
+const RANGOS = [[25, '#3ecf6e', 'más de 25 km/L'], [20, '#b6e04a', '20 a 25'], [15, '#ffc233', '15 a 20'], [10, '#ff8a3c', '10 a 15'], [-1, '#e8302a', 'hasta 10']];
+const colKml = x => RANGOS.find(r => x > r[0])[1];
+const mezcla = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), Math.max(0, Math.min(1, t)));
+const segDe = i => { let lo = 0, hi = nT - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (T[m].i0 <= i) lo = m; else hi = m - 1; } return lo; };
+function colorDe(i, modo) {
+  const p = P[i];
+  if (modo === 'kml') return new THREE.Color(p.corte > 0 && p.v > 10 ? CUT : colKml(p.kml));
+  if (modo === 'vel') return p.v < 50 ? mezcla('#3b4fd8', '#4fc1c6', p.v / 50) : mezcla('#f7e463', '#e8452c', (p.v - 50) / 45);
+  if (modo === 'marcha') return new THREE.Color(GEAR[p.g] || GEAR[0]);
+  const s = segDe(i), g = PL.seg[s].gana / (T[s].largo / 1000);   // litros ganados por km
+  return g > 0.004 ? mezcla('#7a2a2a', '#ff3b3b', (g - 0.004) / 0.01) : new THREE.Color('#2c4a36');
+}
+const LEY = {
+  kml: [...RANGOS.map(r => [r[1], r[2]]), [CUT, 'sin inyectar']],
+  gana: [['#ff3b3b', 'aquí se gana más'], ['#7a2a2a', 'se gana poco'], ['#2c4a36', 'ya vas bien']],
+  vel: [['#3b4fd8', '0 km/h'], ['#4fc1c6', '50'], ['#f7e463', '60'], ['#e8452c', '95']],
+  marcha: [1, 2, 3, 4, 5].map(g => [GEAR[g], g + 'ª'])
+};
+
+// ================= Escena 3D =================
+const cont = $('escena');
+const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true, logarithmicDepthBuffer: true });
+ren.setPixelRatio(Math.min(2, devicePixelRatio));
+cont.prepend(ren.domElement); $('cargando').remove();
+const esc = new THREE.Scene();
+{ const c = document.createElement('canvas'); c.width = 2; c.height = 256; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#3f7fc4'); gr.addColorStop(0.55, '#9cc8ee'); gr.addColorStop(1, '#dfe9ee'); x.fillStyle = gr; x.fillRect(0, 0, 2, 256);
+  esc.background = new THREE.CanvasTexture(c); }
+esc.fog = new THREE.Fog(0xc9dbe8, 250, 1000);
+const cam = new THREE.PerspectiveCamera(55, 1, 0.005, 5000);
+const ctl = new THREE.OrbitControls(cam, ren.domElement); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.49;
+esc.add(new THREE.HemisphereLight(0xffffff, 0x445533, 0.85));
+const sol = new THREE.DirectionalLight(0xffffff, 0.6); sol.position.set(-200, 400, 100); esc.add(sol);
+const xs = P.map(p => p.x / ESC), zs = P.map(p => p.y / ESC);
+const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+let exa = 1;
+// ---- Terreno real: relieve + imagen satelital
+const K = Math.cos(ORIGEN[0] * Math.PI / 180) * 111320;
+const aX = lon => (lon - ORIGEN[1]) * K / ESC, aZ = lat => -(lat - ORIGEN[0]) * 111320 / ESC;
+const merc = lat => Math.asinh(Math.tan(lat * Math.PI / 180)), invMerc = m => Math.atan(Math.sinh(m)) * 180 / Math.PI;
+let TER = null, terMalla = null;
+function demEn(lat, lon) {
+  if (!TER) return null;
+  const c = (lon - TER.lonW) / (TER.lonE - TER.lonW) * (TER.w - 1), r = (TER.mN - merc(lat)) / (TER.mN - TER.mS) * (TER.h - 1);
+  if (c < 0 || r < 0 || c > TER.w - 1 || r > TER.h - 1) return null;
+  const c0 = Math.min(TER.w - 2, Math.floor(c)), r0 = Math.min(TER.h - 2, Math.floor(r)), fc = c - c0, fr = r - r0, A = TER.A, w = TER.w;
+  return (A[r0 * w + c0] * (1 - fc) + A[r0 * w + c0 + 1] * fc) * (1 - fr) + (A[(r0 + 1) * w + c0] * (1 - fc) + A[(r0 + 1) * w + c0 + 1] * fc) * fr;
+}
+P.forEach(p => { p.lat = ORIGEN[0] - p.y / 111320; p.lon = ORIGEN[1] + p.x / K; p.ter = p.alt; });
+const yDe = p => p.ter * exa / ESC;
+function armarTerreno() {
+  if (!TER) return;
+  const { w, h, A } = TER, g = new THREE.BufferGeometry(), pos = new Float32Array(w * h * 3), uv = new Float32Array(w * h * 2), idx = [];
+  for (let r = 0; r < h; r++) { const lat = invMerc(TER.mN - (TER.mN - TER.mS) * r / (h - 1));
+    for (let c = 0; c < w; c++) { const k = r * w + c, lon = TER.lonW + (TER.lonE - TER.lonW) * c / (w - 1);
+      pos.set([aX(lon), A[k] * exa / ESC, aZ(lat)], k * 3); uv.set([c / (w - 1), r / (h - 1)], k * 2); } }
+  for (let r = 0; r < h - 1; r++) for (let c = 0; c < w - 1; c++) { const k = r * w + c; idx.push(k, k + w, k + 1, k + 1, k + w, k + w + 1); }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  if (terMalla) { terMalla.geometry.dispose(); terMalla.geometry = g; return; }
+  const tex = new THREE.CanvasTexture(MAPA.suelo);
+  tex.flipY = false; tex.anisotropy = ren.capabilities.getMaxAnisotropy();
+  terMalla = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex })); esc.add(terMalla);
+}
+let DET = null, detMalla = null;
+function armarDetalle() {
+  if (!DET || !TER) return;
+  const n = 2 ** DET.z, S = 16, pos = [], uv = [], idx = [], iw = 1 / DET.cols, ih = 1 / DET.rows, e = 0.6 / 256;
+  const lonDe = x => x / n * 360 - 180, latDe = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) * 180 / Math.PI;
+  DET.tiles.forEach(([tx, ty], k) => {
+    const base = pos.length / 3, u0 = (k % DET.cols) * iw, v0 = Math.floor(k / DET.cols) * ih;
+    for (let r = 0; r <= S; r++) for (let c = 0; c <= S; c++) {
+      const lat = latDe(ty + r / S), lon = lonDe(tx + c / S), h = demEn(lat, lon);
+      pos.push(aX(lon), ((h == null ? 0 : h) * exa) / ESC + 0.025, aZ(lat));
+      uv.push(u0 + (e + c / S * (1 - 2 * e)) * iw, v0 + (e + r / S * (1 - 2 * e)) * ih);
+    }
+    for (let r = 0; r < S; r++) for (let c = 0; c < S; c++) { const a = base + r * (S + 1) + c; idx.push(a, a + S + 1, a + 1, a + 1, a + S + 1, a + S + 2); }
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  if (detMalla) { detMalla.geometry.dispose(); detMalla.geometry = g; return; }
+  const tex = new THREE.CanvasTexture(MAPA.detCanvas); setTimeout(() => plantarArboles(MAPA.detCanvas), 0); tex.flipY = false; tex.anisotropy = ren.capabilities.getMaxAnisotropy();
+  detMalla = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -1 })); esc.add(detMalla);
+}
+// ---- Árboles: donde la imagen satelital muestra bosque (verde oscuro), cerca del camino
+let arboles = null;
+function plantarArboles(img) {
+  if (!DET || !TER || !img) return;
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+  let px; try { px = x.getImageData(0, 0, c.width, c.height).data; } catch (e) { return; }
+  const n = 2 ** DET.z, mapa = new Map(DET.tiles.map(([tx, ty], k) => [tx + ',' + ty, k]));
+  const color = (lat, lon) => { const fx = (lon + 180) / 360 * n, fy = (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n, k = mapa.get(Math.floor(fx) + ',' + Math.floor(fy));
+    if (k == null) return null; const u = Math.floor(((k % DET.cols) + fx % 1) * 256), v = Math.floor((Math.floor(k / DET.cols) + fy % 1) * 256), o = (v * c.width + u) * 4; return [px[o], px[o + 1], px[o + 2]]; };
+  let sem = 7; const rnd = () => (sem = sem * 16807 % 2147483647) / 2147483647;
+  const pos = [];
+  for (let i = 0; i < N; i += 2) for (let k = 0; k < 14; k++) {
+    const lado = rnd() < 0.5 ? -1 : 1, dist = 0.25 + rnd() * 3.2, a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1), dx = xs[b] - xs[a], dz = zs[b] - zs[a], L = Math.hypot(dx, dz) || 1;
+    const X = xs[i] - dz / L * dist * lado + (rnd() - 0.5) * 0.4, Z = zs[i] + dx / L * dist * lado + (rnd() - 0.5) * 0.4;
+    const lat = ORIGEN[0] - Z * ESC / 111320, lon = ORIGEN[1] + X * ESC / K, col = color(lat, lon); if (!col) continue;
+    const [r, g, bl] = col, lum = 0.3 * r + 0.59 * g + 0.11 * bl;
+    if (g > r * 1.05 && g >= bl && lum < 62) pos.push([X, lat, lon, Z, 0.7 + rnd() * 0.6, rnd() * 6.28]);
+  }
+  const copa = new THREE.ConeGeometry(0.045, 0.16, 7); copa.translate(0, 0.13, 0);
+  const tronco = new THREE.CylinderGeometry(0.008, 0.01, 0.06, 5); tronco.translate(0, 0.03, 0);
+  const mc = new THREE.InstancedMesh(copa, new THREE.MeshLambertMaterial({ color: 0x2f5a2a }), pos.length), mt = new THREE.InstancedMesh(tronco, new THREE.MeshLambertMaterial({ color: 0x5a4030 }), pos.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), cv = new THREE.Color();
+  pos.forEach(([X, lat, lon, Z, sc, rot], k) => { const h = demEn(lat, lon); m.compose(new THREE.Vector3(X, (h || 0) * exa / ESC + 0.02, Z), q.setFromEuler(e.set(0, rot, 0)), new THREE.Vector3(sc, sc * (0.8 + (k % 5) * 0.1), sc));
+    mc.setMatrixAt(k, m); mt.setMatrixAt(k, m); mc.setColorAt(k, cv.setHSL(0.3 + (k % 7) * 0.012, 0.45, 0.18 + (k % 4) * 0.03)); });
+  if (arboles) arboles.forEach(a => esc.remove(a));
+  arboles = [mc, mt]; arboles.forEach(a => { a.instanceMatrix.needsUpdate = true; esc.add(a); });
+  arboles.img = img;
+}
+Promise.resolve().then(() => {
+  if (MAPA.ter) { TER = Object.assign(MAPA.ter, { mN: merc(MAPA.ter.latN), mS: merc(MAPA.ter.latS) }); P.forEach(p => { const d = demEn(p.lat, p.lon); if (d != null) p.ter = d; }); }
+  DET = MAPA.det;
+  armarTerreno(); armarDetalle(); armar(); ir(t, true);
+});
+const geo = new THREE.BufferGeometry(), pos = new Float32Array((N - 1) * 18), col = new Float32Array((N - 1) * 18);
+geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+// (la cortina alta ya no se dibuja: sus colores pintan la franja junto al camino)
+const lgeo = new THREE.BufferGeometry(), lpos = new Float32Array(N * 3);
+lgeo.setAttribute('position', new THREE.BufferAttribute(lpos, 3)); 
+// franja de color sobre el camino: se ensancha al alejar la cámara para verse desde arriba
+const rgeo = new THREE.BufferGeometry(), rpos = new Float32Array((N - 1) * 18);
+rgeo.setAttribute('position', new THREE.BufferAttribute(rpos, 3)); rgeo.setAttribute('color', geo.attributes.color);
+const franjaMalla = new THREE.Mesh(rgeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); esc.add(franjaMalla);
+// ---- Camino: asfalto con textura y demarcación, berma de ripio, terraplén y franja de rendimiento a la derecha
+const HC = 0.065, BERMA = 0.022;   // media calzada y berma (escena: 1 = 100 m)
+function texCanvas(w, h, dib) { const c = document.createElement('canvas'); c.width = w; c.height = h; dib(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ren.capabilities.getMaxAnisotropy(); return t; }
+const ruido = (x, w, h, base, amp, n) => { x.fillStyle = base; x.fillRect(0, 0, w, h); for (let k = 0; k < n; k++) { const v = Math.random() * amp - amp / 2, a = Math.random() * 0.5 + 0.2;
+  x.fillStyle = `rgba(${v > 0 ? '255,255,255' : '0,0,0'},${Math.abs(v) / 255 * a})`; x.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 2, 1 + Math.random() * 2); } };
+const texAsf = texCanvas(256, 512, (x, w, h) => {
+  ruido(x, w, h, '#4a4b4f', 70, 26000);
+  for (let k = 0; k < 14; k++) { x.fillStyle = `rgba(0,0,0,${0.04 + Math.random() * 0.05})`; x.fillRect(Math.random() * w, 0, 12 + Math.random() * 30, h); }   // huellas de las ruedas
+  x.fillStyle = 'rgba(30,30,32,.35)'; [0.27, 0.73].forEach(f => x.fillRect(w * f - 14, 0, 28, h));
+  x.fillStyle = '#ecece6'; x.fillRect(w * 0.035, 0, w * 0.022, h); x.fillRect(w * (1 - 0.057), 0, w * 0.022, h);   // bordes continuos
+  x.fillRect(w * 0.494, 0, w * 0.014, h * 0.38);   // eje segmentado
+});
+const texRip = texCanvas(128, 128, (x, w, h) => ruido(x, w, h, '#8d8170', 90, 9000));
+const nuevoGeo = n => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 18), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 12), 2)); return g; };
+const ageo = nuevoGeo(N - 1), bgeo = nuevoGeo(2 * (N - 1)), tgeo = nuevoGeo(2 * (N - 1)), fgeo = nuevoGeo(N - 1);
+fgeo.setAttribute('color', geo.attributes.color);
+const asfalto = new THREE.Mesh(ageo, new THREE.MeshLambertMaterial({ map: texAsf, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); esc.add(asfalto);
+const berma = new THREE.Mesh(bgeo, new THREE.MeshLambertMaterial({ map: texRip, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 })); esc.add(berma);
+const talud = new THREE.Mesh(tgeo, new THREE.MeshLambertMaterial({ color: 0x5f6b3c, side: THREE.DoubleSide })); esc.add(talud);
+const franjaRend = new THREE.Mesh(fgeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 })); esc.add(franjaRend);
+const bordes = [];   // (antes: líneas; ahora la demarcación va en la textura)
+// cinta entre dos desplazamientos laterales (a, b) y alturas relativas (ya, yb) — lado + es la derecha del auto
+function cinta(g, k0, a, b, ya, yb, uA, uB) {
+  const P3 = g.attributes.position.array, U = g.attributes.uv.array;
+  for (let i = 0; i < N - 1; i++) { const q = (k0 + i) * 18, r = (k0 + i) * 12, A = lado(i), B = lado(i + 1), y0 = ysC[i], y1 = ysC[i + 1], v0 = dC[i], v1 = dC[i + 1];
+    const p = (L, s, off, dy, y) => [xs[L] + s[0] * off, y + dy, zs[L] + s[1] * off];
+    P3.set([...p(i, A, a, ya, y0), ...p(i + 1, B, a, ya, y1), ...p(i + 1, B, b, yb, y1), ...p(i, A, a, ya, y0), ...p(i + 1, B, b, yb, y1), ...p(i, A, b, yb, y0)], q);
+    U.set([uA, v0, uA, v1, uB, v1, uA, v0, uB, v1, uB, v0], r); }
+  g.attributes.position.needsUpdate = true; g.attributes.uv.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
+}
+const lado = i => { const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1), dx = xs[b] - xs[a], dz = zs[b] - zs[a], L = Math.hypot(dx, dz) || 1; return [-dz / L, dx / L]; };
+let ysC = [], dC = [];
+function armarAsfalto() {
+  ysC = P.map(p => yDe(p) + 0.045); dC = []; let d = 0; for (let i = 0; i < N; i++) { if (i) d += Math.hypot(xs[i] - xs[i - 1], zs[i] - zs[i - 1]); dC.push(d / 0.12); }   // textura cada 12 m
+  cinta(ageo, 0, -HC, HC, 0, 0, 0, 1);
+  cinta(bgeo, 0, HC, HC + BERMA, 0, -0.002, 0, 0.3); cinta(bgeo, N - 1, -HC - BERMA, -HC, -0.002, 0, 0, 0.3);
+  cinta(tgeo, 0, HC + BERMA, HC + BERMA + 0.07, -0.002, -0.08, 0, 1); cinta(tgeo, N - 1, -HC - BERMA - 0.07, -HC - BERMA, -0.08, -0.002, 0, 1);
+  cinta(fgeo, 0, HC + 0.007, HC + 0.014, 0.001, 0.001, 0, 1);   // franja de rendimiento (≈0,7 m) en la berma derecha
+}
+let anchoFranja = 0;
+function franja(ancho) {
+  anchoFranja = ancho; const h = ancho / 2;
+  for (let i = 0; i < N - 1; i++) {
+    const dx = xs[i + 1] - xs[i], dz = zs[i + 1] - zs[i], L = Math.hypot(dx, dz) || 1, nx = -dz / L * h, nz = dx / L * h;
+    const ya = yDe(P[i]) + 0.06 + ancho * 0.05, yb = yDe(P[i + 1]) + 0.06 + ancho * 0.05;
+    rpos.set([xs[i] - nx, ya, zs[i] - nz, xs[i + 1] - nx, yb, zs[i + 1] - nz, xs[i + 1] + nx, yb, zs[i + 1] + nz, xs[i] - nx, ya, zs[i] - nz, xs[i + 1] + nx, yb, zs[i + 1] + nz, xs[i] + nx, ya, zs[i] + nz], i * 18);
+  }
+  rgeo.attributes.position.needsUpdate = true; rgeo.computeBoundingSphere();
+}
+function armar() {
+  const alto = p => Math.min(0.3, 100 / Math.max(4, p.kml) * 0.012);   // L/100 km → altura de la cortina
+  const OFF = 0.13;   // 13 m a la derecha del camino
+  for (let i = 0; i < N - 1; i++) { const ga = yDe(P[i]) + 0.04, gb = yDe(P[i + 1]) + 0.04, ya = ga + alto(P[i]), yb = gb + alto(P[i + 1]);
+    const dx = xs[i + 1] - xs[i], dz = zs[i + 1] - zs[i], L = Math.hypot(dx, dz) || 1, nx = dz / L * OFF, nz = -dx / L * OFF;
+    const ax = xs[i] + nx, az = zs[i] + nz, bx = xs[i + 1] + nx, bz = zs[i + 1] + nz;
+    pos.set([ax, ga, az, bx, gb, bz, bx, yb, bz, ax, ga, az, bx, yb, bz, ax, ya, az], i * 18); }
+  P.forEach((p, i) => lpos.set([xs[i], yDe(p) + 0.05, zs[i]], i * 3));
+  geo.attributes.position.needsUpdate = true; geo.computeVertexNormals(); lgeo.attributes.position.needsUpdate = true;
+  franja(anchoFranja || 0.3); armarAsfalto();
+}
+function pintar() {
+  const modo = $('selColor').value;
+  for (let i = 0; i < N - 1; i++) { const c = colorDe(i + 1, modo); for (let k = 0; k < 6; k++) col.set([c.r, c.g, c.b], i * 18 + k * 3); }
+  geo.attributes.color.needsUpdate = true;
+  $('leyenda').innerHTML = LEY[modo].map(([c, t]) => `<span><i style="background:${c}"></i>${t}</span>`).join('');
+}
+// Suzuki Alto 5 puertas (hatchback chico y alto), en metros: 3,5 de largo × 1,5 de ancho × 1,46 de alto
+function etiqueta(txt, color) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 56; const x = c.getContext('2d');
+  x.fillStyle = color; x.beginPath(); x.moveTo(12, 0); x.arcTo(128, 0, 128, 44, 12); x.arcTo(128, 44, 0, 44, 12); x.arcTo(0, 44, 0, 0, 12); x.arcTo(0, 0, 128, 0, 12); x.fill();
+  x.beginPath(); x.moveTo(54, 44); x.lineTo(64, 56); x.lineTo(74, 44); x.fill();
+  x.fillStyle = '#fff'; x.font = '800 26px Montserrat, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, 64, 23);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, sizeAttenuation: false }));
+  sp.scale.set(0.07 / 0.03, 0.031 / 0.03, 1); sp.center.set(0.5, 0); sp.renderOrder = 10; return sp;
+}
+const ESCA = 0.03;   // metros → escena (1 = 100 m): auto agrandado ×3 para verlo
+let ENV = null;
+try { if (THREE.RoomEnvironment) { const pm = new THREE.PMREMGenerator(ren); ENV = pm.fromScene(new THREE.RoomEnvironment(), 0.04).texture; } } catch (e) {}
+// ---- Suzuki Alto 5 puertas (2ª generación), hecho con superficies: medidas reales en metros, z hacia adelante
+// largo 3,50 · ancho 1,49 · alto 1,46 · distancia entre ejes 2,36 · neumático 155/65 R13
+const tabla = T => z => { if (z <= T[0][0]) return T[0][1]; for (let k = 1; k < T.length; k++) if (z <= T[k][0]) { const [z0, a] = T[k - 1], [z1, b] = T[k]; return a + (b - a) * (z - z0) / (z1 - z0); } return T[T.length - 1][1]; };
+const EJES = [1.16, -1.2], RR = 0.268, RA = 0.335;
+const altoTop = tabla([[-1.785, 0.86], [-1.75, 0.93], [-1.6, 0.95], [-1.2, 0.95], [0, 0.935], [0.86, 0.905], [1.1, 0.86], [1.4, 0.79], [1.6, 0.73], [1.7, 0.68], [1.75, 0.61], [1.785, 0.52]]);
+const altoBase = tabla([[-1.785, 0.42], [-1.74, 0.32], [-1.62, 0.3], [1.55, 0.3], [1.72, 0.33], [1.785, 0.4]]);
+const altoBot = z => { let y = altoBase(z); for (const e of EJES) { const d = z - e; if (Math.abs(d) < RA) y = Math.max(y, RR + Math.sqrt(RA * RA - d * d)); } return y; };
+const altoAnc = tabla([[-1.785, 0.66], [-1.72, 0.725], [-1.55, 0.745], [1.3, 0.745], [1.6, 0.72], [1.72, 0.67], [1.785, 0.56]]);
+const altoEsc = tabla([[-1.785, 0], [-1.775, 0.78], [-1.765, 0.94], [-1.75, 1], [1.74, 1], [1.765, 0.93], [1.778, 0.74], [1.785, 0]]);
+const altoTecho = tabla([[-1.73, 0.96], [-1.66, 1.18], [-1.56, 1.36], [-1.46, 1.425], [-1.3, 1.445], [0.1, 1.45], [0.3, 1.42], [0.42, 1.36], [0.86, 0.92]]);
+const NE = 7, MS = 40;
+const xEn = (z, y) => { const y0 = altoBot(z), y1 = altoTop(z), yc = (y0 + y1) / 2, h = (y1 - y0) / 2, q = Math.min(1, Math.abs((y - yc) / h)); return altoAnc(z) * (1 - q ** NE) ** (1 / NE); };
+function seccionBajo(z) { const y0 = altoBot(z), y1 = altoTop(z), yc = (y0 + y1) / 2, h = (y1 - y0) / 2, w = altoAnc(z), k = altoEsc(z), out = [];
+  for (let j = 0; j < MS; j++) { const t = j / MS * Math.PI * 2 - Math.PI / 2, c = Math.cos(t), sn = Math.sin(t);
+    out.push([k * w * Math.sign(c) * Math.abs(c) ** (2 / NE), yc + k * h * Math.sign(sn) * Math.abs(sn) ** (2 / NE)]); }
+  return out; }
+function seccionVidrios(z) { const yb = altoTop(z) - 0.045, yr = Math.max(yb + 0.004, altoTecho(z)), wb = xEn(z, yb), alto = yr - yb;
+  const wt = wb - 0.1 * Math.min(1, alto / 0.4), rc = Math.min(0.085, alto * 0.45), yS = yr - rc, f = 0.9;
+  const R = [[wb, yb], [wb + (wt - wb) * f, yb + (yS - yb) * f], [wt, yS]];
+  for (let k = 1; k <= 3; k++) { const a = k / 3 * Math.PI / 2; R.push([wt - rc + rc * Math.cos(a), yS + rc * Math.sin(a)]); }
+  R.push([(wt - rc) / 2, yr]);
+  return [...R, [0, yr], ...R.slice().reverse().map(([x, y]) => [-x, y])]; }
+const tipoVid = j => j === 0 || j === 13 ? 'vid' : j === 1 || j === 12 ? 'marco' : (j >= 2 && j <= 4) || (j >= 9 && j <= 11) ? 'esq' : 'techo';
+function lofto(zs, sec, matDe, mats, cerrado) {
+  const pos = [], M = sec(zs[0]).length, grupos = mats.map(() => []);
+  zs.forEach(z => sec(z).forEach(([x, y]) => pos.push(x, y, z)));
+  const nS = cerrado ? M : M - 1;
+  for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < nS; j++) {
+    const j2 = (j + 1) % M, a = i * M + j, b = i * M + j2, c = (i + 1) * M + j, d = (i + 1) * M + j2;
+    const yc = (pos[a * 3 + 1] + pos[b * 3 + 1] + pos[c * 3 + 1] + pos[d * 3 + 1]) / 4;
+    grupos[matDe((zs[i] + zs[i + 1]) / 2, j, yc)].push(a, c, b, b, c, d); }
+  const idx = [], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  grupos.forEach((gr, k) => { g.addGroup(idx.length, gr.length, k); for (const v of gr) idx.push(v); });
+  g.setIndex(idx); g.computeVertexNormals(); return new THREE.Mesh(g, mats);
+}
+const pasos = (a, b, d, extra) => { const o = new Set(extra.map(v => +v.toFixed(4))); for (let z = a; z <= b + 1e-9; z += d) o.add(+z.toFixed(4)); return [...o].filter(z => z >= a && z <= b).sort((x, y) => x - y); };
+let texLlanta = null;
+function llantaTex() { if (texLlanta) return texLlanta;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#1b1c1e'; x.fillRect(0, 0, 128, 128); x.translate(64, 64);
+  x.fillStyle = '#c4c8cd'; x.beginPath(); x.arc(0, 0, 61, 0, 7); x.fill();
+  x.fillStyle = '#202124'; for (let k = 0; k < 8; k++) { x.save(); x.rotate(k * Math.PI / 4 + Math.PI / 8); x.beginPath(); x.moveTo(-7, -21); x.lineTo(7, -21); x.lineTo(15, -53); x.lineTo(-15, -53); x.closePath(); x.fill(); x.restore(); }
+  x.strokeStyle = '#8d9298'; x.lineWidth = 3; x.beginPath(); x.arc(0, 0, 58, 0, 7); x.stroke();
+  x.fillStyle = '#dfe2e6'; x.beginPath(); x.arc(0, 0, 13, 0, 7); x.fill(); x.fillStyle = '#7d8288'; x.beginPath(); x.arc(0, 0, 5, 0, 7); x.fill();
+  return texLlanta = new THREE.CanvasTexture(c); }
+function hacerAuto(color, op, nombre, colEtq) {
+  const g = new THREE.Group(), tr = op < 1;
+  const std = (c, o) => new THREE.MeshPhysicalMaterial(Object.assign({ color: c, envMap: ENV, transparent: tr, opacity: op, metalness: 0, roughness: 0.6, side: THREE.DoubleSide }, o || {}));
+  const carro = std(color, { metalness: 0.55, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.55 });
+  const plastico = std(0x232528, { roughness: 0.75, envMapIntensity: 0.25 }), negro = std(0x111214, { roughness: 0.5 }), goma = std(0x141414, { roughness: 0.92 });
+  const vidrio = std(0x0c1218, { metalness: 0.2, roughness: 0.1, clearcoat: 1, envMapIntensity: 0.5 }), cromo = std(0xdde1e6, { metalness: 1, roughness: 0.18 });
+  // carrocería (con los pasos de rueda recortados) y parachoques trasero negro
+  const zB = pasos(-1.785, 1.785, 0.02, [-1.775, -1.765, -1.75, -1.56, 1.74, 1.765, 1.778, ...EJES.flatMap(e => [e - RA, e + RA])]);
+  g.add(lofto(zB, seccionBajo, (z, j, y) => y < altoBot(z) + 0.035 && z > -1.74 && z < 1.74 ? 1 : 0, [carro, plastico], true));
+  // parachoques trasero negro envolvente (pieza aparte, cubre la parte baja de la cola)
+  { const zP = pasos(-1.8, -1.5, 0.02, [-1.795, -1.79]), anP = tabla([[-1.8, 0], [-1.795, 0.7], [-1.79, 0.93], [-1.78, 1], [-1.5, 1]]);
+    g.add(lofto(zP, z => { const k = anP(z), y0 = 0.29, y1 = 0.6, yc = (y0 + y1) / 2, h = (y1 - y0) / 2, w = altoAnc(z) + 0.012, out = [];
+      for (let j = 0; j < 28; j++) { const t = j / 28 * Math.PI * 2 - Math.PI / 2, c = Math.cos(t), sn = Math.sin(t); out.push([k * w * Math.sign(c) * Math.abs(c) ** (2 / 8), yc + k * h * Math.sign(sn) * Math.abs(sn) ** (2 / 8)]); }
+      return out; }, () => 0, [plastico], true)); }
+  // vidrios y techo: parabrisas tendido, pilar B negro, pilar C ancho, luneta casi vertical
+  const zV = pasos(-1.73, 0.86, 0.02, [0.76, 0.42, -0.1, -0.2, -1.12, -1.46]);
+  g.add(lofto(zV, seccionVidrios, (z, j) => { const k = tipoVid(j), pb = z > 0.42, lu = z < -1.46;
+    if (k === 'techo') return pb || lu ? 1 : 0; if (k === 'esq') return 0; if (pb) return k === 'vid' ? 1 : 0;
+    if (lu || z < -1.12) return 0; if (k === 'marco') return 2; if ((z > -0.2 && z < -0.1) || z > 0.76) return 2; return 1; }, [carro, vidrio, negro], false));
+  const pieza = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.rotation.set(rx, ry, rz); g.add(me); return me; };
+  const caja = (w, h, l, m, x, y, z, ry = 0) => pieza(new THREE.BoxGeometry(w, h, l), m, x, y, z, 0, ry);
+  // focos delanteros grandes, barridos hacia el tapabarro
+  const lente = std(0x9aa6b2, { metalness: 0.7, roughness: 0.08, clearcoat: 1, envMapIntensity: 1.2 });
+  [1, -1].forEach(sx => { const f = pieza(new THREE.SphereGeometry(1, 24, 14), lente, sx * 0.48, 0.67, 1.69, 0, sx * 0.42, 0); f.scale.set(0.21, 0.07, 0.12);
+    const a = pieza(new THREE.SphereGeometry(1, 12, 8), std(0xffa41c, { emissive: 0x552a00, roughness: 0.2 }), sx * 0.63, 0.655, 1.6, 0, sx * 0.6, 0); a.scale.set(0.06, 0.04, 0.05); });
+  // parrilla chica con barra cromada, toma de aire baja, neblineros y patente sin letras
+  caja(0.4, 0.075, 0.05, negro, 0, 0.665, 1.755); caja(0.42, 0.014, 0.04, cromo, 0, 0.705, 1.758);
+  caja(0.5, 0.07, 0.04, negro, 0, 0.395, 1.748); [1, -1].forEach(sx => caja(0.12, 0.055, 0.04, negro, sx * 0.48, 0.43, 1.73, sx * 0.3));
+  const blanco = std(0xf3f3ee, { roughness: 0.45 });
+  caja(0.34, 0.1, 0.015, blanco, 0, 0.51, 1.776);
+  // cola: focos verticales (rojo arriba, blanco abajo), patente en el parachoques, limpiaparabrisas
+  const roja = std(0x8e0c14, { emissive: 0x3a0004, emissiveIntensity: 0.5, roughness: 0.1, clearcoat: 1, envMapIntensity: 0.6 });
+  [1, -1].forEach(sx => { caja(0.15, 0.24, 0.06, roja, sx * 0.585, 0.87, -1.76, -sx * 0.25); caja(0.14, 0.08, 0.06, std(0xe8e8e8, { roughness: 0.15, clearcoat: 1 }), sx * 0.585, 0.71, -1.758, -sx * 0.25); });
+  caja(0.34, 0.1, 0.015, blanco, 0, 0.47, -1.8);
+  pieza(new THREE.BoxGeometry(0.4, 0.012, 0.012), negro, 0.06, 1.17, -1.672, -0.98, 0, 0.12);
+  // espejos, manillas y juntas de puertas
+  [1, -1].forEach(sx => { pieza(new THREE.BoxGeometry(0.06, 0.1, 0.15), negro, sx * 0.79, 0.985, 0.7); pieza(new THREE.BoxGeometry(0.08, 0.03, 0.05), negro, sx * 0.74, 0.96, 0.74);
+    [0.1, -0.86].forEach(z => caja(0.02, 0.028, 0.13, negro, sx * xEn(z, 0.83), 0.83, z));
+    [0.83, -0.15, -1.1].forEach(z => caja(0.006, 0.36, 0.008, negro, sx * (xEn(z, 0.6) + 0.002), 0.6, z)); });
+  // ruedas: neumático redondeado + llanta de aleación de 8 rayos
+  const neum = new THREE.TorusGeometry(0.193, 0.075, 12, 30), disco = new THREE.CircleGeometry(0.182, 28), fondo = new THREE.CylinderGeometry(0.19, 0.19, 0.13, 20);
+  const mLl = new THREE.MeshStandardMaterial({ map: llantaTex(), metalness: 0.6, roughness: 0.35, envMap: ENV, transparent: tr, opacity: op });
+  EJES.forEach(z => [1, -1].forEach(sx => { const x = sx * 0.63;
+    const n = pieza(neum, goma, x, RR, z, 0, Math.PI / 2, 0); n.scale.z = 1.25;
+    pieza(fondo, negro, x, RR, z, 0, 0, Math.PI / 2);
+    pieza(disco, mLl, x + sx * 0.07, RR, z, 0, sx * Math.PI / 2, 0); }));
+  // sombra de contacto
+  const sc = document.createElement('canvas'); sc.width = sc.height = 64; const sx2 = sc.getContext('2d'), rg = sx2.createRadialGradient(32, 32, 6, 32, 32, 32); rg.addColorStop(0, 'rgba(0,0,0,.6)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); sx2.fillStyle = rg; sx2.fillRect(0, 0, 64, 64);
+  const sombra = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 4.3), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false, opacity: tr ? 0.4 : 1 })); sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.015; g.add(sombra);
+  const et = etiqueta(nombre, colEtq); et.position.y = 2.1; g.add(et);
+  g.scale.setScalar(ESCA); esc.add(g); return g;
+}
+const autoTu = hacerAuto(0x9198a0, 1, 'Tú', '#e8302a'), autoPl = hacerAuto(0x7fe0a0, 0.45, 'Plan', '#25a85a');
+
+// ================= Reproducción =================
+let t = 0, juega = false, seguir = true, ultimo = performance.now();
+function idxDe(tt) { let lo = 0, hi = N - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (P[m].t <= tt) lo = m; else hi = m; } return lo; }
+function lugar(i, f) { const j = Math.min(N - 1, i + 1); return { x: xs[i] + (xs[j] - xs[i]) * f, z: zs[i] + (zs[j] - zs[i]) * f, y: yDe(P[i]) + (yDe(P[j]) - yDe(P[i])) * f, ang: Math.atan2(xs[j] - xs[i], zs[j] - zs[i]) }; }
+function estadoTu(tt) { const i = idxDe(tt), j = Math.min(N - 1, i + 1), f = P[j].t > P[i].t ? (tt - P[i].t) / (P[j].t - P[i].t) : 0; return Object.assign(lugar(i, f), { i, km: P[i].km + (P[j].km - P[i].km) * f, p: f < 0.5 ? P[i] : P[j] }); }
+function estadoPl(tt) {
+  const sg = PL.seg; let lo = 0, hi = nT - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (sg[m].ta <= tt) lo = m; else hi = m - 1; }
+  const s = sg[lo], f = Math.max(0, Math.min(1, (tt - s.ta) / s.t)), Ts = T[lo];
+  const km = tt >= PL.tot ? totKm : Ts.km + (Ts.km1 - Ts.km) * f;
+  let i = Ts.i0; while (i < Ts.i1 && P[i + 1].km <= km) i++;
+  const j = Math.min(N - 1, i + 1), fi = P[j].km > P[i].km ? (km - P[i].km) / (P[j].km - P[i].km) : 0;
+  return Object.assign(lugar(i, Math.max(0, Math.min(1, fi))), { km, v: s.v0 + (s.v1 - s.v0) * f, L: s.La + s.L * cal * f, seg: lo });
+}
+function LtuHasta(km) { let L = 0; for (const p of P) { if (p.km > km) break; L += p.L; } return L; }
+function consejo(sgI) {
+  const s = PL.seg[sgI], Ts = T[sgI], vp = Math.round((s.v0 + s.v1) / 2), pend = Ts.dh / Ts.largo * 100;
+  if (fijo[sgI] && fijo[sgI + 1]) return 'Ciudad: suelta temprano antes de cada parada.';
+  if (pend < -1.5) return `Bajada ${fmt(pend, 1)} %: suelta el acelerador, deja subir a ${vp} km/h.`;
+  if (pend > 1.5) return `Subida ${fmt(pend, 1)} %: no persigas la velocidad, deja bajar a ${vp} km/h.`;
+  return `Plano: ${vp} km/h parejo en 5ª.`;
+}
+function hud(e, g) {
+  const p = e.p, Lt = LtuHasta(e.km), Lp = g.L, kmLt = e.km > 0.5 ? fmt(e.km / Lt, 1) : '–', kmLp = g.km > 0.5 ? fmt(g.km / Lp, 1) : '–';
+  const c = (n, a, b) => `<div class="c"><small>${n}</small><b><span class="tu">${a}</span>${b == null ? '' : ` <span class="sep">/</span> <span class="pl">${b}</span>`}</b></div>`;
+  $('hud').innerHTML = `<div class="fila">${c('km/h tú / plan', Math.round(p.v), Math.round(g.v))}${c('Km', fmt(e.km, 1), fmt(g.km, 1))}${c('Litros', fmt(Lt, 2), fmt(Lp, 2))}${c('km/L', kmLt, kmLp)}<div class="c"><small>RPM · marcha</small><b>${Math.round(p.rpm).toLocaleString('es-CL')} · ${p.g ? p.g + 'ª' : 'N'}</b></div><div class="c"><small>Tiempo</small><b>${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}</b></div></div>
+<div class="consejo">💡 ${consejo(segDe(e.i))}</div>`;
+}
+function ir(tt, mover) {
+  t = Math.max(0, Math.min(Math.max(durT, PL.tot), tt));
+  const e = estadoTu(Math.min(t, durT)), g = estadoPl(t);
+  // Sobre el asfalto (que va 0,045 sobre el terreno): tú en tu pista, el plan en la otra
+  autoTu.position.set(e.x - 0.033 * Math.cos(e.ang), e.y + 0.046, e.z + 0.033 * Math.sin(e.ang)); autoTu.rotation.y = e.ang;
+  autoPl.position.set(g.x + 0.033 * Math.cos(g.ang), g.y + 0.046, g.z - 0.033 * Math.sin(g.ang)); autoPl.rotation.y = g.ang;
+  hud(e, g); $('rango').value = Math.round(t / Math.max(durT, PL.tot) * 1000); cursor(e.km, g.km); marcarFila(e.km);
+  if (seguir) seguirCam(e, mover);
+
+}
+// Cámara que sigue al auto: mantiene el giro y el zoom que elegiste y gira suave con las curvas
+let angCam = null;
+const EJE_Y = new THREE.Vector3(0, 1, 0);
+function seguirCam(e, instantaneo, reiniciar) {
+  const arriba = modoCam === 'arriba', ade = arriba ? 0 : 0.05;
+  const obj = new THREE.Vector3(e.x + Math.sin(e.ang) * ade, e.y + 0.06, e.z + Math.cos(e.ang) * ade);
+  if (reiniciar || angCam == null) {
+    const d = arriba ? 0.6 : 0.36; angCam = e.ang;
+    cam.position.set(obj.x - Math.sin(e.ang) * d, obj.y + (arriba ? 7 : 0.1), obj.z - Math.cos(e.ang) * d); ctl.target.copy(obj); return;
+  }
+  let da = e.ang - angCam; da = Math.atan2(Math.sin(da), Math.cos(da));
+  const paso = instantaneo ? da : da * 0.06; angCam += paso;
+  const off = cam.position.clone().sub(ctl.target).applyAxisAngle(EJE_Y, paso);
+  ctl.target.copy(obj); cam.position.copy(obj).add(off);
+}
+function tamano() { const w = cont.clientWidth, h = cont.clientHeight; ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+const roEsc = new ResizeObserver(tamano); roEsc.observe(cont);
+function bucle(now) {
+  const dt = Math.min(0.1, (now - ultimo) / 1000); ultimo = now;
+  const fin = Math.max(durT, PL.tot);
+  if (juega) { ir(t + dt * +$('selVel').value); if (t >= fin) { juega = false; $('bPlay').textContent = '▶ Reproducir'; } }
+  else if (seguir) ir(t);
+  ctl.update();
+  { const dc = cam.position.distanceTo(ctl.target); esc.fog.near = Math.max(60, dc * 2.5); esc.fog.far = esc.fog.near * 5; }
+  { const dc = cam.position.distanceTo(ctl.target); if (arboles) arboles.forEach(a => a.visible = dc < 60); }
+  { const dc = cam.position.distanceTo(ctl.target), w = Math.max(0.12, Math.min(6, dc / 130)); franjaMalla.visible = dc > 35; asfalto.visible = berma.visible = talud.visible = dc < 120; franjaRend.visible = dc <= 35; if (franjaMalla.visible && Math.abs(w - anchoFranja) / anchoFranja > 0.2) franja(w); }
+  ren.render(esc, cam); requestAnimationFrame(bucle);
+}
+let modoCam = 'detras';
+const modoSeguir = s => { seguir = s; if (s && (modoCam === 'general' || modoCam === 'libre')) { modoCam = 'detras'; angCam = null; } if (!s && modoCam !== 'general') modoCam = 'libre'; $('selCam').value = modoCam; };
+$('bPlay').onclick = () => { if (t >= Math.max(durT, PL.tot)) t = 0; juega = !juega; $('bPlay').textContent = juega ? '⏸ Pausa' : '▶ Reproducir'; if (juega) modoSeguir(true); };
+$('selCam').onchange = () => { modoCam = $('selCam').value; seguir = modoCam === 'detras' || modoCam === 'arriba';
+  if (seguir) { ir(t, true); centrar(); } else if (modoCam === 'general') { cam.position.set(cx + 160, 230, cz + 380); ctl.target.set(cx, 0, cz); } };
+$('selColor').onchange = pintar;
+$('selExa').onchange = () => { exa = +$('selExa').value; armarTerreno(); armarDetalle(); armar(); if (arboles) plantarArboles(arboles.img); ir(t, true); };
+$('selPlan').onchange = () => { PL = plan(+$('selPlan').value); textos(); pintar(); dibujarPerfil(); ir(t, true); };
+$('rango').oninput = () => ir($('rango').value / 1000 * Math.max(durT, PL.tot), true);
+// mandos en pantalla
+function centrar() { if (modoCam === 'general' || modoCam === 'libre') { modoCam = 'detras'; $('selCam').value = 'detras'; } seguir = true; seguirCam(estadoTu(Math.min(t, durT)), true, true); }
+function zoom(f) { const off = cam.position.clone().sub(ctl.target); const L = off.length(); off.setLength(Math.max(ctl.minDistance, Math.min(ctl.maxDistance, L * f))); cam.position.copy(ctl.target).add(off); }
+function girar(a) { const off = cam.position.clone().sub(ctl.target).applyAxisAngle(EJE_Y, a); cam.position.copy(ctl.target).add(off); }
+function inclinar(a) { const off = cam.position.clone().sub(ctl.target), sp = new THREE.Spherical().setFromVector3(off); sp.phi = Math.max(0.05, Math.min(ctl.maxPolarAngle, sp.phi + a)); off.setFromSpherical(sp); cam.position.copy(ctl.target).add(off); }
+const ACC = { mas: () => zoom(0.7), menos: () => zoom(1 / 0.7), izq: () => girar(0.35), der: () => girar(-0.35), sube: () => inclinar(-0.2), baja: () => inclinar(0.2), centro: centrar,
+  full: () => { const v = document.querySelector('.visor'); if (document.fullscreenElement) document.exitFullscreen(); else if (v.requestFullscreen) v.requestFullscreen().catch(() => {}); } };
+document.querySelectorAll('.mandos button').forEach(b => {
+  let rep = null; const hacer = () => ACC[b.dataset.m] && ACC[b.dataset.m]();
+  b.addEventListener('click', e => { e.preventDefault(); if (!rep) hacer(); });
+  if (['mas', 'menos', 'izq', 'der', 'sube', 'baja'].includes(b.dataset.m)) {
+    b.addEventListener('pointerdown', () => { hacer(); rep = setInterval(hacer, 120); });
+    const fin = () => { if (rep) { clearInterval(rep); setTimeout(() => rep = null, 0); } }; ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, fin)); } });
+if (!document.fullscreenEnabled) { const f = document.querySelector('.mandos [data-m="full"]'); if (f) f.remove(); }
+ren.domElement.addEventListener('dblclick', centrar);
+{ let ult = 0; ren.domElement.addEventListener('touchend', e => { if (e.touches.length) return; const a = performance.now(); if (a - ult < 300) centrar(); ult = a; }); }
+const pista = $('pista'); const ocultarPista = () => pista && pista.classList.add('oculta');
+ren.domElement.addEventListener('pointerdown', ocultarPista, { once: true }); setTimeout(ocultarPista, 7000);
+ctl.minDistance = 0.06; ctl.maxDistance = 1500; ctl.rotateSpeed = 0.7; ctl.zoomSpeed = 1.1; ctl.screenSpacePanning = true; ctl.dampingFactor = 0.12;
+const saltar = tt => { modoSeguir(true); ir(tt, true); $('escena').scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+
+// ================= Gráficos =================
+const svg = $('svgPerfil'); let geoP = null;
+function dibujarPerfil() {
+  const W = svg.clientWidth, H = svg.clientHeight, m = { l: 40, r: 44, t: 14, b: 26 };
+  const X = k => m.l + k / totKm * (W - m.l - m.r), YA = a => H - m.b - (a - (altMin - 5)) / (altMax - altMin + 10) * (H - m.t - m.b) * 0.8, YV = v => H - m.b - v / 100 * (H - m.t - m.b);
+  const paso = Math.max(1, Math.floor(N / W)), sel = P.filter((p, i) => i % paso === 0);
+  const area = `M${X(0)},${H - m.b} ` + sel.map(p => `L${X(p.km).toFixed(1)},${YA(p.alt).toFixed(1)}`).join(' ') + ` L${X(totKm)},${H - m.b} Z`;
+  const tu = sel.map((p, i) => (i ? 'L' : 'M') + X(p.km).toFixed(1) + ',' + YV(p.v).toFixed(1)).join(' ');
+  const pl = PL.seg.map((s, i) => (i ? 'L' : 'M') + X(T[i].km).toFixed(1) + ',' + YV(s.v0).toFixed(1) + ' L' + X(T[i].km1).toFixed(1) + ',' + YV(s.v1).toFixed(1)).join(' ');
+  let ticks = ''; const cada = W < 520 ? 20 : 10;
+  for (let k = 0; k <= totKm; k += cada) ticks += `<text x="${X(k)}" y="${H - 7}" text-anchor="middle">${k} km</text>`;
+  for (const v of [0, 50, 100]) ticks += `<line x1="${m.l}" x2="${W - m.r}" y1="${YV(v)}" y2="${YV(v)}" stroke="#2a2b30"/><text x="${W - m.r + 4}" y="${YV(v) + 4}">${v}</text>`;
+  ticks += `<text x="${W - m.r + 4}" y="${m.t + 4}">km/h</text><text x="4" y="${YA(altMax) - 6}">${Math.round(altMax)} m</text><text x="4" y="${YA(altMin) + 4}">${Math.round(altMin)} m</text>`;
+  svg.innerHTML = `${ticks}<path d="${area}" fill="#3a3b42" opacity=".75"/><path d="${tu}" fill="none" stroke="#ff3b3b" stroke-width="1.4" opacity=".9"/><path d="${pl}" fill="none" stroke="#3ecf6e" stroke-width="2.2"/><line id="cur" y1="${m.t}" y2="${H - m.b}" stroke="#ff3b3b" stroke-width="1.5"/><line id="curP" y1="${m.t}" y2="${H - m.b}" stroke="#3ecf6e" stroke-width="1.5"/>`;
+  geoP = { X, m, W };
+}
+function cursor(km, kp) { if (!geoP) return; for (const [id, k] of [['cur', km], ['curP', kp]]) { const c = svg.querySelector('#' + id); if (c) { const x = geoP.X(k); c.setAttribute('x1', x); c.setAttribute('x2', x); } } }
+svg.addEventListener('pointerdown', e => { const r = svg.getBoundingClientRect(), km = (e.clientX - r.left - geoP.m.l) / (geoP.W - geoP.m.l - geoP.m.r) * totKm; const i = P.findIndex(p => p.km >= km); modoSeguir(true); ir(P[Math.max(0, i)].t, true); });
+const roP = new ResizeObserver(() => { dibujarPerfil(); cursor(estadoTu(Math.min(t, durT)).km, estadoPl(t).km); }); roP.observe($('perfil'));
+const svgV = $('svgVer');
+function dibujarVer() {
+  const W = svgV.clientWidth, H = svgV.clientHeight, m = { l: 44, r: 12, t: 12, b: 26 }, ks = Object.keys(kmBloques).map(Number).filter(k => k < Math.floor(totKm));
+  const mx = Math.max(...ks.map(k => Math.max(kmBloques[k].med, kmBloques[k].mod))) * 1000;
+  const X = k => m.l + (k + 0.5) / Math.floor(totKm) * (W - m.l - m.r), Y = v => H - m.b - v / mx * (H - m.t - m.b);
+  let s = ''; for (const v of [0, 50, 100]) if (v <= mx) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a2b30"/><text x="${m.l - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  s += `<text x="4" y="${m.t + 4}">mL</text>`;
+  for (let k = 0; k <= totKm; k += W < 520 ? 20 : 10) s += `<text x="${X(k) }" y="${H - 7}" text-anchor="middle">${k} km</text>`;
+  ks.forEach(k => { const a = kmBloques[k]; s += `<line x1="${X(k)}" x2="${X(k)}" y1="${Y(a.med * 1000)}" y2="${Y(a.mod * 1000)}" stroke="#4a4b52"/><circle cx="${X(k)}" cy="${Y(a.med * 1000)}" r="3.2" fill="#9a9ba2"/><circle cx="${X(k)}" cy="${Y(a.mod * 1000)}" r="3.2" fill="#3ecf6e"/>`; });
+  svgV.innerHTML = s;
+}
+const roV = new ResizeObserver(dibujarVer); roV.observe($('figVer'));
+
+// ================= Clics de listas =================
+$('ganar').onclick = e => { const li = e.target.closest('li[data-i]'); if (li) saltar(T[+li.dataset.i].t0); };
+document.querySelector('#tabla tbody').onclick = e => { const tr = e.target.closest('tr'); if (tr) saltar(tramosTab[+tr.dataset.i].t); };
+function marcarFila(km) { const i = Math.min(tramosTab.length - 1, Math.floor(km / 5)); if (i === filaSel) return; filaSel = i; document.querySelectorAll('#tabla tr.sel').forEach(r => r.classList.remove('sel')); const r = document.querySelector(`#tabla tr[data-i="${i}"]`); if (r) r.classList.add('sel'); }
+
+textos(); armar(); pintar(); tamano(); ir(0, true);
+requestAnimationFrame(bucle);
+}
+</script>
+<script>cargarViaje3D();</script>
+</div>
+</body>
+</html>
