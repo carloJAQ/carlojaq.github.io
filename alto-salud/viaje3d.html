@@ -112,7 +112,7 @@ table.t{border-collapse:collapse;width:100%;font-size:15px}
     <input type="range" id="rango" min="0" max="1000" value="0" aria-label="Posición en el viaje">
   </div>
   <div class="fig" id="perfil"><svg id="svgPerfil"></svg></div>
-  <p class="nota">Mapa: imagen satelital Sentinel-2 cloudless 2020 de EOX (s2maps.eu, contiene datos Copernicus Sentinel modificados, CC BY-NC-SA 4.0) y relieve de Terrain Tiles (Mapzen / AWS Open Data). La carretera se dibuja con tu GPS; la franja de color en la berma derecha muestra tu rendimiento en cada punto.</p>
+  <p class="nota">Mapa: imagen satelital Sentinel-2 cloudless 2020 de EOX (s2maps.eu, contiene datos Copernicus Sentinel modificados, CC BY-NC-SA 4.0) y relieve de Terrain Tiles (Mapzen / AWS Open Data). Edificios y puentes: © colaboradores de OpenStreetMap (ODbL), vía OpenFreeMap y OpenMapTiles; la altura de los edificios va ×1,5, como el auto. La carretera se dibuja con tu GPS; la franja de color en la berma derecha muestra tu rendimiento en cada punto.</p>
   <p class="nota">Gris: altura del camino. Rojo: tu velocidad. Verde: velocidad del plan. Toca el gráfico para saltar a ese punto.</p>
 </div>
 
@@ -403,7 +403,7 @@ function plantarArboles(img) {
   arboles.img = img;
 }
 Promise.resolve().then(() => {
-  if (MAPA.ter) { TER = Object.assign(MAPA.ter, { mN: merc(MAPA.ter.latN), mS: merc(MAPA.ter.latS) }); P.forEach(p => { const d = demEn(p.lat, p.lon); if (d != null) p.ter = d; }); }
+  if (MAPA.ter) { TER = Object.assign(MAPA.ter, { mN: merc(MAPA.ter.latN), mS: merc(MAPA.ter.latS) }); P.forEach(p => { const d = demEn(p.lat, p.lon); if (d != null && !p.pte) p.ter = d; }); }
   DET = MAPA.det;
   armarTerreno(); armarDetalle(); armar(); ir(t, true);
 });
@@ -455,6 +455,76 @@ function armarAsfalto() {
   cinta(bgeo, 0, HC, HC + BERMA, 0, -0.002, 0, 0.3); cinta(bgeo, N - 1, -HC - BERMA, -HC, -0.002, 0, 0, 0.3);
   cinta(tgeo, 0, HC + BERMA, HC + BERMA + 0.07, -0.002, -0.08, 0, 1); cinta(tgeo, N - 1, -HC - BERMA - 0.07, -HC - BERMA, -0.08, -0.002, 0, 1);
   cinta(fgeo, 0, HC + 0.007, HC + 0.014, 0.001, 0.001, 0, 1);   // franja de rendimiento (≈0,7 m) en la berma derecha
+  { const A = tgeo.attributes.position.array;   // sin terraplén bajo los puentes
+    for (let i = 0; i < N - 1; i++) if (P[i].pte === 2 && P[i + 1].pte === 2) for (const k0 of [i, N - 1 + i]) { const q = k0 * 18; for (let v = 3; v < 18; v += 3) { A[q + v] = A[q]; A[q + v + 1] = A[q + 1]; A[q + v + 2] = A[q + 2]; } }
+    tgeo.attributes.position.needsUpdate = true; tgeo.computeBoundingSphere(); }
+  armarPuentes(); armarEdificios();
+}
+// ---- Puentes (OpenStreetMap): los que cruzas, con barandas y pilares, y los pasos superiores sobre la carretera
+const matHorm = new THREE.MeshLambertMaterial({ color: 0xb9b5ac, side: THREE.DoubleSide }), matLosa = new THREE.MeshLambertMaterial({ color: 0x4e4f53, side: THREE.DoubleSide }), matRiel = new THREE.MeshLambertMaterial({ color: 0xe6e9ec, emissive: 0x30343a, side: THREE.DoubleSide });
+let puentesG = null;
+const quad = (arr, a, b, c, d) => arr.push(...a, ...b, ...c, ...a, ...c, ...d);
+function columna(arr, x, z, r, y0, y1) { const c = [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
+  for (let k = 0; k < 4; k++) { const a = c[k], b = c[(k + 1) % 4]; quad(arr, [a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]]); } }
+const malla = (arr, m) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); return new THREE.Mesh(g, m); };
+const sueloEn = (x, z) => { const t = demEn(ORIGEN[0] - z * ESC / 111320, ORIGEN[1] + x * ESC / K); return t == null ? null : t * exa / ESC; };
+function armarPuentes() {
+  if (puentesG) { esc.remove(puentesG); puentesG.children.forEach(o => o.geometry.dispose()); }
+  puentesG = new THREE.Group(); const H = [], Lo = [], R = [], W = HC + BERMA;
+  for (let i = 0; i < N - 1; i++) { if (P[i].pte !== 2 || P[i + 1].pte !== 2) continue;
+    const A = lado(i), B = lado(i + 1), ya = ysC[i], yb = ysC[i + 1];
+    [-1, 1].forEach(sg => { const o = sg * W, ax = xs[i] + A[0] * o, az = zs[i] + A[1] * o, bx = xs[i + 1] + B[0] * o, bz = zs[i + 1] + B[1] * o;
+      quad(H, [ax, ya - 0.03, az], [bx, yb - 0.03, bz], [bx, yb + 0.018, bz], [ax, ya + 0.018, az]);
+      const o2 = sg * (W + 0.004), cx = xs[i] + A[0] * o2, cz = zs[i] + A[1] * o2, dx2 = xs[i + 1] + B[0] * o2, dz2 = zs[i + 1] + B[1] * o2;
+      quad(H, [cx, ya - 0.03, cz], [dx2, yb - 0.03, dz2], [dx2, yb + 0.018, dz2], [cx, ya + 0.018, cz]);
+      quad(H, [ax, ya + 0.018, az], [bx, yb + 0.018, bz], [dx2, yb + 0.018, dz2], [cx, ya + 0.018, cz]);
+      quad(R, [ax, ya + 0.018, az], [bx, yb + 0.018, bz], [bx, yb + 0.027, bz], [ax, ya + 0.027, az]);
+      quad(R, [cx, ya + 0.018, cz], [dx2, yb + 0.018, dz2], [dx2, yb + 0.027, dz2], [cx, ya + 0.027, cz]); });
+    quad(H, [xs[i] - A[0] * W, ya - 0.03, zs[i] - A[1] * W], [xs[i + 1] - B[0] * W, yb - 0.03, zs[i + 1] - B[1] * W], [xs[i + 1] + B[0] * W, yb - 0.03, zs[i + 1] + B[1] * W], [xs[i] + A[0] * W, ya - 0.03, zs[i] + A[1] * W]);
+    if (i % 2 === 0) [-0.55, 0.55].forEach(f => { const x = xs[i] + A[0] * W * f, z = zs[i] + A[1] * W * f, t = sueloEn(x, z), y0 = t == null ? ya - 0.08 : t - 0.01;
+      if (ya - 0.03 - y0 > 0.01) columna(H, x, z, 0.012, y0, ya - 0.03); });
+  }
+  (MAPA.cruces || []).forEach(c => {
+    const L = c.linea.map(([x, y]) => [x / ESC, y / ESC]), yD = ysC[c.i] + 0.065, w = 0.045;
+    const i0 = Math.max(0, c.i - 1), dx = xs[c.i] - xs[i0], dz = zs[c.i] - zs[i0], dl = Math.hypot(dx, dz) || 1;
+    const dCentro = ([x, z]) => Math.abs((x - xs[i0]) * dz - (z - zs[i0]) * dx) / dl;
+    for (let s = 0; s < L.length - 1; s++) { const [ax, az] = L[s], [bx, bz] = L[s + 1], l = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / l * w, nz = (bx - ax) / l * w;
+      quad(Lo, [ax - nx, yD + 0.012, az - nz], [bx - nx, yD + 0.012, bz - nz], [bx + nx, yD + 0.012, bz + nz], [ax + nx, yD + 0.012, az + nz]);
+      quad(H, [ax - nx, yD, az - nz], [bx - nx, yD, bz - nz], [bx + nx, yD, bz + nz], [ax + nx, yD, az + nz]);
+      [-1, 1].forEach(sg => { quad(H, [ax + sg * nx, yD - 0.01, az + sg * nz], [bx + sg * nx, yD - 0.01, bz + sg * nz], [bx + sg * nx, yD + 0.026, bz + sg * nz], [ax + sg * nx, yD + 0.026, az + sg * nz]);
+        quad(R, [ax + sg * nx, yD + 0.026, az + sg * nz], [bx + sg * nx, yD + 0.026, bz + sg * nz], [bx + sg * nx, yD + 0.034, bz + sg * nz], [ax + sg * nx, yD + 0.034, az + sg * nz]); }); }
+    L.forEach((p, k) => { if (k > 0 && k < L.length - 1 && dCentro(p) < W + 0.01) return; const t = sueloEn(p[0], p[1]), y0 = t == null ? yD - 0.08 : t - 0.01;
+      if (yD - y0 > 0.005) columna(H, p[0], p[1], 0.012, y0, yD); });
+  });
+  if (H.length) puentesG.add(malla(H, matHorm)); if (Lo.length) puentesG.add(malla(Lo, matLosa)); if (R.length) puentesG.add(malla(R, matRiel));
+  esc.add(puentesG);
+}
+// ---- Edificios (OpenStreetMap): planta real y altura de cada edificio, hasta 600 m del camino
+let edifMalla = null;
+function armarEdificios() {
+  if (edifMalla) { esc.remove(edifMalla); edifMalla.geometry.dispose(); edifMalla = null; }
+  const E = MAPA.edif || []; if (!E.length) return;
+  const grid = new Map(); for (let i = 0; i < N; i += 2) { const k = Math.floor(xs[i]) + ',' + Math.floor(zs[i]); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); }
+  const dRuta = (x, z) => { let m = 1e9; const gx = Math.floor(x), gz = Math.floor(z); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const L = grid.get((gx + a) + ',' + (gz + b)); if (L) for (const i of L) m = Math.min(m, (xs[i] - x) ** 2 + (zs[i] - z) ** 2); } return Math.sqrt(m); };
+  const pos = [], col = [], c = new THREE.Color(), ALT = 1.5;   // altura ×1,5, igual que el auto se ve más grande
+  const PARED = [0xe8e2d4, 0xf1ede4, 0xd9cdb4, 0xe6d3a8, 0xc9d3d8, 0xd8c3b5, 0xbfc4c0, 0xe3c9a0], TECHO = [0x7a3b2e, 0x5c5f63, 0x8a8f94, 0x6b4a3a, 0x4d5a63, 0x9a4a35];
+  E.forEach((e, k) => {
+    const ring = e.anillo.map(([la, lo]) => [aX(lo), aZ(la)]); ring.pop(); if (ring.length < 3) return;
+    const cx0 = ring.reduce((s, p) => s + p[0], 0) / ring.length, cz0 = ring.reduce((s, p) => s + p[1], 0) / ring.length, d = dRuta(cx0, cz0);
+    if (d < HC + BERMA + 0.06 || d > 6) return;
+    const t = sueloEn(cx0, cz0), y0 = (t == null ? 0 : t) + 0.016, y1 = y0 + 0.002 + e.h * ALT / ESC, yb = y0 + e.h0 * ALT / ESC;
+    const hs = Math.imul(k + 1, 2654435761) >>> 0; c.set(PARED[hs % PARED.length]);
+    for (let i = 0; i < ring.length; i++) { const a = ring[i], b = ring[(i + 1) % ring.length], sh = 0.8 + 0.2 * Math.abs(Math.sin(Math.atan2(b[1] - a[1], b[0] - a[0]) + 0.6));
+      pos.push(a[0], yb, a[1], b[0], yb, b[1], b[0], y1, b[1], a[0], yb, a[1], b[0], y1, b[1], a[0], y1, a[1]);
+      for (let q = 0; q < 6; q++) col.push(c.r * sh, c.g * sh, c.b * sh); }
+    const v2 = ring.map(p => new THREE.Vector2(p[0], p[1])), hoyos = e.hoyos.map(h => { const r = h.map(([la, lo]) => new THREE.Vector2(aX(lo), aZ(la))); r.pop(); return r; }).filter(h => h.length >= 3);
+    let tri = []; try { tri = THREE.ShapeUtils.triangulateShape(v2, hoyos); } catch (er) {}
+    const todos = v2.concat(...hoyos); c.set(TECHO[(hs >>> 9) % TECHO.length]);
+    tri.forEach(f => f.forEach(ix => { pos.push(todos[ix].x, y1, todos[ix].y); col.push(c.r, c.g, c.b); }));
+  });
+  if (!pos.length) return;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+  edifMalla = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); esc.add(edifMalla);
 }
 let anchoFranja = 0;
 function franja(ancho) {
@@ -655,7 +725,7 @@ function bucle(now) {
   else if (seguir) ir(t);
   ctl.update();
   { const dc = cam.position.distanceTo(ctl.target); esc.fog.near = Math.max(60, dc * 2.5); esc.fog.far = esc.fog.near * 5; }
-  { const dc = cam.position.distanceTo(ctl.target); if (arboles) arboles.forEach(a => a.visible = dc < 60); }
+  { const dc = cam.position.distanceTo(ctl.target); if (arboles) arboles.forEach(a => a.visible = dc < 60); if (edifMalla) edifMalla.visible = dc < 90; if (puentesG) puentesG.visible = dc < 120; }
   { const dc = cam.position.distanceTo(ctl.target), w = Math.max(0.12, Math.min(6, dc / 130)); franjaMalla.visible = dc > 35; asfalto.visible = berma.visible = talud.visible = dc < 120; franjaRend.visible = dc <= 35; if (franjaMalla.visible && Math.abs(w - anchoFranja) / anchoFranja > 0.2) franja(w); }
   ren.render(esc, cam); requestAnimationFrame(bucle);
 }
