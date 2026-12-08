@@ -330,7 +330,7 @@ header h1{cursor:pointer}
   <div class="card">
     <h2>Grabación</h2>
     <p id="grabInfo">Todo lo que lee se guarda en memoria mientras la app está abierta.</p>
-    <div class="fila"><button class="btn" id="bCsv">Descargar registro (CSV)</button><button class="btn" id="bBorrarReg">Borrar registro</button></div>
+    <div class="fila"><button class="btn" id="bCsv">Descargar registro (CSV)</button><button class="btn" id="bGpxReg">Registro + GPS (GPX)</button><button class="btn" id="bBorrarReg">Borrar registro</button></div>
   </div>
 </section>
 
@@ -1906,7 +1906,9 @@ function viajeAuto(s) {
   viaje.conAuto = true;
   const L = s.lh * dt / 3600;
   viaje.pend.L += L; viaje.L += L;
-  { const q = viaje.pend; q.n = (q.n || 0) + 1; q.rpm = (q.rpm || 0) + s.rpm; q.tps = (q.tps || 0) + s.tps; q.map = (q.map || 0) + (s.map || 0); q.ect = (q.ect || 0) + (s.ect || 0); }
+  { const q = viaje.pend; q.n = (q.n || 0) + 1; q.rpm = (q.rpm || 0) + s.rpm; q.tps = (q.tps || 0) + s.tps; q.map = (q.map || 0) + (s.map || 0); q.ect = (q.ect || 0) + (s.ect || 0);
+    q.adv = (q.adv || 0) + (s.adv || 0); q.load = (q.load || 0) + (s.load || 0); q.pw = (q.pw || 0) + (s.pw || 0); q.lh = (q.lh || 0) + (s.lh || 0);
+    if (s.volt != null) { q.nv = (q.nv || 0) + 1; q.volt = (q.volt || 0) + s.volt; } if (s.fuel != null) q.fuel = s.fuel; if (s.baro) q.baro = s.baro; }
   if (s.v > 3) { viaje.pend.t += dt; viaje.movT += dt; if (s.pw < 0.05 && s.rpm > 1000) { viaje.pend.cut += dt; viaje.cutT += dt; } }
   else { viaje.ralT += dt; viaje.ralL += L; }
   // paradas, acelerones y frenazos (cambio de velocidad en ~1 s)
@@ -2005,7 +2007,9 @@ function guardarPunto(forzar) {
   viaje.pts.push({ la: +p.la.toFixed(6), lo: +p.lo.toFixed(6), al: p.al != null ? Math.round(p.al * 10) / 10 : null, d: Math.round(q.d * 10) / 10,
     L: +q.L.toFixed(5), cut: +q.cut.toFixed(2), tt: +q.t.toFixed(2), v: cur && performance.now() - cur.t < 2000 ? cur.v : (p.vg != null ? Math.round(p.vg) : null),
     g: cur ? cur.g : 0, t: p.t,
-    rpm: q.n ? Math.round(q.rpm / q.n) : null, tps: q.n ? Math.round(q.tps / q.n) : null, map: q.n ? Math.round(q.map / q.n) : null, ect: q.n ? Math.round(q.ect / q.n) : null });
+    rpm: q.n ? Math.round(q.rpm / q.n) : null, tps: q.n ? Math.round(q.tps / q.n) : null, map: q.n ? Math.round(q.map / q.n) : null, ect: q.n ? Math.round(q.ect / q.n) : null,
+    adv: q.n ? Math.round(q.adv / q.n * 10) / 10 : null, load: q.n ? Math.round(q.load / q.n) : null, pw: q.n ? Math.round(q.pw / q.n * 1000) / 1000 : null, lh: q.n ? Math.round(q.lh / q.n * 100) / 100 : null,
+    volt: q.nv ? Math.round(q.volt / q.nv * 100) / 100 : null, fuel: q.fuel != null ? Math.round(q.fuel) : null, baro: q.baro ?? null });
   viaje.pend = { L: 0, cut: 0, t: 0, d: 0 };
   viaje.ultGuard = p;
 }
@@ -2351,7 +2355,7 @@ function verViaje(v) {
     (v.ralT > 30 ? '<tr><td>Detenido en ralentí</td><td>' + Math.round(v.ralT / 60) + ' min' + (v.ralL > 0.005 ? ' · ' + v.ralL.toFixed(2) + ' L (' + pesos(v.ralL * precio) + ')' : '') + '</td></tr>' : '') +
     (v.velCorr ? '<tr><td>Velocímetro vs. GPS</td><td>' + ((v.velCorr - 1) * 100 >= 0 ? '+' : '') + ((v.velCorr - 1) * 100).toFixed(1) + ' %</td></tr>' : '') +
     '</table>' + comp + '<div id="planDet"></div>' +
-    '<h2 style="margin-top:10px">Descargar el viaje</h2><p style="font-size:13px">Cada punto GPS (cada 25 m) con altura, pendiente, velocidad, rpm, marcha, acelerador, bencina y la velocidad óptima del plan.</p>' +
+    '<h2 style="margin-top:10px">Descargar el viaje</h2><p style="font-size:13px">Cada punto GPS (cada 25 m) con altura, pendiente y todos los datos del auto: velocidad, rpm, marcha, acelerador, admisión, temperatura, avance, carga, inyección, L/h, batería, combustible y la velocidad óptima del plan. El GPX los lleva juntos en cada punto.</p>' +
     '<div class="fila" style="flex-wrap:wrap;gap:8px"><button class="btn" id="bCsvV">Tabla CSV (Excel)</button><button class="btn" id="bKml">Google Earth 3D</button><button class="btn" id="bGpx">GPX</button><button class="btn" id="bJsonV">JSON</button></div>' +
     '<div class="fila" style="margin-top:8px"><button class="btn rojo" id="bBorViaje">Borrar viaje</button></div>';
   $('mapaDet').innerHTML += consejosViaje(v);
@@ -2538,6 +2542,7 @@ function datosViaje(v) {
     const t = T[p._j] || {};
     return { n: i + 1, hora: new Date(p.t).toISOString(), lat: p.la, lon: p.lo, alt_m: p.al, alt_suave_m: t.alt != null ? +t.alt.toFixed(1) : null, dist_km: +(p._dc / 1000).toFixed(3),
       pendiente_pct: t.g != null ? +t.g.toFixed(2) : null, vel_kmh: p.v, rpm: p.rpm ?? null, marcha: p.g || null, acel_pct: p.tps ?? null, map_kpa: p.map ?? null, temp_c: p.ect ?? null,
+      avance_grados: p.adv ?? null, carga: p.load ?? null, iny_ms: p.pw ?? null, l_h: p.lh ?? null, bateria_v: p.volt ?? null, combustible_pct: p.fuel ?? null, baro_kpa: p.baro ?? null,
       litros: p.L, km_l: p.L > 0.00001 && p.d > 0 ? +(p.d / 1000 / p.L).toFixed(1) : null, seg_sin_inyectar: p.cut, seg_en_movimiento: p.tt,
       vel_optima_kmh: P && P.vSeg[p._j] != null ? Math.round(P.vSeg[p._j]) : null };
   });
@@ -2578,13 +2583,38 @@ function descargarKml(v) {
   bajarArchivo(k, 'application/vnd.google-earth.kml+xml', nombreViaje(v) + '.kml');
 }
 
+// GPX con los datos del auto en cada punto: <extensions> (para programas y para volver a leerlos) y <desc> legible
+const escXml = t => String(t).replace(/[<&>"]/g, c => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;', '"': '&quot;' }[c]));
+function gpxTexto(nombre, desc, pts) {
+  let g = '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Salud Alto" xmlns="http://www.topografix.com/GPX/1/1" xmlns:alto="https://carlojaq.github.io/alto-salud/gpx/1">\n' +
+    '<metadata><name>' + escXml(nombre) + '</name><desc>' + escXml(desc) + '</desc></metadata>\n<trk><name>' + escXml(nombre) + '</name><trkseg>\n';
+  const num = x => typeof x === 'number' && isFinite(x);
+  pts.forEach(p => {
+    const d = p.datos, txt = [num(d.vel_kmh) && d.vel_kmh + ' km/h', num(d.rpm) && Math.round(d.rpm).toLocaleString('es-CL') + ' rpm', d.marcha && d.marcha + 'ª',
+      num(d.km_l) && d.km_l.toLocaleString('es-CL') + ' km/L', num(d.l_h) && d.l_h.toLocaleString('es-CL') + ' L/h', num(d.temp_c) && d.temp_c + ' °C', num(d.acel_pct) && 'acel ' + d.acel_pct + ' %'].filter(Boolean).join(' · ');
+    g += '<trkpt lat="' + p.lat + '" lon="' + p.lon + '">' + (num(p.ele) ? '<ele>' + p.ele + '</ele>' : '') + '<time>' + p.time + '</time>' + (txt ? '<desc>' + escXml(txt) + '</desc>' : '') +
+      '<extensions>' + Object.entries(d).filter(([, x]) => x != null && x !== '').map(([k, x]) => '<alto:' + k + '>' + escXml(x) + '</alto:' + k + '>').join('') + '</extensions></trkpt>\n';
+  });
+  return g + '</trkseg></trk>\n</gpx>\n';
+}
 function descargarGpx(v) {
-  const esc = t => String(t).replace(/[<&>]/g, c => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;' }[c]));
-  let g = '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Salud Alto" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>' + esc('Viaje ' + new Date(v.f).toLocaleString('es-CL')) + '</name><trkseg>\n';
-  v.pts.forEach(p => { g += '<trkpt lat="' + p.la + '" lon="' + p.lo + '">' + (p.al != null ? '<ele>' + p.al + '</ele>' : '') + '<time>' + new Date(p.t).toISOString() + '</time>' + '<desc>' + (p.v != null ? p.v + ' km/h' : '') + (p.L > 0 && p.d > 0 ? ' · ' + (p.d / 1000 / p.L).toFixed(1) + ' km/L' : '') + '</desc></trkpt>\n'; });
-  g += '</trkseg></trk>\n</gpx>\n';
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([g], { type: 'application/gpx+xml' }));
-  a.download = nombreViaje(v) + '.gpx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  const D = datosViaje(v); if (!D.puntos.length) return toast('El viaje no tiene puntos');
+  const pts = D.puntos.map(p => { const { lat, lon, alt_m, hora, n, ...datos } = p; return { lat, lon, ele: alt_m, time: hora, datos }; });
+  bajarArchivo(gpxTexto('Viaje ' + new Date(v.f).toLocaleString('es-CL'), D.km.toLocaleString('es-CL') + ' km · ' + (D.km_l ? D.km_l.toLocaleString('es-CL') : '--') + ' km/L · ' + D.litros.toLocaleString('es-CL') + ' L. Cada punto lleva velocidad, rpm, marcha, acelerador, admisión, temperatura, avance, carga, inyección, L/h, batería, combustible, km/L y la velocidad óptima del plan.', pts),
+    'application/gpx+xml', nombreViaje(v) + '.gpx');
+}
+// El registro completo del escáner (todas las lecturas, máximo una por segundo) con su posición GPS, en GPX
+function descargarGpxRegistro() {
+  const r = registro.filter(x => x.s.la != null && x.s.lo != null);
+  if (!r.length) return toast(registro.length ? 'El registro no tiene posiciones GPS: inicia un viaje para grabarlas juntas' : 'Todavía no hay lecturas');
+  const base = performance.timeOrigin, pts = []; let tPrev = -1e9;
+  r.forEach(({ s: x }) => { if (x.t - tPrev < 1000) return; tPrev = x.t;
+    const f = (n, d) => n == null || !isFinite(n) ? null : +n.toFixed(d);
+    pts.push({ lat: +x.la.toFixed(6), lon: +x.lo.toFixed(6), ele: x.al != null ? Math.round(x.al * 10) / 10 : null, time: new Date(base + x.t).toISOString(),
+      datos: { vel_kmh: x.v, rpm: x.rpm, marcha: x.g || null, acel_pct: f(x.tps, 1), map_kpa: x.map, baro_kpa: x.baro, temp_c: f(x.ect, 0), avance_grados: f(x.adv, 1), carga: x.load,
+        iny_ms: f(x.pw, 3), l_h: f(x.lh, 2), bateria_v: f(x.volt, 2), combustible_pct: f(x.fuel, 0) } }); });
+  const ahora = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  bajarArchivo(gpxTexto('Registro Alto ' + new Date().toLocaleString('es-CL'), pts.length + ' lecturas del escáner con su posición GPS.', pts), 'application/gpx+xml', 'alto-registro-gps-' + ahora + '.gpx');
 }
 function pintarVelGps() {
   const vc = viaje.activo && viaje.velCmp.length >= 20 ? med(viaje.velCmp) : +(leerAj('velCorr') || 0);
@@ -2889,6 +2919,7 @@ function grafByte() {
 
 // ================= Registro CSV =================
 $('bCsv').onclick = () => descargarRegistro(registro);
+$('bGpxReg').onclick = () => descargarGpxRegistro();
 function descargarRegistro(registro, sufijo = '') {
   if (!registro.length) { toast('Todavía no hay lecturas'); return; }
   const t0 = registro[0].s.t;
