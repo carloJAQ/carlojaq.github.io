@@ -385,14 +385,62 @@ const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true, logarithmicD
 ren.setPixelRatio(Math.min(2, devicePixelRatio));
 cont.prepend(ren.domElement); $('cargando').remove();
 const esc = new THREE.Scene();
-{ const c = document.createElement('canvas'); c.width = 2; c.height = 256; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 256);
-  gr.addColorStop(0, '#3f7fc4'); gr.addColorStop(0.55, '#9cc8ee'); gr.addColorStop(1, '#dfe9ee'); x.fillStyle = gr; x.fillRect(0, 0, 2, 256);
-  esc.background = new THREE.CanvasTexture(c); }
-esc.fog = new THREE.Fog(0xc9dbe8, 250, 1000);
+// ---- Cielo, sol y bruma: el horizonte del cielo tiene el mismo color que la niebla, así el terreno lejano se funde con él
+const HORIZONTE = new THREE.Color(0xcbd9e3), DIR_SOL = new THREE.Vector3(-0.32, 0.72, -0.62).normalize();   // sol del mediodía al norte (−z), algo al oeste
+esc.background = HORIZONTE.clone();
+esc.fog = new THREE.Fog(HORIZONTE, 250, 1000);
+const cielo = new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), new THREE.ShaderMaterial({
+  uniforms: { zen: { value: new THREE.Color(0x2c66b3) }, medio: { value: new THREE.Color(0x7eaedb) }, hor: { value: HORIZONTE }, abajo: { value: new THREE.Color(0x8b9ea6) }, solDir: { value: DIR_SOL }, solCol: { value: new THREE.Color(0xfff1d2) } },
+  vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform vec3 zen, medio, hor, abajo, solDir, solCol; varying vec3 vDir;
+    void main(){ vec3 d = normalize(vDir); float h = d.y, s = max(dot(d, solDir), 0.0);
+      vec3 c = mix(hor, medio, smoothstep(-0.01, 0.12, h)); c = mix(c, zen, smoothstep(0.1, 0.65, h));
+      c = mix(c, abajo, smoothstep(-0.02, -0.5, h));   // bajo el horizonte: bruma sobre tierra lejana
+      c += solCol * (0.10 * pow(1.0 - max(h, 0.0), 6.0) * (0.4 + 0.6 * s));        // resplandor cálido sobre el horizonte, más fuerte hacia el sol
+      c += solCol * (0.35 * pow(s, 24.0) + 1.6 * smoothstep(0.9993, 0.9997, s));   // halo y disco del sol
+      gl_FragColor = vec4(c, 1.0); }`,
+  side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false }));
+cielo.renderOrder = -10; cielo.frustumCulled = false; cielo.onBeforeRender = (r, s, c) => cielo.position.copy(c.position); esc.add(cielo);
 const cam = new THREE.PerspectiveCamera(55, 1, 0.005, 5000);
 const ctl = new THREE.OrbitControls(cam, ren.domElement); ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI * 0.49;
-esc.add(new THREE.HemisphereLight(0xffffff, 0x445533, 0.85));
-const sol = new THREE.DirectionalLight(0xffffff, 0.6); sol.position.set(-200, 400, 100); esc.add(sol);
+esc.add(new THREE.HemisphereLight(0xcfe2f7, 0x5a5034, 0.68));
+const sol = new THREE.DirectionalLight(0xfff0d8, 0.88); sol.position.copy(DIR_SOL).multiplyScalar(20); esc.add(sol, sol.target);
+// sombras nítidas solo alrededor del auto: un mapa chico que sigue a la cámara y se apaga al alejarse
+ren.shadowMap.enabled = true; ren.shadowMap.type = THREE.PCFShadowMap; ren.shadowMap.autoUpdate = false;
+sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.002;
+{ const sc = sol.shadow.camera; sc.left = sc.bottom = -0.9; sc.right = sc.top = 0.9; sc.near = 1; sc.far = 40; sc.updateProjectionMatrix(); sc.layers.enable(1); }   // capa 1: lo que solo proyecta sombra
+const recibe = (...ms) => ms.forEach(m => m && (m.receiveShadow = true));
+// detalle cercano del suelo: ruido de pasto en coordenadas del mundo, mezclado con la imagen satelital al acercarse
+const texRuido = (() => { const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), im = x.createImageData(S, S);
+  let sem = 11; const rnd = () => (sem = sem * 16807 % 2147483647) / 2147483647;
+  const capa = per => { const g = Array.from({ length: per * per }, rnd), f = t => t * t * (3 - 2 * t);   // ruido de valor que se repite sin costuras
+    return (px, py) => { const u = px / S * per, v = py / S * per, i = Math.floor(u), j = Math.floor(v), a = f(u - i), b = f(v - j), G = (p, q) => g[((q % per) * per) + (p % per)];
+      return (G(i, j) * (1 - a) + G(i + 1, j) * a) * (1 - b) + (G(i, j + 1) * (1 - a) + G(i + 1, j + 1) * a) * b; }; };
+  // r: grano fino (pasto, piedritas), g: matas medianas, b: manchas grandes; cada canal queda con media 0,5 para no cambiar el tono de lejos
+  [[16, 32, 64, 128], [4, 8, 16, 32], [3, 6, 12]].forEach((ps, k) => {
+    const cs = ps.map(capa), v = new Float32Array(S * S); let m = 0, q = 0;
+    for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) { let s = 0, w = 0, a = 1; cs.forEach(fn => { s += fn(px, py) * a; w += a; a *= 0.6; }); v[py * S + px] = s / w; }
+    v.forEach(x => { m += x; q += x * x; }); m /= v.length; const sd = Math.sqrt(q / v.length - m * m) || 1;
+    v.forEach((x, n) => { im.data[n * 4 + k] = Math.round(Math.max(0, Math.min(1, 0.5 + (x - m) / sd * 0.2)) * 255); im.data[n * 4 + 3] = 255; });
+  });
+  x.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = Math.min(8, ren.capabilities.getMaxAnisotropy()); return t; })();
+function conDetalle(mat, sat) {   // sat: además realza un poco el contraste de la imagen satelital
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.tRuido = { value: texRuido };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo;\nvarying float vDistCam;').replace('#include <project_vertex>', '#include <project_vertex>\nvMundo = (modelMatrix * vec4(transformed, 1.0)).xyz; vDistCam = length(mvPosition.xyz);');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo;\nvarying float vDistCam;\nuniform sampler2D tRuido;').replace('#include <map_fragment>', `#include <map_fragment>
+      ${sat ? 'diffuseColor.rgb = clamp(mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))), diffuseColor.rgb, 1.05) * 1.08 - 0.02, 0.0, 1.0);' : ''}
+      { float k = 1.0 - smoothstep(2.0, 16.0, vDistCam), kf = 1.0 - smoothstep(0.6, 4.0, vDistCam);
+        if (k > 0.0) { vec2 p = vMundo.xz; mat2 g1 = mat2(0.8, 0.6, -0.6, 0.8), g2 = mat2(0.28, -0.96, 0.96, 0.28);   // dos escalas giradas: no se nota la repetición
+          float fino = texture2D(tRuido, p * 13.0).r + texture2D(tRuido, g2 * p * 8.3 + 0.41).r - 1.0;
+          float medio = texture2D(tRuido, g1 * p * 2.9 + 0.31).g + texture2D(tRuido, g2 * p * 1.7 + 0.83).g - 1.0, manchas = texture2D(tRuido, g1 * p * 0.45 + 0.67).b;
+          vec3 d = diffuseColor.rgb * (1.0 + 0.85 * fino * kf) * (1.0 + 0.45 * medio);
+          d *= mix(vec3(1.05, 0.99, 0.9), vec3(0.95, 1.03, 0.98), smoothstep(0.25, 0.75, manchas));   // manchas de pasto más verde o más seco
+          diffuseColor.rgb = mix(diffuseColor.rgb, d, k); } }`);
+  };
+  mat.customProgramCacheKey = () => 'detalle' + (sat ? 1 : 0);
+  return mat;
+}
 const xs = P.map(p => p.x / ESC), zs = P.map(p => p.y / ESC);
 const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
 let exa = 1;
@@ -421,7 +469,7 @@ function armarTerreno() {
   if (terMalla) { terMalla.geometry.dispose(); terMalla.geometry = g; return; }
   const tex = new THREE.CanvasTexture(MAPA.suelo);
   tex.flipY = false; tex.anisotropy = ren.capabilities.getMaxAnisotropy();
-  terMalla = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex })); esc.add(terMalla);
+  terMalla = new THREE.Mesh(g, conDetalle(new THREE.MeshLambertMaterial({ map: tex }), true)); esc.add(terMalla);   // cerca del camino la sombra cae sobre el detalle
 }
 let DET = null, detMalla = null;
 function armarDetalle() {
@@ -440,10 +488,16 @@ function armarDetalle() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   if (detMalla) { detMalla.geometry.dispose(); detMalla.geometry = g; return; }
   const tex = new THREE.CanvasTexture(MAPA.detCanvas); setTimeout(() => plantarArboles(MAPA.detCanvas), 0); tex.flipY = false; tex.anisotropy = ren.capabilities.getMaxAnisotropy();
-  detMalla = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -1 })); esc.add(detMalla);
+  detMalla = new THREE.Mesh(g, conDetalle(new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -1 }), true)); detMalla.receiveShadow = true; esc.add(detMalla);
 }
 // ---- Árboles: donde la imagen satelital muestra bosque (verde oscuro), cerca del camino
-let arboles = null;
+let arboles = null, sombraArb = null;
+function arbolesConSombra(c) {   // copia al proyector de sombras los árboles a menos de 130 m del punto c
+  const s = sombraArb; if (!s || (s.centro && s.centro.distanceTo(c) < 0.25)) return;
+  s.centro = c.clone(); const A = s.todos.instanceMatrix.array, B = s.instanceMatrix.array; let n = 0;
+  for (let k = 0; k < s.todos.count && n < 600; k++) { const o = k * 16; if (Math.abs(A[o + 12] - c.x) < 1.3 && Math.abs(A[o + 14] - c.z) < 1.3) { for (let j = 0; j < 16; j++) B[n * 16 + j] = A[o + j]; n++; } }
+  s.count = n; s.instanceMatrix.needsUpdate = true;
+}
 function plantarArboles(img) {
   if (!DET || !TER || !img) return;
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
@@ -465,10 +519,15 @@ function plantarArboles(img) {
   const mc = new THREE.InstancedMesh(copa, new THREE.MeshLambertMaterial({ color: 0x2f5a2a }), pos.length), mt = new THREE.InstancedMesh(tronco, new THREE.MeshLambertMaterial({ color: 0x5a4030 }), pos.length);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), cv = new THREE.Color();
   pos.forEach(([X, lat, lon, Z, sc, rot], k) => { const h = demEn(lat, lon); m.compose(new THREE.Vector3(X, (h || 0) * exa / ESC + 0.02, Z), q.setFromEuler(e.set(0, rot, 0)), new THREE.Vector3(sc, sc * (0.8 + (k % 5) * 0.1), sc));
-    mc.setMatrixAt(k, m); mt.setMatrixAt(k, m); mc.setColorAt(k, cv.setHSL(0.3 + (k % 7) * 0.012, 0.45, 0.18 + (k % 4) * 0.03)); });
+    mc.setMatrixAt(k, m); mt.setMatrixAt(k, m); mc.setColorAt(k, cv.setHSL(0.3 + (k % 7) * 0.012, 0.42, 0.21 + (k % 4) * 0.03)); });
   if (arboles) arboles.forEach(a => esc.remove(a));
-  arboles = [mc, mt]; arboles.forEach(a => { a.instanceMatrix.needsUpdate = true; esc.add(a); });
+  arboles = [mc, mt]; arboles.forEach(a => { a.instanceMatrix.needsUpdate = true; a.frustumCulled = false; esc.add(a); });   // r128 no calcula el volumen de las instancias
   arboles.img = img;
+  // sombra de los árboles: solo los que están cerca del auto, en una copia invisible que únicamente dibuja el mapa de sombras
+  if (sombraArb) esc.remove(sombraArb);
+  sombraArb = new THREE.InstancedMesh(copa, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), 600);
+  sombraArb.count = 0; sombraArb.castShadow = true; sombraArb.frustumCulled = false; sombraArb.centro = null; sombraArb.layers.set(1); esc.add(sombraArb);
+  sombraArb.todos = mc; sombraSucia = true;
 }
 Promise.resolve().then(() => {
   if (MAPA.ter) { TER = Object.assign(MAPA.ter, { mN: merc(MAPA.ter.latN), mS: merc(MAPA.ter.latS) }); P.forEach(p => { const d = demEn(p.lat, p.lon); if (d != null && !p.pte) p.ter = d; }); }
@@ -503,19 +562,53 @@ const ageo = nuevoGeo(N - 1), bgeo = nuevoGeo(2 * (N - 1)), tgeo = nuevoGeo(2 * 
 fgeo.setAttribute('color', geo.attributes.color);
 const asfalto = new THREE.Mesh(ageo, new THREE.MeshLambertMaterial({ map: texAsf, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })); esc.add(asfalto);
 const berma = new THREE.Mesh(bgeo, new THREE.MeshLambertMaterial({ map: texRip, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1 })); esc.add(berma);
-const talud = new THREE.Mesh(tgeo, new THREE.MeshLambertMaterial({ color: 0x5f6b3c, side: THREE.DoubleSide })); esc.add(talud);
+const talud = new THREE.Mesh(tgeo, conDetalle(new THREE.MeshLambertMaterial({ color: 0x66713f, side: THREE.DoubleSide }), false)); esc.add(talud);
 const franjaRend = new THREE.Mesh(fgeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 })); esc.add(franjaRend);
 const bordes = [];   // (antes: líneas; ahora la demarcación va en la textura)
+recibe(asfalto, berma, talud, franjaRend);
+// Normal lateral en cada punto: bisectriz entre el tramo que llega y el que sale (sin contar saltos de menos de 2 m del GPS),
+// con factor de inglete para que la calzada no se angoste en las esquinas (tope ×1,6)
+const NLAT = [], INGLETE = [];
+{ const dir = (a, b) => { const dx = xs[b] - xs[a], dz = zs[b] - zs[a], L = Math.hypot(dx, dz); return L > 1e-6 ? [dx / L, dz / L] : null; };
+  let prev = [0, 1];
+  for (let i = 0; i < N; i++) {
+    let a = i - 1; while (a > 0 && Math.hypot(xs[i] - xs[a], zs[i] - zs[a]) < 0.02) a--;
+    let b = i + 1; while (b < N - 1 && Math.hypot(xs[b] - xs[i], zs[b] - zs[i]) < 0.02) b++;
+    const d1 = a >= 0 ? dir(a, i) : null, d2 = b < N ? dir(i, b) : null;
+    let tx = (d1 ? d1[0] : 0) + (d2 ? d2[0] : 0), tz = (d1 ? d1[1] : 0) + (d2 ? d2[1] : 0), L = Math.hypot(tx, tz);
+    if (L < 1e-3) { tx = (d1 || d2 || prev)[0]; tz = (d1 || d2 || prev)[1]; L = 1; }   // vuelta en U o punto aislado
+    tx /= L; tz /= L; prev = [tx, tz]; NLAT.push([-tz, tx]);
+    const c = d1 && d2 ? Math.max(1 / 1.6, tx * d1[0] + tz * d1[1]) : 1; INGLETE.push(1 / c);
+  } }
+const lado = i => NLAT[i];
+// Borde desplazado del camino: en curvas cerradas el borde interior se cruza consigo mismo; esos rizos se cortan en el punto de cruce
+const cacheBorde = new Map();
+function borde(off) {
+  if (cacheBorde.has(off)) return cacheBorde.get(off);
+  const X = new Float64Array(N), Z = new Float64Array(N);
+  for (let i = 0; i < N; i++) { const s = off * INGLETE[i]; X[i] = xs[i] + NLAT[i][0] * s; Z[i] = zs[i] + NLAT[i][1] * s; }
+  if (off) {
+    for (let i = 0; i < N - 3; i++) {
+      const ax = X[i], az = Z[i], ex = X[i + 1] - ax, ez = Z[i + 1] - az;
+      for (let j = Math.min(N - 2, i + 14); j >= i + 2; j--) {   // el cruce más lejano corta el rizo completo
+        const dx = X[j + 1] - X[j], dz = Z[j + 1] - Z[j], den = ex * dz - ez * dx; if (Math.abs(den) < 1e-12) continue;
+        const u = ((X[j] - ax) * dz - (Z[j] - az) * dx) / den, v = ((X[j] - ax) * ez - (Z[j] - az) * ex) / den;
+        if (u >= 0 && u <= 1 && v >= 0 && v <= 1) { const px = ax + ex * u, pz = az + ez * u; for (let k = i + 1; k <= j; k++) { X[k] = px; Z[k] = pz; } i = j - 1; break; }
+      }
+    }
+    // lo que quede retrocediendo (borde interior más corto que el desplazamiento) se queda quieto hasta que el camino avance
+    for (let k = 0; k < N - 1; k++) if ((X[k + 1] - X[k]) * (xs[k + 1] - xs[k]) + (Z[k + 1] - Z[k]) * (zs[k + 1] - zs[k]) < 0) { X[k + 1] = X[k]; Z[k + 1] = Z[k]; }
+  }
+  const r = [X, Z]; cacheBorde.set(off, r); return r;
+}
 // cinta entre dos desplazamientos laterales (a, b) y alturas relativas (ya, yb) — lado + es la derecha del auto
 function cinta(g, k0, a, b, ya, yb, uA, uB) {
-  const P3 = g.attributes.position.array, U = g.attributes.uv.array;
-  for (let i = 0; i < N - 1; i++) { const q = (k0 + i) * 18, r = (k0 + i) * 12, A = lado(i), B = lado(i + 1), y0 = ysC[i], y1 = ysC[i + 1], v0 = dC[i], v1 = dC[i + 1];
-    const p = (L, s, off, dy, y) => [xs[L] + s[0] * off, y + dy, zs[L] + s[1] * off];
-    P3.set([...p(i, A, a, ya, y0), ...p(i + 1, B, a, ya, y1), ...p(i + 1, B, b, yb, y1), ...p(i, A, a, ya, y0), ...p(i + 1, B, b, yb, y1), ...p(i, A, b, yb, y0)], q);
+  const P3 = g.attributes.position.array, U = g.attributes.uv.array, [Ax, Az] = borde(a), [Bx, Bz] = borde(b);
+  for (let i = 0; i < N - 1; i++) { const q = (k0 + i) * 18, r = (k0 + i) * 12, y0 = ysC[i], y1 = ysC[i + 1], v0 = dC[i], v1 = dC[i + 1];
+    P3.set([Ax[i], y0 + ya, Az[i], Ax[i + 1], y1 + ya, Az[i + 1], Bx[i + 1], y1 + yb, Bz[i + 1], Ax[i], y0 + ya, Az[i], Bx[i + 1], y1 + yb, Bz[i + 1], Bx[i], y0 + yb, Bz[i]], q);
     U.set([uA, v0, uA, v1, uB, v1, uA, v0, uB, v1, uB, v0], r); }
   g.attributes.position.needsUpdate = true; g.attributes.uv.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere();
 }
-const lado = i => { const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1), dx = xs[b] - xs[a], dz = zs[b] - zs[a], L = Math.hypot(dx, dz) || 1; return [-dz / L, dx / L]; };
 let ysC = [], dC = [];
 function armarAsfalto() {
   ysC = P.map(p => yDe(p) + 0.045); dC = []; let d = 0; for (let i = 0; i < N; i++) { if (i) d += Math.hypot(xs[i] - xs[i - 1], zs[i] - zs[i - 1]); dC.push(d / 0.12); }   // textura cada 12 m
@@ -614,6 +707,9 @@ function armar() {
   P.forEach((p, i) => lpos.set([xs[i], yDe(p) + 0.05, zs[i]], i * 3));
   geo.attributes.position.needsUpdate = true; geo.computeVertexNormals(); lgeo.attributes.position.needsUpdate = true;
   franja(anchoFranja || 0.3); armarAsfalto();
+  if (edifMalla) edifMalla.castShadow = edifMalla.receiveShadow = true;
+  if (puentesG) puentesG.children.forEach(o => o.castShadow = o.receiveShadow = true);
+  sombraSucia = true;
 }
 function pintar() {
   const modo = $('selColor').value;
@@ -868,6 +964,7 @@ function hacerAuto(color, op, nombre, colEtq) {
   g.scale.setScalar(ESCA); esc.add(g); return g;
 }
 const autoTu = hacerAuto(0x9198a0, 1, 'Tú', '#e8302a'), autoPl = hacerAuto(0x7fe0a0, 0.45, 'Plan', '#25a85a');
+autoTu.traverse(o => { if (o.isMesh && o.material.depthWrite !== false) o.castShadow = true; });   // el auto proyecta sombra (el fantasma no)
 
 // ================= Reproducción =================
 let t = 0, juega = false, seguir = true, ultimo = performance.now();
@@ -953,13 +1050,20 @@ function seguirCam(e, instantaneo, reiniciar) {
 }
 function tamano() { const w = cont.clientWidth, h = cont.clientHeight; ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 const roEsc = new ResizeObserver(tamano); roEsc.observe(cont);
+let sombraViva = true, sombraSucia = true, sombraClave = ''; const FUERA = new THREE.Vector3(0, -1e4, 0);
 function bucle(now) {
   const dt = Math.min(0.1, (now - ultimo) / 1000); ultimo = now;
   const fin = Math.max(durT, PL.tot);
   if (juega) { ir(t + dt * +$('selVel').value); if (t >= fin) { juega = false; $('bPlay').textContent = '▶ Reproducir'; } }
   else if (seguir) ir(t);
   ctl.update();
-  { const dc = cam.position.distanceTo(ctl.target); esc.fog.near = Math.max(60, dc * 2.5); esc.fog.far = esc.fog.near * 5; }
+  { const dc = cam.position.distanceTo(ctl.target); esc.fog.near = Math.max(9, dc * 1.6); esc.fog.far = Math.max(48, dc * 5.5);   // bruma: de cerca se ve ~1 km nítido y a ~5 km ya es horizonte
+    // sombras: solo cerca del auto; al alejarse se mueve el mapa lejos una vez y se deja de dibujar
+    const cerca = dc < 4, tg = ctl.target, a = autoTu.position, clave = cerca ? [tg.x, tg.z, a.x, a.z, a.y].map(v => v.toFixed(5)).join() : '';
+    if (cerca) arbolesConSombra(tg);
+    if ((cerca && (clave !== sombraClave || sombraSucia)) || sombraViva !== cerca) {   // se redibuja solo si algo se movió
+      sol.target.position.copy(cerca ? tg : FUERA); sol.position.copy(sol.target.position).addScaledVector(DIR_SOL, 20); sol.target.updateMatrixWorld();
+      ren.shadowMap.needsUpdate = true; sombraViva = cerca; sombraClave = clave; sombraSucia = false; } }
   { const dc = cam.position.distanceTo(ctl.target); if (arboles) arboles.forEach(a => a.visible = dc < 60); if (edifMalla) edifMalla.visible = dc < 90; if (puentesG) puentesG.visible = dc < 120; }
   { const dc = cam.position.distanceTo(ctl.target), w = Math.max(0.12, Math.min(6, dc / 130)); franjaMalla.visible = dc > 35; asfalto.visible = berma.visible = talud.visible = dc < 120; franjaRend.visible = dc <= 35; if (franjaMalla.visible && Math.abs(w - anchoFranja) / anchoFranja > 0.2) franja(w); }
   ren.render(esc, cam); requestAnimationFrame(bucle);
