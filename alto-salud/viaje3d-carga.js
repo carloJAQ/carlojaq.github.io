@@ -1,6 +1,6 @@
 // Salud Alto · Viaje en 3D: lee el viaje guardado en este teléfono y baja el mapa de esa zona.
 // El recorrido nunca sale del teléfono: solo se piden imágenes satelitales y relieve por cuadros del mapa.
-let CAMPOS, DATOS, ORIGEN, MAPA = {};
+let CAMPOS, DATOS, ORIGEN, VIAJE = null, MAPA = {};
 const SAT = (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/${z}/${y}/${x}.jpg`;
 const DEM = (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
 const tX = (lon, z) => (lon + 180) / 360 * 2 ** z, tY = (lat, z) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * 2 ** z;
@@ -172,25 +172,27 @@ function aDatos(v) {
     const a = Math.max(0, i - 2), b = Math.min(pte.length - 1, j + 2);
     for (let k = a + 1; k < b; k++) { alt[k] = alt[a] + (alt[b] - alt[a]) * (k - a) / (b - a); if (!pte[k]) pte[k] = 1; }
     i = j; }
-  CAMPOS = ['x', 'y', 'alt', 'km', 'v', 'rpm', 'g', 'acel', 'L', 'corte', 'vopt', 't', 'temp', 'pte'];
+  // Los primeros 14 campos van en este orden (el visor usa sus índices). Los del final pueden ser null en viajes viejos:
+  // tt = s andando en el tramo, lh = L/h promedio, map = kPa, load = carga %, volt = V, adv = avance °, fuel = estanque %
+  CAMPOS = ['x', 'y', 'alt', 'km', 'v', 'rpm', 'g', 'acel', 'L', 'corte', 'vopt', 't', 'temp', 'pte', 'tt', 'lh', 'map', 'load', 'volt', 'adv', 'fuel'];
+  const num = x => (x == null || !isFinite(x)) ? null : +x;
   DATOS = pts.map((p, i) => {
     const x = (p.lo - p0.lo) * K, y = -(p.la - p0.la) * 111320;
     if (ant) km += Math.hypot(x - ant[0], y - ant[1]) / 1000; ant = [x, y];
-    return [Math.round(x), Math.round(y), +alt[i].toFixed(1), +km.toFixed(3), p.v ?? 0, p.rpm ?? 0, p.g || 0, p.tps ?? 0, p.L || 0, p.cut || 0, 0, (p.t - p0.t) / 1000, p.ect ?? 0, pte[i]];
+    return [Math.round(x), Math.round(y), +alt[i].toFixed(1), +km.toFixed(3), p.v ?? 0, p.rpm ?? 0, p.g || 0, p.tps ?? 0, p.L || 0, p.cut || 0, 0, (p.t - p0.t) / 1000, p.ect ?? 0, pte[i],
+      num(p.tt), num(p.lh), num(p.map), num(p.load), num(p.volt), num(p.adv), num(p.fuel)];
   });
 }
 
 function resumenDatos(v) {
   const P = v.pts, n = P.length; if (!n) return;
   const f = x => x.toLocaleString('es-CL', { maximumFractionDigits: 1 });
-  let t5 = 0, tMov = 0, tRpm = 0, vMax = 0, tMax = null;
-  P.forEach(p => { const tt = p.tt || 0; tMov += tt; if (p.g === 5) t5 += tt; if (p.rpm >= 2000 && p.rpm <= 3000) tRpm += tt; vMax = Math.max(vMax, p.v || 0); if (p.ect != null) tMax = Math.max(tMax ?? -99, p.ect); });
+  let tMov = 0, tRpm = 0, vMax = 0;
+  P.forEach(p => { const tt = p.tt || 0; tMov += tt; if (p.rpm >= 2000 && p.rpm <= 3000) tRpm += tt; vMax = Math.max(vMax, p.v || 0); });
   const li = [];
-  if (v.L > 0.01) li.push(`<li><b>Rendimiento: ${f(v.km / v.L)} km/L</b> con ${f(v.L)} L en ${f(v.km)} km, según el escáner.</li>`);
-  if (tMov > 60) li.push(`<li><b>${Math.round(t5 / tMov * 100)} % del tiempo en 5ª</b> y ${Math.round(tRpm / tMov * 100)} % entre 2.000 y 3.000 rpm. Velocidad máxima: ${Math.round(vMax)} km/h.</li>`);
-  if (v.ralT > 30) li.push(`<li><b>Detenido en ralentí: ${Math.round(v.ralT / 60)} min</b>${v.ralL > 0.005 ? ` (${f(v.ralL)} L)` : ''}.</li>`);
+  if (tMov > 60) li.push(`<li><b>${Math.round(tRpm / tMov * 100)} % del tiempo entre 2.000 y 3.000 rpm</b>, la zona donde el Alto gasta menos. Velocidad máxima: ${Math.round(vMax)} km/h.</li>`);
+  if (v.ralT > 30) li.push(`<li><b>Detenido en ralentí: ${Math.round(v.ralT / 60)} min</b>${v.ralL > 0.005 ? ` (${v.ralL.toLocaleString('es-CL', { maximumFractionDigits: 2 })} L)` : ''}.</li>`);
   if (v.bruscas != null) li.push(`<li><b>Acelerones / frenazos: ${v.bruscas} / ${v.frenadas}</b> · paradas: ${v.paradas}.</li>`);
-  if (tMax != null) li.push(`<li><b>Temperatura máxima del motor: ${Math.round(tMax)} °C.</b></li>`);
   document.getElementById('datosLista').innerHTML = li.join('');
 }
 
@@ -204,7 +206,7 @@ async function cargarViaje3D() {
     document.getElementById('fechaV').textContent = new Date(v.f).toLocaleString('es-CL', { dateStyle: 'medium', timeStyle: 'short' });
     try { await armarMapa(v.pts.filter(p => p.la != null)); }
     catch (e) { estado('No pude bajar el mapa (¿sin internet?). Muestro el viaje sobre fondo liso.'); MAPA = { suelo: document.createElement('canvas'), detCanvas: document.createElement('canvas'), det: null, ter: null }; await new Promise(r => setTimeout(r, 1500)); }
-    aDatos(v); resumenDatos(v);
+    VIAJE = v; aDatos(v); resumenDatos(v);
     if (typeof THREE === 'undefined') return aviso('<h2>No se pudo cargar el motor 3D</h2><p>Necesita internet la primera vez. Revisa la conexión y vuelve a intentar.</p>');
     iniciar();
   } catch (e) { aviso('<h2>No pude abrir el 3D</h2><p>' + String(e && e.message || e).replace(/[<&>]/g, '') + '</p>'); }

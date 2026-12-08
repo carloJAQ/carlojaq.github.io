@@ -44,7 +44,29 @@ h2{font-weight:800;font-size:22px;letter-spacing:-.01em;margin:0 0 12px}
 .hud .c small{display:block;color:var(--ink3);font-size:12px;line-height:1.3}
 .hud .c b{font-weight:800;font-size:16px;white-space:nowrap}
 .hud .tu{color:var(--red)}.hud .pl{color:var(--gh)}.hud .sep{color:var(--ink3);font-weight:500}
-.hud .consejo{margin-top:6px;color:var(--ink);font-size:13px}
+.hud .c b .u{font-size:11px;font-weight:500;color:var(--ink3);margin-left:2px}
+.hud.mas{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.hud.mas[hidden]{display:none}
+.hudPie{display:flex;align-items:center;gap:8px;margin-top:6px}
+.hudPie .consejo{flex:1;color:var(--ink);font-size:13px;line-height:1.35}
+.bMas{flex:none;font-size:12px;min-height:30px;padding:4px 10px;border-radius:8px;color:var(--ink2)}
+.resumen{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px}
+.kpi small{display:block;color:var(--ink3);font-size:12px;line-height:1.3}
+.kpi b{font-weight:800;font-size:19px;white-space:nowrap}
+.kpi b span{font-size:12px;font-weight:500;color:var(--ink2);margin-left:2px}
+.kpi.g b{color:var(--gh)}
+.kpi em{display:block;font-style:normal;color:var(--ink3);font-size:12px;line-height:1.3}
+.resumen h3{font-size:13px;font-weight:500;color:var(--ink3);margin:14px 0 6px}
+.precio{display:flex;align-items:center;gap:6px;margin-top:10px;color:var(--ink3);font-size:13px}
+.precio input{font:inherit;font-size:14px;width:6.5em;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:4px 8px;min-height:34px}
+.marchas{display:flex;align-items:flex-end;gap:6px;height:84px}
+.marchas div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--ink2)}
+.marchas i{display:block;width:100%;max-width:44px;border-radius:4px 4px 0 0;min-height:2px}
+.marchas span{color:var(--ink);font-weight:700;margin-bottom:2px}
+.marchas small{margin-top:3px;color:var(--ink3)}
+.motor{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px;font-size:13px;color:var(--ink2)}
+.motor b{color:var(--ink);font-weight:700}
 .pie{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-top:6px;color:var(--ink2);font-size:12px}
 .pie .res{color:var(--ink);font-weight:700;margin-right:auto}.pie .res b{color:var(--gh)}
 .leyenda{display:flex;flex-wrap:wrap;gap:2px 10px}
@@ -78,7 +100,7 @@ table.t{border-collapse:collapse;width:100%;font-size:15px}
 .barra span{color:var(--ink3);font-size:14px}
 #aviso{max-width:60ch;margin:40px auto;padding:0 16px;color:var(--ink2)}
 @media(max-width:820px){.dos{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.escena{height:56vh}.datos{padding:6px 10px 8px}.hud .fila{grid-template-columns:repeat(3,minmax(0,1fr))}.hud .c b{font-size:15px}.t{font-size:13px}.t th,.t td{padding:6px 4px}}
+@media(max-width:600px){.escena{height:56vh}.datos{padding:6px 10px 8px}.hud .fila{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 8px}.hud .c b{font-size:15px}.hud .c small{font-size:11px}.kpi b{font-size:17px}.t{font-size:13px}.t th,.t td{padding:6px 4px}}
 </style>
 </head>
 <body>
@@ -99,6 +121,8 @@ table.t{border-collapse:collapse;width:100%;font-size:15px}
     </div>
     <div class="datos">
       <div class="hud" id="hud"></div>
+      <div class="hud mas" id="hudMas" hidden></div>
+      <div class="hudPie"><span class="consejo" id="consejo"></span><button class="bMas" id="bMas" aria-expanded="false" aria-controls="hudMas">Más datos ▾</button></div>
       <div class="pie"><span class="res" id="resPlan"></span><span class="leyenda" id="leyenda"></span></div>
     </div>
   </div>
@@ -139,11 +163,12 @@ table.t{border-collapse:collapse;width:100%;font-size:15px}
 <div class="band dos">
   <div>
     <h2>Lo que dicen los datos</h2>
+    <div class="resumen" id="resumen"></div>
     <ul class="lista" id="datosLista"></ul>
   </div>
   <div>
     <h2>Tramo por tramo (cada 5 km)</h2>
-    <div class="scroll"><table class="t" id="tabla"><thead><tr><th>Km</th><th>Tus km/L</th><th>Tu vel.</th><th>Plan</th><th>Plan km/L</th><th>Altura</th></tr></thead><tbody></tbody></table></div>
+    <div class="scroll"><table class="t" id="tabla"><thead><tr><th>Km</th><th>Tus km/L</th><th>Tu vel.</th><th>Plan</th><th>Plan km/L</th><th>Desnivel</th></tr></thead><tbody></tbody></table></div>
     <p class="nota">Toca una fila para ver ese tramo en 3D.</p>
   </div>
 </div>
@@ -285,10 +310,53 @@ function textos() {
     filas.push({ k, kml: d / Lr, kmp: d / Lp, vr, vp, a0: ss[0][0].dh, alt0: P[ss[0][0].i0].alt, alt1: P[ss[ss.length - 1][0].i1].alt, t: ss[0][0].t0 });
   }
   tramosTab = filas;
-  document.querySelector('#tabla tbody').innerHTML = filas.map((r, i) => `<tr data-i="${i}" style="cursor:pointer"><td>${r.k}–${Math.min(r.k + 5, Math.floor(totKm))}</td><td class="k" style="color:${colKml(r.kml)}">${fmt(r.kml, 1)}</td><td>${Math.round(r.vr)}</td><td style="color:var(--gh)">${Math.round(r.vp)}</td><td class="k" style="color:${colKml(r.kmp)}">${fmt(r.kmp, 1)}</td><td>${Math.round(r.alt0)} → ${Math.round(r.alt1)} m</td></tr>`).join('');
+  document.querySelector('#tabla tbody').innerHTML = filas.map((r, i) => `<tr data-i="${i}" style="cursor:pointer"><td>${r.k}–${Math.min(r.k + 5, Math.floor(totKm))}</td><td class="k" style="color:${colKml(r.kml)}">${fmt(r.kml, 1)}</td><td>${Math.round(r.vr)}</td><td style="color:var(--gh)">${Math.round(r.vp)}</td><td class="k" style="color:${colKml(r.kmp)}">${fmt(r.kmp, 1)}</td><td title="${Math.round(r.alt0)} → ${Math.round(r.alt1)} m">${r.alt1 - r.alt0 >= 0.5 ? '+' : r.alt1 - r.alt0 <= -0.5 ? '−' : ''}${Math.abs(Math.round(r.alt1 - r.alt0))} m</td></tr>`).join('');
   filaSel = -1;
+  resumen();
 }
 let tramosTab = [], filaSel = -1;
+
+// ================= Resumen del viaje =================
+let PRECIO = 1300; try { const x = +localStorage.getItem('sa_precio'); if (x > 100 && x < 10000) PRECIO = x; } catch (er) {}
+const pesos = x => '$' + Math.round(x).toLocaleString('es-CL');
+const RES = (() => {   // números del viaje que no dependen del plan
+  const V = VIAJE || {}, pts = (V.pts || []).filter(p => p.t != null);
+  let mov = 0, ral = 0, cut = 0, rpmT = 0, rpmS = 0; const gT = [0, 0, 0, 0, 0, 0];
+  const mm = k => { const x = pts.map(p => p[k]).filter(v => v != null && isFinite(v) && v > 0); return x.length ? [Math.min(...x), Math.max(...x)] : null; };
+  pts.forEach((p, i) => { if (!i) return; const dt = (p.t - pts[i - 1].t) / 1000; if (!(dt > 0) || dt > 600) return;
+    const tt = p.tt != null ? Math.min(p.tt, dt) : (p.v > 3 ? dt : 0); mov += tt; ral += dt - tt; cut += Math.min(p.cut || 0, tt);
+    if (p.rpm > 0) { rpmS += p.rpm * dt; rpmT += dt; } if (tt > 0) gT[p.g >= 1 && p.g <= 5 ? p.g : 0] += tt; });
+  if (V.movT > 30) { mov = V.movT; cut = V.cutT || 0; if (V.ralT != null) ral = V.ralT; }
+  const load = pts.filter(p => p.load != null && p.tt > 0);
+  return { mov, ral, cut, rpm: rpmT ? rpmS / rpmT : null, gT, ect: mm('ect'), volt: mm('volt'), load: load.length ? load.reduce((a, p) => a + p.load * p.tt, 0) / load.reduce((a, p) => a + p.tt, 0) : null };
+})();
+function resumen() {
+  const R = RES, kml = totKm / totL, ah = Math.max(0, totL - PL.Lcal), dmin = Math.round((PL.tot - tReal) / 60), tot = R.mov + R.ral;
+  const k = (n, v, u, sub, cl) => `<div class="kpi ${cl || ''}"><small>${n}</small><b${cl === 'c' ? ` style="color:${colKml(kml)}"` : ''}>${v}${u ? `<span>${u}</span>` : ''}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
+  const pct = x => Math.round(x * 100) + ' %';
+  let h = `<div class="kpis">`
+    + k('Rendimiento', fmt(kml, 1), 'km/L', fmt(totL / totKm * 100, 1) + ' L/100 km', 'c')
+    + k('Bencina', fmt(totL, 2), 'L', 'en ' + fmt(totKm, 1) + ' km')
+    + k('Costo', pesos(totL * PRECIO), '', pesos(totL / totKm * PRECIO * 100) + ' /100 km')
+    + k('CO₂', fmt(totL * 2.31, 1), 'kg', '2,31 kg por litro')
+    + k('Ahorro posible', fmt(ah, 2), 'L', pesos(ah * PRECIO) + (dmin > 0 ? ` · +${dmin} min` : ''), 'g')
+    + k('Vel. media', R.mov > 30 ? Math.round(totKm / (R.mov / 3600)) : '–', 'km/h', 'sin contar paradas')
+    + k('RPM media', R.rpm ? Math.round(R.rpm).toLocaleString('es-CL') : '–', '', 'motor encendido')
+    + k('En ralentí', tot > 30 ? pct(R.ral / tot) : '–', '', tot > 30 ? 'detenido ' + Math.round(R.ral / 60) + ' min' : '')
+    + k('Sin inyectar', R.mov > 30 ? pct(R.cut / R.mov) : '–', '', 'al soltar, andando')
+    + `</div><label class="precio">Bencina 93: $ <input id="inPrecio" type="number" inputmode="numeric" min="100" step="10" value="${PRECIO}"> por litro</label>`;
+  const gs = R.gT.reduce((a, b) => a + b, 0);
+  if (gs > 60) { const mx = Math.max(...R.gT);
+    h += `<h3>Tiempo andando en cada marcha</h3><div class="marchas" role="img" aria-label="${R.gT.map((x, g) => (g ? g + 'ª' : 'Sin marcha') + ' ' + Math.round(x / gs * 100) + ' %').join(', ')}">`
+      + R.gT.map((x, g) => `<div title="${g ? g + 'ª' : 'Sin marcha o embrague'}: ${Math.round(x / 60)} min"><span>${Math.round(x / gs * 100)}%</span><i style="height:${Math.max(2, x / mx * 52)}px;background:${GEAR[g]}"></i><small>${g ? g + 'ª' : 'N'}</small></div>`).join('') + '</div>'; }
+  const m = [];
+  if (R.ect) m.push(`Motor <b>${Math.round(R.ect[0])}–${Math.round(R.ect[1])} °C</b>`);
+  if (R.volt) m.push(`Batería <b>${fmt(R.volt[0], 1)}–${fmt(R.volt[1], 1)} V</b>`);
+  if (R.load != null) m.push(`Carga media <b>${Math.round(R.load)} %</b>`);
+  if (m.length) h += `<div class="motor">${m.map(x => `<span>${x}</span>`).join('')}</div>`;
+  $('resumen').innerHTML = h;
+  $('inPrecio').onchange = e => { const x = +e.target.value; if (x > 100 && x < 10000) { PRECIO = x; try { localStorage.setItem('sa_precio', String(x)); } catch (er) {} } resumen(); };
+}
 
 // ================= Colores =================
 const CUT = '#5ab4ff', GEAR = ['#6c7789', '#ff5a4e', '#ff9a3c', '#ffc233', '#5ab4ff', '#3ecf6e'];
@@ -683,13 +751,43 @@ function consejo(sgI) {
   if (fijo[sgI] && fijo[sgI + 1]) return 'Ciudad: suelta temprano antes de cada parada.';
   if (pend < -1.5) return `Bajada ${fmt(pend, 1)} %: suelta el acelerador, deja subir a ${vp} km/h.`;
   if (pend > 1.5) return `Subida ${fmt(pend, 1)} %: no persigas la velocidad, deja bajar a ${vp} km/h.`;
-  return `Plano: ${vp} km/h parejo en 5ª.`;
+  return `Plano: ${vp} km/h parejo en ${marchaSug(vp, pend)}ª.`;
 }
+// ---- HUD: lo de este momento (consumo de los últimos ~150 m, pendiente del tramo, plan en este mismo lugar)
+const REL = [null, 160, 89, 60, 43, 35.6];   // rpm por km/h en cada marcha del Alto 800
+function marchaSug(v, pend) {   // la marcha más larga que deja el motor sobre ~1.500 rpm (más en subida)
+  if (v < 8) return 0; const min = pend > 3 ? 2100 : pend > 1.5 ? 1800 : 1500;
+  for (let g = 5; g >= 1; g--) if (v * REL[g] >= min) return g; return 1;
+}
+const HAY = {}; ['tt', 'lh', 'map', 'load', 'volt'].forEach(k => HAY[k] = P.some(p => p[k] != null));
+const acum = { cut: [], mov: [] }; { let c = 0, m = 0; P.forEach((p, i) => { const tt = p.tt != null ? p.tt : (i && p.v > 3 ? p.t - P[i - 1].t : 0); c += p.corte || 0; m += tt; acum.cut.push(c); acum.mov.push(m); }); }
+function ahora(i) {   // ventana hacia atrás de ~150 m (al menos 2 puntos)
+  let a = i; while (a > 0 && (P[i].km - P[a].km < 0.15 || i - a < 2)) a--;
+  let L = 0, cut = 0, tt = 0, lh = 0, nl = 0; for (let k = a + 1; k <= i; k++) { L += P[k].L; cut += P[k].corte || 0; tt += P[k].tt || 0; if (P[k].lh != null) { lh += P[k].lh; nl++; } }
+  const d = P[i].km - P[a].km, dt = P[i].t - P[a].t;
+  return { d, L, kml: L > 1e-6 ? d / L : Infinity, l100: d > 0.01 ? L / d * 100 : null, lh: nl ? lh / nl : dt > 0 ? L / dt * 3600 : null, corte: tt > 0 ? cut / tt : 0 };
+}
+let hudMas = false; try { hudMas = localStorage.getItem('v3d_mas') === '1'; } catch (er) {}
+const pintarMas = () => { $('hudMas').hidden = !hudMas; $('bMas').textContent = hudMas ? 'Menos ▴' : 'Más datos ▾'; $('bMas').setAttribute('aria-expanded', hudMas); };
+$('bMas').onclick = () => { hudMas = !hudMas; try { localStorage.setItem('v3d_mas', hudMas ? '1' : '0'); } catch (er) {} pintarMas(); ir(t); };
+pintarMas();
 function hud(e, g) {
-  const p = e.p, Lt = LtuHasta(e.km), Lp = g.L, kmLt = e.km > 0.5 ? fmt(e.km / Lt, 1) : '–', kmLp = g.km > 0.5 ? fmt(g.km / Lp, 1) : '–';
+  const p = e.p, i = e.i, Lt = LtuHasta(e.km), Lp = g.L, kmLt = e.km > 0.5 ? fmt(e.km / Lt, 1) : '–', kmLp = g.km > 0.5 ? fmt(g.km / Lp, 1) : '–';
   const c = (n, a, b) => `<div class="c"><small>${n}</small><b><span class="tu">${a}</span>${b == null ? '' : ` <span class="sep">/</span> <span class="pl">${b}</span>`}</b></div>`;
-  $('hud').innerHTML = `<div class="fila">${c('km/h tú / plan', Math.round(p.v), Math.round(g.v))}${c('Km', fmt(e.km, 1), fmt(g.km, 1))}${c('Litros', fmt(Lt, 2), fmt(Lp, 2))}${c('km/L', kmLt, kmLp)}<div class="c"><small>RPM · marcha</small><b>${Math.round(p.rpm).toLocaleString('es-CL')} · ${p.g ? p.g + 'ª' : 'N'}</b></div><div class="c"><small>Tiempo</small><b>${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}</b></div></div>
-<div class="consejo">💡 ${consejo(segDe(e.i))}</div>`;
+  const c1 = (n, a, col) => `<div class="c"><small>${n}</small><b${col ? ` style="color:${col}"` : ''}>${a}</b></div>`;
+  const sg = segDe(i), Ts = T[sg], sp = PL.seg[sg], f = Math.max(0, Math.min(1, (e.km - Ts.km) / Math.max(1e-6, Ts.km1 - Ts.km)));
+  const vp = sp.v0 + (sp.v1 - sp.v0) * f, pend = Ts.dh / Ts.largo * 100, gp = marchaSug(vp, pend);
+  const a = ahora(i), enCorte = a.corte > 0.6 || (a.L < 2e-5 && p.v > 10);
+  const kmlA = enCorte ? 'corte' : !isFinite(a.kml) || a.kml > 99 ? '99+' : fmt(a.kml, 1), colA = enCorte ? CUT : isFinite(a.kml) ? colKml(a.kml) : colKml(99);
+  const mov = acum.mov[i], pCut = mov > 20 ? Math.round(acum.cut[i] / mov * 100) + ' %' : '–';
+  const gt = p.g ? p.g + 'ª' : 'N', pendT = (pend > 0.05 ? '▲ ' : pend < -0.05 ? '▼ ' : '') + fmt(Math.abs(pend), 1) + ' %';
+  const nn = (x, d, u) => x == null ? '–' : fmt(x, d) + (u ? `<span class="u">${u}</span>` : '');
+  $('hud').innerHTML = `<div class="fila">${c('km/h tú / plan', Math.round(p.v), Math.round(vp))}${c('Marcha tú / plan', gt, gp ? gp + 'ª' : 'N')}${c1('Pendiente', pendT)}`
+    + `${c1('km/L ahora', kmlA, colA)}${c1('L/100 km ahora', enCorte ? '0' : nn(a.l100, 1))}${c('km/L viaje', kmLt, kmLp)}</div>`;
+  if (hudMas) $('hudMas').innerHTML = `<div class="fila">${c1('L/h ahora', nn(a.lh, 2))}${c1('Sin inyectar', pCut, CUT)}${c('RPM tú / plan', Math.round(p.rpm).toLocaleString('es-CL'), gp ? Math.round(vp * REL[gp]).toLocaleString('es-CL') : '–')}`
+    + `${c('Km', fmt(e.km, 1), fmt(g.km, 1))}${c('Litros', fmt(Lt, 2), fmt(Lp, 2))}${c1('Tiempo', Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'))}`
+    + (HAY.load ? c1('Carga motor', nn(p.load, 0, '%')) : '') + (HAY.map ? c1('Admisión', nn(p.map, 0, 'kPa')) : '') + (p.temp ? c1('Temp. motor', nn(p.temp, 0, '°C')) : '') + (HAY.volt ? c1('Batería', nn(p.volt, 1, 'V')) : '') + '</div>';
+  $('consejo').textContent = '💡 ' + consejo(sg);
 }
 function ir(tt, mover) {
   t = Math.max(0, Math.min(Math.max(durT, PL.tot), tt));
