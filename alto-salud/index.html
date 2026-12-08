@@ -241,7 +241,7 @@ header h1{cursor:pointer}
    </svg>
    <span class="tbEsc" style="left:14.61%">1</span><span class="tbEsc" style="left:28.03%">2</span><span class="tbEsc" style="left:41.44%">3</span><span class="tbEsc" style="left:54.86%">4</span><span class="tbEsc" style="left:68.27%">5</span><span class="tbEsc" style="left:81.69%">6</span><span class="tbEsc" style="left:95.10%">7</span>
    <b class="tbW" id="tbRpm" data-tb="rpm">0</b>
-   <div id="tbLim"><span data-tb="rpmMax">0</span><button id="tbRec" title="Grabar"><i></i>REC</button><br>RPM</div>
+   <div id="tbLim"><span data-tb="rpmMax">7000</span><button id="tbRec" title="Grabar"><i></i>REC</button><br>RPM</div>
    <div id="tbShift">CAMBIO</div>
    <!-- Pantalla 1 -->
    <div class="tbP1" style="inset:0">
@@ -3089,7 +3089,7 @@ $('tbSalir').onclick = () => cerrarTablero(false);
 $('tbPag').onclick = () => { tb.pag = tb.pag === 1 ? 2 : 1; $('tbScr').classList.toggle('pag2', tb.pag === 2); if (cur) pintarTablero(cur); vibrar(10); };
 $('cG').onclick = () => { toast('G máxima: ' + tb.g.max.toFixed(2).replace('.', ',') + ' g (vuelve a cero)'); tb.g.max = 0; tb.g.hist = []; };
 document.querySelectorAll('#tablero [data-tb="odoP"]').forEach(e => { e.style.pointerEvents = 'auto'; e.onclick = () => { if (confirm('¿Poner en cero el odómetro parcial?')) { odo.p = 0; guardarAj('odoP', '0'); pintarOdo(); } }; });
-$('tbRpm').onclick = () => { tb.rpmMax = 0; tbSet('rpmMax', 0); };
+$('tbRpm').onclick = () => { tb.rpmMax = 0; };
 $('tbRec').onclick = () => tb.rec == null ? (tb.rec = registro.length, $('tbRec').classList.add('on'), toast('Grabando… toca REC otra vez para guardar')) : pararRec();
 function pararRec() {
   const desde = tb.rec; tb.rec = null; $('tbRec').classList.remove('on');
@@ -3128,7 +3128,7 @@ function pintarTablero(s) {
   }
   const lim = limiteCambio(), rpm = Math.round(s.rpm / 10) * 10;
   tb.rpmMax = Math.max(tb.rpmMax, rpm);
-  tbSet('rpmMax', tb.rpmMax);
+  // límite fijo: 7000 rpm (como pantalla de carrera)
   // pendiente de las rpm para estimar entre lecturas
   const R = tb.r;
   if (R.t && s.t > R.t) { const m = (s.rpm - R.v) / ((s.t - R.t) / 1000); R.m = R.m == null ? m : R.m + (m - R.m) * 0.5; }
