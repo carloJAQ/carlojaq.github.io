@@ -2355,11 +2355,13 @@ function verViaje(v) {
     (v.ralT > 30 ? '<tr><td>Detenido en ralentí</td><td>' + Math.round(v.ralT / 60) + ' min' + (v.ralL > 0.005 ? ' · ' + v.ralL.toFixed(2) + ' L (' + pesos(v.ralL * precio) + ')' : '') + '</td></tr>' : '') +
     (v.velCorr ? '<tr><td>Velocímetro vs. GPS</td><td>' + ((v.velCorr - 1) * 100 >= 0 ? '+' : '') + ((v.velCorr - 1) * 100).toFixed(1) + ' %</td></tr>' : '') +
     '</table>' + comp + '<div id="planDet"></div>' +
+    (v.L > 0.02 && v.pts && v.pts.length >= 20 ? '<div class="fila" style="margin-top:10px"><button class="btn" id="b3D" style="font-weight:800">🚗 Ver en 3D con el plan óptimo</button></div>' : '') +
     '<h2 style="margin-top:10px">Descargar el viaje</h2><p style="font-size:13px">Cada punto GPS (cada 25 m) con altura, pendiente y todos los datos del auto: velocidad, rpm, marcha, acelerador, admisión, temperatura, avance, carga, inyección, L/h, batería, combustible y la velocidad óptima del plan. El GPX los lleva juntos en cada punto.</p>' +
     '<div class="fila" style="flex-wrap:wrap;gap:8px"><button class="btn" id="bCsvV">Tabla CSV (Excel)</button><button class="btn" id="bKml">Google Earth 3D</button><button class="btn" id="bGpx">GPX</button><button class="btn" id="bJsonV">JSON</button></div>' +
     '<div class="fila" style="margin-top:8px"><button class="btn rojo" id="bBorViaje">Borrar viaje</button></div>';
   $('mapaDet').innerHTML += consejosViaje(v);
   $('bGpx').onclick = () => descargarGpx(v);
+  if ($('b3D')) $('b3D').onclick = () => { location.href = 'viaje3d.html?id=' + encodeURIComponent(v.id); };
   $('bCsvV').onclick = () => descargarCsvViaje(v);
   $('bKml').onclick = () => descargarKml(v);
   $('bJsonV').onclick = () => bajarArchivo(JSON.stringify(datosViaje(v), null, 1), 'application/json', nombreViaje(v) + '.json');
