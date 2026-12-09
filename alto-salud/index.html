@@ -473,7 +473,7 @@ header h1{cursor:pointer}
     <div class="consejo" id="rutaConsejo" style="margin-top:10px">Inicia un viaje: la app guarda el recorrido junto con lo que gasta el auto en cada tramo.</div>
     <div class="resumen r6" id="viajeRes"></div>
     <p id="rutaInfo" style="font-size:13px;margin:4px 0"></p>
-    <canvas id="cPerfil" height="120"></canvas>
+    <canvas id="cPerfil" height="140"></canvas>
     <div class="ley"><span style="color:var(--info)">altura del camino</span><span style="color:var(--rpm)">tú</span><span style="color:var(--ok)">bajada</span><span style="color:var(--bad)">subida</span></div>
     <div class="fila" style="margin-top:8px;font-size:14px">
       <label style="flex:1">Iniciar viaje solo<small style="display:block;color:var(--ink3);font-size:12px">al andar sobre 15 km/h con el escáner conectado</small></label><select id="autoViaje" class="sel"><option value="no">No</option><option value="si">Sí</option></select>
@@ -486,9 +486,9 @@ header h1{cursor:pointer}
     </div>
   </div>
   <div class="card">
-    <h2 id="mapaTit">Mapa del viaje</h2>
-    <canvas id="cMapa" height="280"></canvas>
-    <div class="ley"><span style="color:#3ecf6e">más de 25 km/L</span><span style="color:#ffc233">15–25</span><span style="color:#ff5a4e">menos de 15</span><span style="color:#5ab4ff">sin gastar (corte de inyección)</span></div>
+    <div class="fila" style="align-items:center"><h2 id="mapaTit" style="flex:1;margin:0">Mapa del viaje</h2><select id="mapaFondo" class="sel" aria-label="Fondo del mapa"><option value="calles">Calles</option><option value="sat">Satélite</option><option value="no">Sin mapa</option></select></div>
+    <canvas id="cMapa" height="300" style="margin-top:8px"></canvas>
+    <div class="ley"><span style="color:#3ecf6e">más de 25 km/L</span><span style="color:#b6e04a">20–25</span><span style="color:#ffc233">15–20</span><span style="color:#ff8a3c">10–15</span><span style="color:#e8302a">menos de 10</span><span style="color:#5ab4ff">sin gastar (corte de inyección)</span></div>
     <div id="mapaDet"></div>
   </div>
   <div class="card">
@@ -2271,36 +2271,108 @@ function grafPerfil() {
   const { x, w, h } = lineas(c, [{ pts: pts.map(p => [p[0], p[1]]), color: '#5ab4ff', min: mn, max: mx, ancho: 2.5 }], x0, x1,
     { ejeY: [{ txt: Math.round(mx) + ' m', color: '#5ab4ff' }, { txt: Math.round(mn) + ' m', color: '#5ab4ff', fila: 1 }] });
   const px = d => 8 + (d - x0) / Math.max(1, x1 - x0) * (w - 16), py = a => 8 + (1 - (a - mn) / (mx - mn)) * (h - 16);
+  // relleno del terreno bajo la línea (cielo arriba, tierra abajo)
+  const cielo = x.createLinearGradient(0, 0, 0, h); cielo.addColorStop(0, 'rgba(90,180,255,.10)'); cielo.addColorStop(1, 'rgba(90,180,255,0)');
+  x.globalCompositeOperation = 'destination-over'; x.fillStyle = cielo; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over';
+  const tierra = x.createLinearGradient(0, 8, 0, h); tierra.addColorStop(0, 'rgba(120,170,90,.55)'); tierra.addColorStop(.6, 'rgba(110,90,60,.45)'); tierra.addColorStop(1, 'rgba(70,55,40,.35)');
+  x.fillStyle = tierra; x.beginPath(); x.moveTo(px(pts[0][0]), h); pts.forEach(p => x.lineTo(px(p[0]), py(p[1]))); x.lineTo(px(pts[pts.length - 1][0]), h); x.closePath(); x.fill();
+  x.strokeStyle = '#5ab4ff'; x.lineWidth = 2.5; x.lineJoin = 'round'; x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(px(p[0]), py(p[1])) : x.moveTo(px(p[0]), py(p[1]))); x.stroke();
   for (let i = 1; i < pts.length; i++) {
     const gr = pts[i][2]; if (gr == null || Math.abs(gr) < 2.5) continue;
     x.strokeStyle = gr < 0 ? '#3ecf6e' : '#ff5a4e'; x.lineWidth = 4; x.beginPath(); x.moveTo(px(pts[i - 1][0]), py(pts[i - 1][1])); x.lineTo(px(pts[i][0]), py(pts[i][1])); x.stroke();
   }
-  if (yo != null) { x.strokeStyle = '#ffcc33'; x.setLineDash([4, 4]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(px(yo), 8); x.lineTo(px(yo), h - 8); x.stroke(); x.setLineDash([]); }
+  if (yo != null) {
+    x.strokeStyle = '#ffcc33'; x.setLineDash([4, 4]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(px(yo), 8); x.lineTo(px(yo), h - 8); x.stroke(); x.setLineDash([]);
+    // tu altura y la pendiente de los últimos ~150 m
+    let j = 0; while (j < pts.length - 1 && pts[j + 1][0] <= yo) j++;
+    const a = pts[j][1]; let k = j; while (k > 0 && yo - pts[k][0] < 150) k--;
+    const pend = yo - pts[k][0] > 40 ? (a - pts[k][1]) / (yo - pts[k][0]) * 100 : null;
+    x.fillStyle = '#ffcc33'; x.beginPath(); x.arc(px(yo), py(a), 5, 0, 7); x.fill();
+    const txt = Math.round(a) + ' m' + (pend != null ? ' · ' + (pend > 0 ? '▲ ' : '▼ ') + Math.abs(pend).toFixed(1) + ' %' : '');
+    x.font = '600 12px system-ui'; const tw = x.measureText(txt).width + 10; x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(w - tw - 6, 6, tw, 18);
+    x.fillStyle = '#ffe08a'; x.textAlign = 'right'; x.fillText(txt, w - 11, 19);
+  }
 }
 // Mapa sin internet: el recorrido proyectado y coloreado por rendimiento
-const colorKml = (kml, cut) => cut ? '#5ab4ff' : kml == null ? '#6c7789' : kml >= 25 ? '#3ecf6e' : kml >= 15 ? '#ffc233' : '#ff5a4e';
+const colorKml = (kml, cut) => cut ? '#5ab4ff' : kml == null ? '#8a94a6' : kml >= 25 ? '#3ecf6e' : kml >= 20 ? '#b6e04a' : kml >= 15 ? '#ffc233' : kml >= 10 ? '#ff8a3c' : '#e8302a';
 let mapaSel = null;
+// Teselas del fondo: solo se piden por coordenada de tesela (x, y, z); el recorrido nunca sale del teléfono
+const FONDOS = {
+  calles: { url: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, zmax: 18, atr: '© OpenStreetMap', guardar: false },
+  sat: { url: (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/${z}/${y}/${x}.jpg`, zmax: 15, atr: 'Sentinel-2 cloudless · EOX', guardar: true }
+};
+const teselas = new Map(); let mapaUlt = null, mapaRedib = 0;
+const cacheMapas = ('caches' in window) ? caches.open('alto-mapas').catch(() => null) : Promise.resolve(null);
+function tesela(f, z, x, y) {
+  const k = f + '/' + z + '/' + x + '/' + y; let t = teselas.get(k);
+  if (t) return t.img;
+  t = { img: null }; teselas.set(k, t);
+  if (teselas.size > 400) { for (const kk of teselas.keys()) { teselas.delete(kk); if (teselas.size < 300) break; } }
+  const F = FONDOS[f], url = F.url(z, x, y);
+  (async () => {
+    if (!F.guardar) { const im = new Image(); im.decoding = 'async'; im.src = url; await im.decode(); t.img = im; }   // sin CORS: el canvas solo se muestra
+    else {
+    let blob = null; const cc = await cacheMapas;
+    if (cc) { const r = await cc.match(url).catch(() => null); if (r) blob = await r.blob(); }
+    if (!blob) { const r = await fetch(url, { mode: 'cors' }); if (!r.ok) throw 0; blob = await r.blob(); if (F.guardar && cc) cc.put(url, new Response(blob)).catch(() => {}); }
+    t.img = await createImageBitmap(blob); }
+    if (!mapaRedib) mapaRedib = requestAnimationFrame(() => { mapaRedib = 0; if (mapaUlt) dibujarMapa(...mapaUlt); });
+  })().catch(() => { setTimeout(() => teselas.delete(k), 30000); });
+  return null;
+}
+const mercX = lo => (lo + 180) / 360, mercY = la => { const s = Math.sin(rad(la)); return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI); };
 function dibujarMapa(pts, titulo, segs) {
+  mapaUlt = [pts, titulo, segs];
   $('mapaTit').textContent = titulo;
   const c = $('cMapa'), { x, w, h } = lineas(c, [], 0, 1);
-  const P = segs ? segs.map(sg => ({ la: sg.la, lo: sg.lo, k: sg.km > 0.05 && sg.L > 0 ? sg.km / sg.L : null, cut: sg.tt > 2 && sg.cut / sg.tt > 0.7 }))
-    : pts.map(p => ({ la: p.la, lo: p.lo, k: p.L > 0.00001 && p.d > 0 ? p.d / 1000 / p.L : null, cut: p.tt > 0.5 && p.cut / p.tt > 0.7 }));
-  if (P.length < 2) { x.fillStyle = '#6c7789'; x.font = '13px system-ui'; x.textAlign = 'center'; x.fillText('Sin recorrido todavía', w / 2, h / 2); return; }
-  const la0 = prom(P.map(p => p.la)), kx = Math.cos(rad(la0));
-  const X = P.map(p => p.lo * kx), Y = P.map(p => p.la), xmn = Math.min(...X), xmx = Math.max(...X), ymn = Math.min(...Y), ymx = Math.max(...Y);
-  const esc = Math.min((w - 24) / Math.max(1e-9, xmx - xmn), (h - 24) / Math.max(1e-9, ymx - ymn));
-  const ox = (w - (xmx - xmn) * esc) / 2, oy = (h - (ymx - ymn) * esc) / 2;
-  const px = i => ox + (X[i] - xmn) * esc, py = i => h - oy - (Y[i] - ymn) * esc;
-  x.lineWidth = 4; x.lineCap = 'round';
-  for (let i = 1; i < P.length; i++) { x.strokeStyle = colorKml(P[i].k, P[i].cut); x.beginPath(); x.moveTo(px(i - 1), py(i - 1)); x.lineTo(px(i), py(i)); x.stroke(); }
-  x.fillStyle = '#ffffff'; x.beginPath(); x.arc(px(0), py(0), 5, 0, 7); x.fill();
-  x.fillStyle = '#ffcc33'; x.beginPath(); x.arc(px(P.length - 1), py(P.length - 1), 6, 0, 7); x.fill();
+  const P = segs ? segs.map(sg => ({ la: sg.la, lo: sg.lo, k: sg.km > 0.05 && sg.L > 0 ? sg.km / sg.L : null, cut: sg.tt > 2 && sg.cut / sg.tt > 0.7, d: sg.km * 1000 }))
+    : pts.map(p => ({ la: p.la, lo: p.lo, k: p.L > 0.00001 && p.d > 0 ? p.d / 1000 / p.L : null, cut: p.tt > 0.5 && p.cut / p.tt > 0.7, d: p.d || 0 }));
+  const vivo = !segs && viaje.activo && pts === viaje.pts;
+  const fondo = $('mapaFondo').value;
+  if (P.length < 1 || (P.length < 2 && !vivo)) { x.fillStyle = '#6c7789'; x.font = '13px system-ui'; x.textAlign = 'center'; x.fillText('Sin recorrido todavía', w / 2, h / 2); return; }
+  const X = P.map(p => mercX(p.lo)), Y = P.map(p => mercY(p.la)), n = P.length;
+  // En curso: el mapa sigue tu posición y muestra los últimos ~2 km; si no, todo el recorrido
+  let i0 = 0;
+  if (vivo) { let d = 0; for (i0 = n - 1; i0 > 0 && d < 2000; i0--) d += P[i0].d; }
+  let xmn = Infinity, xmx = -Infinity, ymn = Infinity, ymx = -Infinity;
+  for (let i = i0; i < n; i++) { xmn = Math.min(xmn, X[i]); xmx = Math.max(xmx, X[i]); ymn = Math.min(ymn, Y[i]); ymx = Math.max(ymx, Y[i]); }
+  const mundoM = 40075016 * Math.cos(rad(P[n - 1].la)), minSpan = (vivo ? 700 : 400) / mundoM;
+  let cx = (xmn + xmx) / 2, cy = (ymn + ymx) / 2;
+  if (vivo) { cx = X[n - 1]; cy = Y[n - 1]; const rx = Math.max(cx - xmn, xmx - cx), ry = Math.max(cy - ymn, ymx - cy); xmn = cx - rx; xmx = cx + rx; ymn = cy - ry; ymx = cy + ry; }
+  const S = Math.min((w - 28) / Math.max(minSpan, xmx - xmn), (h - 28) / Math.max(minSpan, ymx - ymn));   // px por unidad de mundo
+  const px = i => w / 2 + (X[i] - cx) * S, py = i => h / 2 + (Y[i] - cy) * S;
+  if (fondo !== 'no') {
+    const F = FONDOS[fondo], z = clamp(Math.round(Math.log2(S / 256)), 2, F.zmax), N = 2 ** z, ts = S / N;
+    const tx0 = Math.floor((cx - w / 2 / S) * N), tx1 = Math.floor((cx + w / 2 / S) * N), ty0 = Math.floor((cy - h / 2 / S) * N), ty1 = Math.floor((cy + h / 2 / S) * N);
+    x.fillStyle = '#10141b'; x.fillRect(0, 0, w, h);
+    for (let ty = Math.max(0, ty0); ty <= Math.min(N - 1, ty1); ty++) for (let tx = tx0; tx <= tx1; tx++) {
+      const img = tesela(fondo, z, ((tx % N) + N) % N, ty); if (!img) continue;
+      x.drawImage(img, Math.floor(w / 2 + (tx / N - cx) * S), Math.floor(h / 2 + (ty / N - cy) * S), Math.ceil(ts) + 1, Math.ceil(ts) + 1);
+    }
+    x.fillStyle = fondo === 'calles' ? 'rgba(8,12,18,.42)' : 'rgba(8,12,18,.22)'; x.fillRect(0, 0, w, h);   // oscurece para que resalten los colores
+    x.fillStyle = 'rgba(0,0,0,.55)'; x.font = '10px system-ui'; const at = F.atr, aw = x.measureText(at).width + 8; x.fillRect(w - aw, h - 15, aw, 15);
+    x.fillStyle = '#c9d1dc'; x.textAlign = 'right'; x.fillText(at, w - 4, h - 4);
+  }
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  x.strokeStyle = 'rgba(0,0,0,.65)'; x.lineWidth = 8; x.beginPath(); for (let i = 0; i < n; i++) i ? x.lineTo(px(i), py(i)) : x.moveTo(px(i), py(i)); x.stroke();
+  x.lineWidth = 5;
+  for (let i = 1; i < n; i++) { x.strokeStyle = colorKml(P[i].k, P[i].cut); x.beginPath(); x.moveTo(px(i - 1), py(i - 1)); x.lineTo(px(i), py(i)); x.stroke(); }
+  x.fillStyle = '#ffffff'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.arc(px(0), py(0), 5, 0, 7); x.fill(); x.stroke();
+  // tu posición (o el final), con flecha de rumbo si hay movimiento
+  const k = n - 1, xa = px(k), ya = py(k);
+  let ang = null; for (let j = k - 1; j >= 0; j--) { const dx = px(k) - px(j), dy = py(k) - py(j); if (Math.hypot(dx, dy) > 6) { ang = Math.atan2(dy, dx); break; } }
+  x.fillStyle = 'rgba(255,204,51,.25)'; x.beginPath(); x.arc(xa, ya, 13, 0, 7); x.fill();
+  x.fillStyle = '#ffcc33'; x.strokeStyle = '#000'; x.lineWidth = 2;
+  if (ang != null) { x.save(); x.translate(xa, ya); x.rotate(ang); x.beginPath(); x.moveTo(10, 0); x.lineTo(-7, 7); x.lineTo(-3, 0); x.lineTo(-7, -7); x.closePath(); x.fill(); x.stroke(); x.restore(); }
+  else { x.beginPath(); x.arc(xa, ya, 6, 0, 7); x.fill(); x.stroke(); }
   // escala
-  const m = 1000 * (Math.pow(10, Math.floor(Math.log10(Math.max(0.1, (w / 4) / esc * 111.32))))) / 1000;
-  const kmEsc = m / 111.32, lpx = kmEsc * esc;
-  x.strokeStyle = '#a9b3c2'; x.lineWidth = 2; x.beginPath(); x.moveTo(10, h - 10); x.lineTo(10 + lpx, h - 10); x.stroke();
-  x.fillStyle = '#a9b3c2'; x.font = '11px system-ui'; x.textAlign = 'left'; x.fillText(m >= 1 ? m + ' km' : m * 1000 + ' m', 12, h - 14);
+  const mPx = 1 / S * mundoM, objetivo = w / 4 * mPx, b10 = Math.pow(10, Math.floor(Math.log10(objetivo))), m = b10 * [5, 2, 1].find(f => b10 * f <= objetivo), lpx = m / mPx;
+  x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(4, h - 24, lpx + 16, 20);
+  x.strokeStyle = '#e6ebf2'; x.lineWidth = 2; x.beginPath(); x.moveTo(10, h - 9); x.lineTo(10 + lpx, h - 9); x.stroke();
+  x.fillStyle = '#e6ebf2'; x.font = '11px system-ui'; x.textAlign = 'left'; x.fillText(m >= 1000 ? m / 1000 + ' km' : m + ' m', 12, h - 13);
 }
+$('mapaFondo').value = localStorage.getItem('sa_mapaFondo') || 'calles';
+$('mapaFondo').onchange = () => { localStorage.setItem('sa_mapaFondo', $('mapaFondo').value); if (mapaUlt) dibujarMapa(...mapaUlt); };
 async function listarRutas() {
   if (!rutas.length) return;
   let t = '<table><tr><th>Ruta</th><th>km</th><th>Pasadas</th><th>km/L</th><th></th></tr>';
@@ -2581,12 +2653,12 @@ function descargarCsvViaje(v) {
 // Google Earth: el recorrido sobre el terreno en 3D, con una "pared" cuya altura es el gasto (L/100 km) y su color el rendimiento
 function descargarKml(v) {
   const D = datosViaje(v), P = D.puntos; if (P.length < 2) return toast('El viaje no tiene puntos');
-  const col = { v: 'ff6ecf3e', a: 'ff33c2ff', r: 'ff4e5aff', c: 'ffffb45a', g: 'ff89776c' };
-  const clase = p => p.seg_en_movimiento > 0.5 && p.seg_sin_inyectar / p.seg_en_movimiento > 0.7 ? 'c' : p.km_l == null ? 'g' : p.km_l >= 25 ? 'v' : p.km_l >= 15 ? 'a' : 'r';
+  const col = { v: 'ff6ecf3e', l: 'ff4ae0b6', a: 'ff33c2ff', n: 'ff3c8aff', r: 'ff2a30e8', c: 'ffffb45a', g: 'ff89776c' };
+  const clase = p => p.seg_en_movimiento > 0.5 && p.seg_sin_inyectar / p.seg_en_movimiento > 0.7 ? 'c' : p.km_l == null ? 'g' : p.km_l >= 25 ? 'v' : p.km_l >= 20 ? 'l' : p.km_l >= 15 ? 'a' : p.km_l >= 10 ? 'n' : 'r';
   const alto = p => p.km_l ? clamp(100 / p.km_l * 8, 4, 160) : 4;
   const esc = t => String(t).replace(/[<&>]/g, c => ({ '<': '&lt;', '&': '&amp;', '>': '&gt;' }[c]));
   let k = '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>' + esc('Alto ' + new Date(v.f).toLocaleString('es-CL')) + '</name>\n' +
-    '<description>' + esc(D.km + ' km · ' + (D.km_l || '--') + ' km/L. Pared: altura = consumo (8 m por cada L/100 km). Verde >25 km/L, amarillo 15-25, rojo <15, celeste sin inyectar. Línea verde arriba: velocidad óptima.') + '</description>\n';
+    '<description>' + esc(D.km + ' km · ' + (D.km_l || '--') + ' km/L. Pared: altura = consumo (8 m por cada L/100 km). Verde >25 km/L, verde claro 20-25, amarillo 15-20, naranjo 10-15, rojo <10, celeste sin inyectar. Línea verde arriba: velocidad óptima.') + '</description>\n';
   for (const c in col) k += '<Style id="' + c + '"><LineStyle><color>' + col[c] + '</color><width>4</width></LineStyle><PolyStyle><color>' + col[c].replace(/^ff/, '99') + '</color></PolyStyle></Style>\n';
   k += '<Folder><name>Rendimiento</name>\n';
   let i = 1;
