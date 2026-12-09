@@ -486,7 +486,7 @@ header h1{cursor:pointer}
     </div>
   </div>
   <div class="card">
-    <div class="fila" style="align-items:center"><h2 id="mapaTit" style="flex:1;margin:0">Mapa del viaje</h2><select id="mapaFondo" class="sel" aria-label="Fondo del mapa"><option value="calles">Calles</option><option value="sat">Satélite</option><option value="no">Sin mapa</option></select></div>
+    <div class="fila" style="align-items:center"><h2 id="mapaTit" style="flex:1;margin:0">Mapa del viaje</h2><select id="mapaOri" class="sel" aria-label="Orientación del mapa" style="margin-right:6px"><option value="adelante">Hacia adelante</option><option value="norte">Norte arriba</option></select><select id="mapaFondo" class="sel" aria-label="Fondo del mapa"><option value="calles">Calles</option><option value="sat">Satélite</option><option value="no">Sin mapa</option></select></div>
     <canvas id="cMapa" height="300" style="margin-top:8px"></canvas>
     <div class="ley"><span style="color:#3ecf6e">más de 25 km/L</span><span style="color:#b6e04a">20–25</span><span style="color:#ffc233">15–20</span><span style="color:#ff8a3c">10–15</span><span style="color:#e8302a">menos de 10</span><span style="color:#5ab4ff">sin gastar (corte de inyección)</span></div>
     <div id="mapaDet"></div>
@@ -2301,7 +2301,7 @@ const FONDOS = {
   calles: { url: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, zmax: 18, atr: '© OpenStreetMap', guardar: false },
   sat: { url: (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/${z}/${y}/${x}.jpg`, zmax: 15, atr: 'Sentinel-2 cloudless · EOX', guardar: true }
 };
-const teselas = new Map(); let mapaUlt = null, mapaRedib = 0;
+const teselas = new Map(); let mapaUlt = null, mapaRedib = 0, mapaRot = null;
 const cacheMapas = ('caches' in window) ? caches.open('alto-mapas').catch(() => null) : Promise.resolve(null);
 function tesela(f, z, x, y) {
   const k = f + '/' + z + '/' + x + '/' + y; let t = teselas.get(k);
@@ -2331,40 +2331,61 @@ function dibujarMapa(pts, titulo, segs) {
   const fondo = $('mapaFondo').value;
   if (P.length < 1 || (P.length < 2 && !vivo)) { x.fillStyle = '#6c7789'; x.font = '13px system-ui'; x.textAlign = 'center'; x.fillText('Sin recorrido todavía', w / 2, h / 2); return; }
   const X = P.map(p => mercX(p.lo)), Y = P.map(p => mercY(p.la)), n = P.length;
-  // En curso: el mapa sigue tu posición y muestra los últimos ~2 km; si no, todo el recorrido
-  let i0 = 0;
-  if (vivo) { let d = 0; for (i0 = n - 1; i0 > 0 && d < 2000; i0--) d += P[i0].d; }
-  let xmn = Infinity, xmx = -Infinity, ymn = Infinity, ymx = -Infinity;
-  for (let i = i0; i < n; i++) { xmn = Math.min(xmn, X[i]); xmx = Math.max(xmx, X[i]); ymn = Math.min(ymn, Y[i]); ymx = Math.max(ymx, Y[i]); }
-  const mundoM = 40075016 * Math.cos(rad(P[n - 1].la)), minSpan = (vivo ? 700 : 400) / mundoM;
-  let cx = (xmn + xmx) / 2, cy = (ymn + ymx) / 2;
-  if (vivo) { cx = X[n - 1]; cy = Y[n - 1]; const rx = Math.max(cx - xmn, xmx - cx), ry = Math.max(cy - ymn, ymx - cy); xmn = cx - rx; xmx = cx + rx; ymn = cy - ry; ymx = cy + ry; }
-  const S = Math.min((w - 28) / Math.max(minSpan, xmx - xmn), (h - 28) / Math.max(minSpan, ymx - ymn));   // px por unidad de mundo
-  const px = i => w / 2 + (X[i] - cx) * S, py = i => h / 2 + (Y[i] - cy) * S;
+  // rumbo: de los últimos ~40 m recorridos (en el plano del mapa)
+  let ang = null; { let d = 0; for (let j = n - 2; j >= 0; j--) { d += P[j + 1].d; const dx = X[n - 1] - X[j], dy = Y[n - 1] - Y[j]; if (d >= 40 || j === 0) { if (dx || dy) ang = Math.atan2(dy, dx); break; } } }
+  const adelante = vivo && $('mapaOri').value === 'adelante';
+  const mundoM = 40075016 * Math.cos(rad(P[n - 1].la));
+  let cx, cy, S, ox = w / 2, oy = h / 2, rot = 0;
+  if (adelante) {
+    // tipo navegador: tú abajo al centro, lo que viene hacia arriba (~800 m a la vista), el mapa gira suave
+    cx = X[n - 1]; cy = Y[n - 1]; oy = h * 0.72; S = (h * 0.72) / (800 / mundoM);
+    if (ang != null) { const obj = -Math.PI / 2 - ang; if (mapaRot == null) mapaRot = obj; else { let dd = obj - mapaRot; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); mapaRot += dd * 0.45; } }
+    rot = mapaRot || 0;
+  } else {
+    mapaRot = null;
+    // En curso: sigue tu posición mostrando los últimos ~2 km; si no, todo el recorrido
+    let i0 = 0;
+    if (vivo) { let d = 0; for (i0 = n - 1; i0 > 0 && d < 2000; i0--) d += P[i0].d; }
+    let xmn = Infinity, xmx = -Infinity, ymn = Infinity, ymx = -Infinity;
+    for (let i = i0; i < n; i++) { xmn = Math.min(xmn, X[i]); xmx = Math.max(xmx, X[i]); ymn = Math.min(ymn, Y[i]); ymx = Math.max(ymx, Y[i]); }
+    const minSpan = (vivo ? 700 : 400) / mundoM;
+    cx = (xmn + xmx) / 2; cy = (ymn + ymx) / 2;
+    if (vivo) { cx = X[n - 1]; cy = Y[n - 1]; const rx = Math.max(cx - xmn, xmx - cx), ry = Math.max(cy - ymn, ymx - cy); xmn = cx - rx; xmx = cx + rx; ymn = cy - ry; ymx = cy + ry; }
+    S = Math.min((w - 28) / Math.max(minSpan, xmx - xmn), (h - 28) / Math.max(minSpan, ymx - ymn));   // px por unidad de mundo
+  }
+  const px = i => (X[i] - cx) * S, py = i => (Y[i] - cy) * S;
+  x.fillStyle = '#10141b'; if (fondo !== 'no') x.fillRect(0, 0, w, h);
+  x.save(); x.translate(ox, oy); x.rotate(rot);
   if (fondo !== 'no') {
-    const F = FONDOS[fondo], z = clamp(Math.round(Math.log2(S / 256)), 2, F.zmax), N = 2 ** z, ts = S / N;
-    const tx0 = Math.floor((cx - w / 2 / S) * N), tx1 = Math.floor((cx + w / 2 / S) * N), ty0 = Math.floor((cy - h / 2 / S) * N), ty1 = Math.floor((cy + h / 2 / S) * N);
-    x.fillStyle = '#10141b'; x.fillRect(0, 0, w, h);
+    const F = FONDOS[fondo], z = clamp(Math.round(Math.log2(S / 256)), 2, F.zmax), N = 2 ** z, ts = S / N, R = Math.hypot(w, h) / S;
+    const tx0 = Math.floor((cx - R) * N), tx1 = Math.floor((cx + R) * N), ty0 = Math.floor((cy - R) * N), ty1 = Math.floor((cy + R) * N);
     for (let ty = Math.max(0, ty0); ty <= Math.min(N - 1, ty1); ty++) for (let tx = tx0; tx <= tx1; tx++) {
       const img = tesela(fondo, z, ((tx % N) + N) % N, ty); if (!img) continue;
-      x.drawImage(img, Math.floor(w / 2 + (tx / N - cx) * S), Math.floor(h / 2 + (ty / N - cy) * S), Math.ceil(ts) + 1, Math.ceil(ts) + 1);
+      x.drawImage(img, Math.floor((tx / N - cx) * S), Math.floor((ty / N - cy) * S), Math.ceil(ts) + 1, Math.ceil(ts) + 1);
     }
-    x.fillStyle = fondo === 'calles' ? 'rgba(8,12,18,.42)' : 'rgba(8,12,18,.22)'; x.fillRect(0, 0, w, h);   // oscurece para que resalten los colores
-    x.fillStyle = 'rgba(0,0,0,.55)'; x.font = '10px system-ui'; const at = F.atr, aw = x.measureText(at).width + 8; x.fillRect(w - aw, h - 15, aw, 15);
-    x.fillStyle = '#c9d1dc'; x.textAlign = 'right'; x.fillText(at, w - 4, h - 4);
   }
   x.lineCap = 'round'; x.lineJoin = 'round';
   x.strokeStyle = 'rgba(0,0,0,.65)'; x.lineWidth = 8; x.beginPath(); for (let i = 0; i < n; i++) i ? x.lineTo(px(i), py(i)) : x.moveTo(px(i), py(i)); x.stroke();
-  x.lineWidth = 5;
+  x.restore();
+  if (fondo !== 'no') { x.fillStyle = fondo === 'calles' ? 'rgba(8,12,18,.42)' : 'rgba(8,12,18,.22)'; x.globalCompositeOperation = 'source-atop'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'source-over'; }
+  x.save(); x.translate(ox, oy); x.rotate(rot);
+  x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = 5;
   for (let i = 1; i < n; i++) { x.strokeStyle = colorKml(P[i].k, P[i].cut); x.beginPath(); x.moveTo(px(i - 1), py(i - 1)); x.lineTo(px(i), py(i)); x.stroke(); }
   x.fillStyle = '#ffffff'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.arc(px(0), py(0), 5, 0, 7); x.fill(); x.stroke();
-  // tu posición (o el final), con flecha de rumbo si hay movimiento
-  const k = n - 1, xa = px(k), ya = py(k);
-  let ang = null; for (let j = k - 1; j >= 0; j--) { const dx = px(k) - px(j), dy = py(k) - py(j); if (Math.hypot(dx, dy) > 6) { ang = Math.atan2(dy, dx); break; } }
-  x.fillStyle = 'rgba(255,204,51,.25)'; x.beginPath(); x.arc(xa, ya, 13, 0, 7); x.fill();
+  x.restore();
+  // tu posición (o el final), con flecha de rumbo
+  const xa = ox + (adelante ? 0 : px(n - 1)), ya = oy + (adelante ? 0 : py(n - 1)), angF = adelante ? -Math.PI / 2 : ang;
+  x.fillStyle = 'rgba(255,204,51,.25)'; x.beginPath(); x.arc(xa, ya, adelante ? 17 : 13, 0, 7); x.fill();
   x.fillStyle = '#ffcc33'; x.strokeStyle = '#000'; x.lineWidth = 2;
-  if (ang != null) { x.save(); x.translate(xa, ya); x.rotate(ang); x.beginPath(); x.moveTo(10, 0); x.lineTo(-7, 7); x.lineTo(-3, 0); x.lineTo(-7, -7); x.closePath(); x.fill(); x.stroke(); x.restore(); }
+  if (angF != null) { const k = adelante ? 1.4 : 1; x.save(); x.translate(xa, ya); x.rotate(angF); x.scale(k, k); x.beginPath(); x.moveTo(10, 0); x.lineTo(-7, 7); x.lineTo(-3, 0); x.lineTo(-7, -7); x.closePath(); x.fill(); x.stroke(); x.restore(); }
   else { x.beginPath(); x.arc(xa, ya, 6, 0, 7); x.fill(); x.stroke(); }
+  if (adelante) {   // brújula: dónde queda el norte
+    const bx = w - 22, by = 22; x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.arc(bx, by, 15, 0, 7); x.fill();
+    x.save(); x.translate(bx, by); x.rotate(rot); x.fillStyle = '#ff5a4e'; x.beginPath(); x.moveTo(0, -11); x.lineTo(5, 0); x.lineTo(-5, 0); x.closePath(); x.fill();
+    x.fillStyle = '#e6ebf2'; x.beginPath(); x.moveTo(0, 11); x.lineTo(5, 0); x.lineTo(-5, 0); x.closePath(); x.fill(); x.restore();
+    x.fillStyle = '#fff'; x.font = '700 9px system-ui'; x.textAlign = 'center';
+  }
+  if (fondo !== 'no') { const at = FONDOS[fondo].atr; x.fillStyle = 'rgba(0,0,0,.55)'; x.font = '10px system-ui'; const aw = x.measureText(at).width + 8; x.fillRect(w - aw, h - 15, aw, 15); x.fillStyle = '#c9d1dc'; x.textAlign = 'right'; x.fillText(at, w - 4, h - 4); }
   // escala
   const mPx = 1 / S * mundoM, objetivo = w / 4 * mPx, b10 = Math.pow(10, Math.floor(Math.log10(objetivo))), m = b10 * [5, 2, 1].find(f => b10 * f <= objetivo), lpx = m / mPx;
   x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(4, h - 24, lpx + 16, 20);
@@ -2372,6 +2393,8 @@ function dibujarMapa(pts, titulo, segs) {
   x.fillStyle = '#e6ebf2'; x.font = '11px system-ui'; x.textAlign = 'left'; x.fillText(m >= 1000 ? m / 1000 + ' km' : m + ' m', 12, h - 13);
 }
 $('mapaFondo').value = localStorage.getItem('sa_mapaFondo') || 'calles';
+$('mapaOri').value = localStorage.getItem('sa_mapaOri') || 'adelante';
+$('mapaOri').onchange = () => { localStorage.setItem('sa_mapaOri', $('mapaOri').value); mapaRot = null; if (mapaUlt) dibujarMapa(...mapaUlt); };
 $('mapaFondo').onchange = () => { localStorage.setItem('sa_mapaFondo', $('mapaFondo').value); if (mapaUlt) dibujarMapa(...mapaUlt); };
 async function listarRutas() {
   if (!rutas.length) return;
