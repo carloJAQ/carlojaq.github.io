@@ -27,7 +27,7 @@ header .top{display:flex;align-items:center;gap:12px;max-width:1100px;margin:aut
 header h1{font-size:22px;margin:0;flex:1;line-height:1.1}
 header small{display:block;font-weight:400;font-size:13px;opacity:.8}
 nav{display:flex;gap:4px;max-width:1100px;margin:12px auto 0;overflow-x:auto}
-nav button{flex:1;background:none;border:0;color:#fff;opacity:.75;padding:12px 10px;border-bottom:4px solid transparent;font-weight:700;min-height:48px;cursor:pointer;white-space:nowrap}
+nav button{flex:1 0 auto;background:none;border:0;color:#fff;opacity:.75;padding:12px 8px;font-size:15px;border-bottom:4px solid transparent;font-weight:700;min-height:48px;cursor:pointer;white-space:nowrap}
 nav button[aria-selected=true]{opacity:1;border-color:var(--acc)}
 main{max-width:1100px;margin:auto;padding:16px 16px 120px}
 h2{font-size:24px;margin:4px 0 12px;line-height:1.15}
@@ -130,6 +130,7 @@ fieldset.grp legend input{width:22px;height:22px;min-height:0}
   </div>
   <nav role="tablist">
    <button role="tab" data-v="ubic">Invernaderos</button>
+   <button role="tab" data-v="invitro">In vitro</button>
    <button role="tab" data-v="lotes">Material</button>
    <button role="tab" data-v="apps">Aplicaciones</button>
   </nav>
@@ -222,7 +223,7 @@ const db = DEMO ? mem : real;
 
 /* ---------- Estado ---------- */
 const S = {ubic:[], lotes:[], apps:[], au:[], al:[], arch:[]};
-let vista = 'ubic', detalle = null, filtroTipo = 'todos', filtroApp = 'todos', filtroInv = '', filtroMat = 'actual', busca = '';
+let vista = 'ubic', detalle = null, filtroLugar = 'todos', filtroApp = 'todos', filtroInv = '', filtroMat = 'actual', busca = '';
 let IX = {};
 
 async function cargar() {
@@ -352,8 +353,8 @@ function render() {
   const m = $('#main');
   if (detalle?.t==='ubic' && U(detalle.id)) m.innerHTML = vUbic(U(detalle.id));
   else if (detalle?.t==='lote' && L(detalle.id)) m.innerHTML = vLote(L(detalle.id));
-  else { detalle = null; m.innerHTML = vista==='ubic' ? vUbics() : vista==='lotes' ? vLotes() : vApps(); }
-  $('#fab').textContent = detalle?.t==='ubic' ? '+ Sembrar material' : detalle?.t==='lote' ? '+ Pasar a nueva resolución' : vista==='apps' ? '+ Nueva aplicación' : vista==='lotes' ? '+ Nuevo material' : '+ Agregar invernadero';
+  else { detalle = null; m.innerHTML = vista==='ubic' ? vUbics('invernadero') : vista==='invitro' ? vUbics('invitro') : vista==='lotes' ? vLotes() : vApps(); }
+  $('#fab').textContent = detalle?.t==='ubic' ? '+ Sembrar material' : detalle?.t==='lote' ? '+ Pasar a nueva resolución' : vista==='apps' ? '+ Nueva aplicación' : vista==='lotes' ? '+ Nuevo material' : vista==='invitro' ? '+ Agregar laboratorio' : '+ Agregar invernadero';
 }
 const chip = (grp, v, txt, cur) => `<button class="chip" data-chip="${grp}" data-val="${esc(v)}" aria-pressed="${cur===v}">${esc(txt)}</button>`;
 
@@ -362,13 +363,14 @@ function climaLinea() {
   return t ? `<p class="hint">Temperatura media últimos 7 días: Purranque ${t.afuera.toFixed(1).replace('.',',')} °C → invernadero aprox. <b>${t.dentro.toFixed(1).replace('.',',')} °C</b> (+${CLIMA.extra} °C).</p>`
            : `<p class="hint">Clima: ${esc(climaEstado)}. La fenología se estima solo por días.</p>`;
 }
-function vUbics() {
-  const list = S.ubic.filter(u => filtroTipo==='todos' || u.tipo===filtroTipo);
-  return `<h2>Invernaderos e in vitro</h2>
-  <div class="bar chips">${chip('tipo','todos','Todos',filtroTipo)}${chip('tipo','invernadero','Invernaderos',filtroTipo)}${chip('tipo','invitro','In vitro',filtroTipo)}</div>
-  ${climaLinea()}
+function vUbics(tipo) {
+  const list = S.ubic.filter(u => u.tipo===tipo), iv = tipo==='invitro';
+  const mat = iv ? S.lotes.filter(l => activo(l) && list.some(u=>u.id===l.ubicacion_id)).sort((a,b)=>natural(a.variedad,b.variedad)) : [];
+  return `<h2>${iv?'In vitro':'Invernaderos'}</h2>
+  ${iv?'':climaLinea()}
   <p class="hint">Toca para ver el detalle. Mantén presionado para editar o borrar.</p>
-  ${list.length ? `<div class="grid">${list.map(cardUbic).join('')}</div>` : `<div class="empty">Aún no hay ubicaciones. Usa “+ Agregar invernadero”.</div>`}`;
+  ${list.length ? `<div class="grid">${list.map(cardUbic).join('')}</div>` : `<div class="empty">Aún no hay ${iv?'laboratorios':'invernaderos'}. Usa “+ Agregar ${iv?'laboratorio':'invernadero'}”.</div>`}
+  ${iv && mat.length ? `<h3>Material in vitro vigente (${mat.length})</h3><div class="list">${mat.map(itemLote).join('')}</div>` : ''}`;
 }
 function cardUbic(u) {
   const ls = lotesEn(u.id), ap = appsDeU(u.id)[0];
@@ -428,11 +430,13 @@ function itemApp(a) {
 function vLotes() {
   const q = busca.trim().toLowerCase();
   const temps = [...new Set(S.lotes.map(l=>l.temporada).filter(Boolean))].sort().reverse();
-  const list = S.lotes.filter(l => (filtroMat==='todo' || (filtroMat==='actual' ? activo(l) && l.ubicacion_id : l.temporada===filtroMat))
+  const tipoDe = l => U(l.ubicacion_id)?.tipo || (/vitro/i.test(l.etapa||'') ? 'invitro' : 'invernadero');
+  const list = S.lotes.filter(l => (filtroLugar==='todos' || tipoDe(l)===filtroLugar) && (filtroMat==='todo' || (filtroMat==='actual' ? activo(l) && l.ubicacion_id : l.temporada===filtroMat))
     && (!q || [l.numero_control,l.control_origen,l.mantencion,l.cama,l.variedad,l.generacion,l.etapa,U(l.ubicacion_id)?.nombre].join(' ').toLowerCase().includes(q)));
   const listos = S.lotes.filter(l=>l.analisis_estado==='listo').length;
   return `<h2>Material y resoluciones SAG</h2>
   <div class="bar chips">${chip('mat','actual','Material actual',filtroMat)}${temps.map(t=>chip('mat',t,'Temporada '+t,filtroMat)).join('')}${chip('mat','todo','Todo',filtroMat)}</div>
+  <div class="bar chips">${chip('lugar','todos','Invernadero e in vitro',filtroLugar)}${chip('lugar','invernadero','Solo invernadero',filtroLugar)}${chip('lugar','invitro','Solo in vitro',filtroLugar)}</div>
   <div class="bar"><input type="search" id="busca" placeholder="Buscar variedad, N° de control, mantención…" value="${esc(busca)}"></div>
   <p class="hint">${list.length} de ${S.lotes.length} registros · ${listos} con análisis listo. Toca para ver la trazabilidad.</p>
   ${list.length ? `<div class="list">${list.map(itemLote).join('')}</div>` : `<div class="empty">${q?'Sin resultados.':'No hay registros en este filtro.'}</div>`}`;
@@ -642,7 +646,7 @@ main.addEventListener('contextmenu', e => { const c = e.target.closest('[data-lp
 main.addEventListener('click', async e => {
   if (tragar) { tragar = false; return; } lp = null;
   const t = e.target;
-  const ch = t.closest('[data-chip]'); if (ch) { const g = ch.dataset.chip; if (g==='tipo') filtroTipo = ch.dataset.val; else if (g==='app') filtroApp = ch.dataset.val; else filtroMat = ch.dataset.val; return render(); }
+  const ch = t.closest('[data-chip]'); if (ch) { const g = ch.dataset.chip; if (g==='lugar') filtroLugar = ch.dataset.val; else if (g==='app') filtroApp = ch.dataset.val; else filtroMat = ch.dataset.val; return render(); }
   if (t.closest('[data-back]')) { detalle = null; render(); return scrollTo(0,0); }
   const ed = t.closest('[data-edit]'); if (ed) { const [k,i] = ed.dataset.edit.split(':'); return editar(k,i); }
   const vf = t.closest('[data-ver]'); if (vf) return verArchivo(vf.dataset.ver);
@@ -688,7 +692,7 @@ document.querySelector('nav').addEventListener('click', e => { const b = e.targe
 $('#fab').addEventListener('click', () => {
   if (detalle?.t==='ubic') return formLote({ubicacion_id:detalle.id, fecha_plantacion:hoy(), unidad:'plántulas', especie:'Papa'});
   if (detalle?.t==='lote') return pasar(L(detalle.id));
-  if (vista==='ubic') formUbic(); else if (vista==='lotes') formLote({especie:'Papa'}); else formApp();
+  if (vista==='ubic') formUbic(); else if (vista==='invitro') formUbic({tipo:'invitro'}); else if (vista==='lotes') formLote({especie:'Papa'}); else formApp();
 });
 
 /* ---------- Entrada ---------- */
