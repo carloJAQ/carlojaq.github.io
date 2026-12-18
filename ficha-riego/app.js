@@ -849,6 +849,7 @@ const nube = {
       for (const r of rows) {
         const loc = await DB.get('fichas', r.id);
         if (r.borrado) {
+          if (loc && loc._sub !== loc.actualizado) continue; // cambios sin subir en este equipo: no se borra, se vuelve a subir
           if (loc) { for (const ft of await DB.fotosDe(r.id)) await DB.del('fotos', ft.id); await DB.del('fichas', r.id); cambios = true; if (cur && cur.id === r.id) cur = null; }
         } else if (!loc || r.actualizado > (loc.actualizado || 0)) {
           const f = { ...r.data, id: r.id, actualizado: r.actualizado, _sub: r.actualizado };
