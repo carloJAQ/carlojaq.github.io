@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Invernadero La Pampa</title>
+<meta name="theme-color" content="#1d4a2c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6f7f3,#0f1a13);--card:light-dark(#fff,#16241b);--ink:light-dark(#17211a,#e8efe9);
+ --mut:light-dark(#5b6b60,#9db0a3);--line:light-dark(#dde3dc,#2a3b30);
+ --g:#1d4a2c;--g2:light-dark(#e3efe5,#1e3526);--acc:#e0a526;--red:#c0392b;
+ --ok:light-dark(#1e7a3c,#5fd08a);--warn:light-dark(#9a6a00,#f0c15a)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--g);color:#fff;padding:14px 16px 0}
+header .top{display:flex;align-items:center;gap:12px;max-width:1100px;margin:auto}
+header h1{font-size:22px;margin:0;flex:1;line-height:1.1}
+header small{display:block;font-weight:400;font-size:13px;opacity:.8}
+nav{display:flex;gap:4px;max-width:1100px;margin:12px auto 0;overflow-x:auto}
+nav button{flex:1;background:none;border:0;color:#fff;opacity:.75;padding:12px 10px;border-bottom:4px solid transparent;font-weight:700;min-height:48px;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{opacity:1;border-color:var(--acc)}
+main{max-width:1100px;margin:auto;padding:16px 16px 120px}
+h2{font-size:24px;margin:4px 0 12px;line-height:1.15}
+h3{font-size:18px;margin:22px 0 8px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.bar input[type=search],.bar select{flex:1 1 180px}
+input,select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+textarea{min-height:80px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:10px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
+.btn.pri{background:var(--g);border-color:var(--g);color:#fff}
+.btn.del{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.fab{position:fixed;right:18px;bottom:22px;z-index:5;min-height:58px;padding:0 22px;border-radius:30px;box-shadow:0 6px 18px #0004;font-size:17px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:6px 14px;min-height:40px;cursor:pointer;font-weight:700}
+.chip[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative;transition:transform .15s}
+.card.press{transform:scale(.97);background:var(--g2)}
+.card h4{margin:0 0 4px;font-size:19px;line-height:1.2}
+.card .k{color:var(--mut);font-size:14px}
+.big{font-size:30px;font-weight:700;line-height:1.1}
+.row{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:12px;background:var(--g2);color:var(--ink)}
+.tag.listo{background:var(--ok);color:#fff}.tag.en_analisis{background:var(--acc);color:#1a1300}.tag.rechazado{background:var(--red);color:#fff}
+.tag.abono{background:#2f7d4b;color:#fff}.tag.fungicida{background:#3a5ba8;color:#fff}.tag.insecticida{background:#a8513a;color:#fff}.tag.otro{background:#666;color:#fff}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.item .r{text-align:end}
+.hint{color:var(--mut);font-size:14px;margin:6px 0 14px}
+.empty{padding:28px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:14px}
+.trace{display:flex;flex-direction:column;gap:0;margin:8px 0}
+.step{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px}
+.step .dot{display:flex;flex-direction:column;align-items:center}
+.step .dot i{width:16px;height:16px;border-radius:50%;background:var(--g);border:3px solid var(--g2);margin-top:16px;flex:none}
+.step .dot b{flex:1;width:3px;background:var(--line)}
+.step:last-child .dot b{background:transparent}
+.step .card{margin:6px 0}
+.step.cur .card{border-color:var(--g);border-width:2.5px}
+.back{background:none;border:0;color:var(--g);font-weight:700;padding:8px 0;cursor:pointer;min-height:44px;font-size:16px}
+:root:not([data-theme=light]) .back{color:light-dark(var(--g),#8fd3a4)}
+.dl{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:6px 14px;margin:8px 0}
+.dl dt{color:var(--mut)}.dl dd{margin:0;font-weight:700}
+dialog{border:0;border-radius:18px;padding:0;width:min(560px,94vw);max-height:92vh;background:var(--card);color:var(--ink);box-shadow:0 10px 40px #0006}
+dialog::backdrop{background:#0008}
+dialog form,dialog .in{padding:18px}
+dialog h3{margin:0 0 12px}
+label{display:block;font-weight:700;font-size:14px;margin:10px 0 4px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+@media(max-width:480px){.two{grid-template-columns:minmax(0,1fr)}}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.sheet{width:min(420px,94vw)}
+.sheet .in{display:flex;flex-direction:column;gap:8px}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:6px}
+.checks label{display:flex;gap:8px;align-items:center;margin:0;font-weight:400;font-size:16px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;min-height:46px;cursor:pointer}
+.checks input{width:22px;height:22px;min-height:0;flex:none}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#17211a;color:#fff;padding:12px 18px;border-radius:12px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+#login{min-height:100%;display:grid;place-items:center;padding:20px;background:var(--g)}
+#login .box{background:var(--card);border-radius:18px;padding:26px;width:min(400px,100%)}
+#login h1{margin:0 0 6px;font-size:28px;line-height:1.1}
+.age{font-weight:700;color:var(--g)}
+:root:not([data-theme=light]) .age{color:light-dark(var(--g),#8fd3a4)}
+.files{display:flex;flex-direction:column;gap:6px}
+.file{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px}
+.file span{overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:start;padding:8px;border-bottom:1px solid var(--line);font-size:15px}
+th{color:var(--mut);font-size:13px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+.tag.bioestimulante{background:#7a5c1e;color:#fff}.tag.desinfeccion{background:#555;color:#fff}
+.fen{height:8px;border-radius:4px;background:var(--line);margin:4px 0 2px;overflow:hidden}.fen i{display:block;height:100%;background:var(--g)}
+:root:not([data-theme=light]) .fen i{background:light-dark(var(--g),#8fd3a4)}
+details{margin-top:12px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;color:var(--mut)}
+fieldset.grp{border:1.5px solid var(--line);border-radius:12px;margin:10px 0 0;padding:6px 10px 10px}
+fieldset.grp legend label{display:flex;gap:8px;align-items:center;margin:0;font-size:16px;padding:0 4px}
+fieldset.grp legend input{width:22px;height:22px;min-height:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+ <form class="box" id="fLogin">
+  <h1>Invernadero La Pampa</h1>
+  <p class="hint">Invernaderos, in vitro, resoluciones SAG y aplicaciones.</p>
+  <label for="clave">Clave de acceso</label>
+  <input id="clave" type="password" autocomplete="current-password" required>
+  <p id="loginErr" class="hint" style="color:var(--red)"></p>
+  <div class="acts"><button class="btn pri" style="flex:1">Entrar</button></div>
+ </form>
+</div>
+
+<div id="app" hidden>
+ <header>
+  <div class="top">
+   <h1>Invernadero La Pampa<small id="sub">Cargando…</small></h1>
+   <button class="btn sm" id="bSalir" style="background:transparent;color:#fff;border-color:#fff6">Salir</button>
+  </div>
+  <nav role="tablist">
+   <button role="tab" data-v="ubic">Invernaderos</button>
+   <button role="tab" data-v="lotes">Material</button>
+   <button role="tab" data-v="apps">Aplicaciones</button>
+  </nav>
+ </header>
+ <main id="main"></main>
+ <button class="btn pri fab" id="fab">+ Agregar</button>
+</div>
+
+<dialog id="dlg"></dialog>
+<dialog id="sheet" class="sheet"></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+{
+/* ---------- Configuración ---------- */
+const SB_URL = 'https://gdrnstimuliiyxsmvujq.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdkcm5zdGltdWxpaXl4c212dWpxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5MzA0ODEsImV4cCI6MjExMDUwNjQ4MX0.iOvKRbX3zAsJRYGG_hM67kdL-3UGWMl1ZKEPAMjwaSk';
+const DEMO = /demo/.test(location.hash) || /[?&]demo/.test(location.search);
+const ETAPAS = ['In vitro / SAH','Invernadero','Minitubérculo','Campo'];
+const TIPOS_APP = {abono:'Abono',bioestimulante:'Bioestimulante',fungicida:'Fungicida',insecticida:'Insecticida',desinfeccion:'Desinfección',otro:'Otro'};
+const ANALISIS = {pendiente:'Pendiente',en_analisis:'En análisis',listo:'Listo',rechazado:'Rechazado'};
+
+/* ---------- Utilidades ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const hoy = () => { const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const fmt = s => s ? s.slice(8,10)+'-'+s.slice(5,7)+'-'+s.slice(0,4) : '—';
+const dias = (a,b=hoy()) => a ? Math.round((Date.parse(b)-Date.parse(a))/864e5) : null;
+const edad = f => { const d = dias(f); if (d==null) return ''; if (d<0) return 'en '+(-d)+' días'; return d+' días · '+(d/7).toFixed(1).replace('.',',')+' sem'; };
+const num = n => n==null || n==='' ? '' : Number(n).toLocaleString('es-CL');
+const toast = m => { const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('on'),2600); };
+const store = { get:k=>{try{return localStorage.getItem(k)}catch{return null}}, set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}} };
+const natural = (a,b) => String(a||'').localeCompare(String(b||''),'es',{numeric:true});
+
+/* ---------- Acceso a datos ---------- */
+let clave = store.get('gv_clave') || '';
+const META_ARCH = 'id,lote_id,mantencion,nombre,descripcion,mime,tamano,creado';
+function rest(path, opt={}) {
+  return fetch(SB_URL+'/rest/v1/'+path, {...opt, headers:{apikey:SB_KEY, Authorization:'Bearer '+SB_KEY, 'Content-Type':'application/json', 'x-gv-clave':clave, ...(opt.headers||{})}})
+    .then(async r => { const t = await r.text(); if (!r.ok) { let m = r.statusText; try { m = JSON.parse(t).message || m; } catch {} throw new Error(m); } return t ? JSON.parse(t) : null; });
+}
+const real = {
+  check: () => rest('rpc/gv_check', {method:'POST', body:'{}'}),
+  all: (t, cols='*') => rest(t+'?select='+cols),
+  ins: (t, rows) => rest(t, {method:'POST', body:JSON.stringify(rows), headers:{Prefer:'return=representation'}}),
+  upd: (t, id, p) => rest(t+'?id=eq.'+id, {method:'PATCH', body:JSON.stringify(p), headers:{Prefer:'return=representation'}}),
+  del: (t, f, v) => rest(t+'?'+f+'=eq.'+encodeURIComponent(v), {method:'DELETE'}),
+  archivo: id => rest('gv_archivos?select=datos&id=eq.'+id).then(r => r[0]?.datos),
+};
+/* Modo demostración: datos en memoria, para probar sin tocar la nube */
+const mem = (() => {
+  const D = {gv_ubicaciones:[], gv_lotes:[], gv_archivos:[], gv_aplicaciones:[], gv_aplicacion_ubic:[], gv_aplicacion_lote:[]};
+  const id = () => crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
+  const pick = (r, cols) => cols==='*' ? {...r} : Object.fromEntries(cols.split(',').map(c=>[c,r[c]]));
+  const api = {
+    check: async () => true,
+    all: async (t, cols='*') => D[t].map(r => pick(r, cols)),
+    ins: async (t, rows) => rows.map(r => { const n = {id:id(), creado:new Date().toISOString(), ...r}; D[t].push(n); return n; }),
+    upd: async (t, i, p) => { const r = D[t].find(x=>x.id===i); Object.assign(r, p); return [r]; },
+    del: async (t, f, v) => {
+      const gone = D[t].filter(r => r[f]===v); D[t] = D[t].filter(r => r[f]!==v);
+      for (const g of gone) {
+        if (t==='gv_ubicaciones') { D.gv_aplicacion_ubic = D.gv_aplicacion_ubic.filter(x=>x.ubicacion_id!==g.id); D.gv_lotes.forEach(l=>{ if(l.ubicacion_id===g.id) l.ubicacion_id=null; }); }
+        if (t==='gv_lotes') { D.gv_archivos = D.gv_archivos.filter(x=>x.lote_id!==g.id); D.gv_aplicacion_lote = D.gv_aplicacion_lote.filter(x=>x.lote_id!==g.id); D.gv_lotes.forEach(l=>{ if(l.origen_id===g.id) l.origen_id=null; }); }
+        if (t==='gv_aplicaciones') { D.gv_aplicacion_ubic = D.gv_aplicacion_ubic.filter(x=>x.aplicacion_id!==g.id); D.gv_aplicacion_lote = D.gv_aplicacion_lote.filter(x=>x.aplicacion_id!==g.id); }
+      }
+    },
+    archivo: async i => D.gv_archivos.find(x=>x.id===i)?.datos,
+  };
+  api.seed = async () => {
+    const d = n => { const x = new Date(); x.setDate(x.getDate()-n); return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate()); };
+    const u = await api.ins('gv_ubicaciones', [
+      {nombre:'Invernadero 1',tipo:'invernadero',orden:1},{nombre:'Invernadero 2',tipo:'invernadero',orden:2},{nombre:'Laboratorio in vitro',tipo:'invitro',orden:3}]);
+    const [a] = await api.ins('gv_lotes', [{numero_control:'2-10-05-2026-G0-10001',mantencion:'1001',generacion:'G0',control_origen:'1-01-02-2025-G0-9000',fecha_resolucion:d(220),fecha_plantacion:d(220),etapa:'In vitro / SAH',especie:'Papa',variedad:'Variedad A',cantidad:10,unidad:'Plántulas In Vitro',prod_proyectada:200,ubicacion_id:u[2].id,analisis_estado:'pendiente'}]);
+    const [b] = await api.ins('gv_lotes', [{numero_control:'2-10-07-2026-G0-10002',mantencion:'1002',generacion:'G0',control_origen:a.numero_control,origen_id:a.id,fecha_resolucion:d(160),fecha_plantacion:d(160),etapa:'In vitro / SAH',especie:'Papa',variedad:'Variedad A',cantidad:200,unidad:'Plantas SAH',prod_proyectada:2600,ubicacion_id:u[2].id,analisis_estado:'pendiente'}]);
+    const ls = await api.ins('gv_lotes', [
+      {numero_control:'2-01-09-2026-G1-10003',mantencion:'1003',generacion:'G1',control_origen:b.numero_control,origen_id:b.id,fecha_resolucion:d(105),fecha_plantacion:d(100),etapa:'Invernadero',especie:'Papa',variedad:'Variedad A',cama:'1',cantidad:2600,unidad:'Otros',prod_proyectada:4000,ubicacion_id:u[0].id,analisis_estado:'listo',fecha_analisis:d(20),resultado_analisis:'Negativo'},
+      {numero_control:'2-05-09-2026-G1-10004',mantencion:'1003',generacion:'G1',fecha_resolucion:d(105),fecha_plantacion:d(96),etapa:'Invernadero',especie:'Papa',variedad:'Variedad B',cama:'2',cantidad:2400,unidad:'Otros',ubicacion_id:u[0].id,analisis_estado:'pendiente'},
+      {numero_control:'2-01-10-2026-G1-10005',mantencion:'1004',generacion:'G1',fecha_resolucion:d(70),fecha_plantacion:d(70),etapa:'Invernadero',especie:'Papa',variedad:'Variedad C',cama:'1 a 4',cantidad:9000,unidad:'Otros',ubicacion_id:u[1].id,analisis_estado:'pendiente'}]);
+    const ap = await api.ins('gv_aplicaciones', [
+      {fecha:d(3),tipo:'fungicida',producto:'Fungicida X',dosis:'20 mL',agua:'15 L',como:'Mojar parejo. Ocupar EPP'},
+      {fecha:d(10),tipo:'abono',producto:'Nitrato de calcio',dosis:'300 g por cama',agua:'6 L por cama',como:'Al cuello, en zigzag'}]);
+    await api.ins('gv_aplicacion_lote', [...ls.map(l=>({aplicacion_id:ap[0].id, lote_id:l.id})), {aplicacion_id:ap[1].id, lote_id:ls[0].id}]);
+    await api.ins('gv_aplicacion_ubic', [{aplicacion_id:ap[0].id,ubicacion_id:u[0].id},{aplicacion_id:ap[0].id,ubicacion_id:u[1].id},{aplicacion_id:ap[1].id,ubicacion_id:u[0].id}]);
+  };
+  return api;
+})();
+const db = DEMO ? mem : real;
+
+/* ---------- Estado ---------- */
+const S = {ubic:[], lotes:[], apps:[], au:[], al:[], arch:[]};
+let vista = 'ubic', detalle = null, filtroTipo = 'todos', filtroApp = 'todos', filtroInv = '', filtroMat = 'actual', busca = '';
+let IX = {};
+
+async function cargar() {
+  const [ubic, lotes, apps, au, al, arch] = await Promise.all([
+    db.all('gv_ubicaciones'), db.all('gv_lotes'), db.all('gv_aplicaciones'), db.all('gv_aplicacion_ubic'), db.all('gv_aplicacion_lote'), db.all('gv_archivos', META_ARCH)]);
+  ubic.sort((a,b)=>(a.orden-b.orden)||natural(a.nombre,b.nombre));
+  lotes.sort((a,b)=>String(b.fecha_plantacion||'').localeCompare(a.fecha_plantacion||'') || natural(a.variedad,b.variedad));
+  apps.sort((a,b)=>b.fecha.localeCompare(a.fecha) || String(b.creado).localeCompare(a.creado));
+  Object.assign(S, {ubic, lotes, apps, au, al, arch});
+  /* índices para que todo sea rápido */
+  IX = {hijos:{}, appsU:{}, appsL:{}, lotesA:{}, ubicsA:{}};
+  for (const l of lotes) if (l.origen_id) (IX.hijos[l.origen_id] ||= []).push(l);
+  for (const x of au) { (IX.appsU[x.ubicacion_id] ||= new Set()).add(x.aplicacion_id); (IX.ubicsA[x.aplicacion_id] ||= new Set()).add(x.ubicacion_id); }
+  for (const x of al) { (IX.appsL[x.lote_id] ||= new Set()).add(x.aplicacion_id); (IX.lotesA[x.aplicacion_id] ||= new Set()).add(x.lote_id); }
+  $('#sub').textContent = DEMO ? 'Modo demostración (los datos no se guardan)' : S.ubic.length+' ubicaciones · '+S.lotes.length+' registros SAG · '+S.apps.length+' aplicaciones';
+  render();
+}
+async function hacer(fn, ok) {
+  try { await fn(); if (ok) toast(ok); await cargar(); return true; }
+  catch (e) { toast('Error: '+e.message); return false; }
+}
+const U = id => S.ubic.find(x=>x.id===id);
+const L = id => S.lotes.find(x=>x.id===id);
+const A = id => S.apps.find(x=>x.id===id);
+const hijos = lid => IX.hijos[lid] || [];
+const activo = l => !hijos(l.id).length;
+const appsDeU = uid => S.apps.filter(a => IX.appsU[uid]?.has(a.id));
+const appsDeL = lid => S.apps.filter(a => IX.appsL[lid]?.has(a.id));
+const lotesEn = (uid, soloActivos=true) => S.lotes.filter(l=>l.ubicacion_id===uid && (!soloActivos || activo(l))).sort((a,b)=>natural(a.cama,b.cama) || natural(a.variedad,b.variedad));
+const camasInv = () => S.ubic.filter(u=>u.tipo==='invernadero').map(u=>({u, ls:lotesEn(u.id)}));
+const tit = l => l ? (l.variedad || l.numero_control || 'Sin nombre') : '';
+const sag = l => [l.generacion, l.numero_control?'N° '+l.numero_control:'', l.mantencion?'Mantención '+l.mantencion:''].filter(Boolean).join(' · ');
+const docsDe = l => S.arch.filter(f => f.lote_id===l.id || (l.mantencion && f.mantencion===l.mantencion && !f.lote_id));
+const corto = n => n.replace('Invernadero ','Inv. ');
+
+/* ---------- Clima y fenología (aproximada) ----------
+   Temperatura diaria de Purranque (Open-Meteo) + 5 °C por estar dentro del invernadero.
+   Grados-día base 7 °C, tope 30 °C. Se necesitan unos 10 grados-día por día de ciclo. */
+const CLIMA = {lat:-40.91, lon:-73.16, extra:5, base:7, tope:30, gdPorDia:10};
+const CICLO_LARGO = ['Cabrita','Murta Ojuda','Cabra','Michuñe Negra Ojuda'];
+const cicloDe = l => l.ciclo_dias || (CICLO_LARGO.includes(l.variedad) ? 130 : 95);
+let TEMP = {};            // fecha -> [máx, mín] afuera
+let climaEstado = 'sin datos';
+const masDias = (f, n) => { const d = new Date(Date.parse(f)+n*864e5); return d.toISOString().slice(0,10); };
+async function cargarClima() {
+  const desde = S.lotes.filter(l=>l.cama && l.fecha_plantacion && activo(l)).map(l=>l.fecha_plantacion).sort()[0];
+  if (!desde) return;
+  try { const c = JSON.parse(store.get('gv_clima')||'null'); if (c && c.dia===hoy() && c.desde<=desde) { TEMP = c.t; climaEstado = 'ok'; return; } } catch {}
+  const pide = async url => { const r = await fetch(url); if (!r.ok) throw new Error(r.status); return (await r.json()).daily; };
+  const q = `latitude=${CLIMA.lat}&longitude=${CLIMA.lon}&daily=temperature_2m_max,temperature_2m_min&timezone=America%2FSantiago`;
+  const t = {};
+  const mete = d => d?.time?.forEach((f,i) => { const a = d.temperature_2m_max[i], b = d.temperature_2m_min[i]; if (a!=null && b!=null) t[f] = [a,b]; });
+  try {
+    const finArch = masDias(hoy(), -6);
+    if (desde < finArch) mete(await pide(`https://archive-api.open-meteo.com/v1/archive?${q}&start_date=${desde}&end_date=${finArch}`));
+    mete(await pide(`https://api.open-meteo.com/v1/forecast?${q}&past_days=14&forecast_days=1`));
+    TEMP = t; climaEstado = 'ok';
+    store.set('gv_clima', JSON.stringify({dia:hoy(), desde, t}));
+  } catch (e) { climaEstado = 'sin conexión al clima'; }
+}
+function gradosDia(desde) {
+  let gd = 0, n = 0, faltan = 0;
+  for (let f = desde; f < hoy(); f = masDias(f,1)) {
+    const x = TEMP[f];
+    if (!x) { faltan++; continue; }
+    const media = (x[0]+x[1])/2 + CLIMA.extra;
+    gd += Math.max(0, Math.min(media, CLIMA.tope) - CLIMA.base); n++;
+  }
+  return n ? gd * (n+faltan)/n : null;   /* si faltan días, se completa con el promedio */
+}
+const ETAPAS_FEN = [
+  [0.12,'Brotación y emergencia'],
+  [0.35,'Crecimiento vegetativo'],
+  [0.50,'Inicio de tuberización'],
+  [0.80,'Llenado de tubérculos'],
+  [1.00,'Maduración (senescencia)'],
+  [Infinity,'Madura: lista para cosecha'],
+];
+function fenologia(l) {
+  if (!l.cama || !l.fecha_plantacion || !activo(l)) return null;
+  const d = dias(l.fecha_plantacion); if (d < 0) return null;
+  const ciclo = cicloDe(l), gd = gradosDia(l.fecha_plantacion), total = ciclo * CLIMA.gdPorDia;
+  const frac = gd!=null ? gd/total : d/ciclo;
+  /* días que faltan según el calor: grados-día que faltan / ritmo de los últimos 14 días */
+  let faltanCalor = null;
+  if (gd!=null) { const r = ritmo(); if (r) faltanCalor = Math.max(0, Math.round((total-gd)/r)); }
+  return {d, ciclo, faltan: ciclo - d, faltanCalor, gd, frac, etapa: ETAPAS_FEN.find(e=>frac < e[0])[1], cosecha: masDias(l.fecha_plantacion, ciclo)};
+}
+function ritmo() {
+  const fs = Object.keys(TEMP).filter(f=>f<hoy()).sort().slice(-14); if (!fs.length) return null;
+  return fs.reduce((s,f)=>s+Math.max(0, Math.min((TEMP[f][0]+TEMP[f][1])/2+CLIMA.extra, CLIMA.tope)-CLIMA.base),0)/fs.length;
+}
+function tempUltimos(n=7) {
+  const fs = Object.keys(TEMP).filter(f=>f<hoy()).sort().slice(-n); if (!fs.length) return null;
+  const m = fs.reduce((s,f)=>s+(TEMP[f][0]+TEMP[f][1])/2,0)/fs.length;
+  return {afuera:m, dentro:m+CLIMA.extra, max:Math.max(...fs.map(f=>TEMP[f][0]))+CLIMA.extra};
+}
+const barra = f => `<div class="fen"><i style="width:${Math.min(100,Math.round(f*100))}%"></i></div>`;
+function fenTxt(l, largo) {
+  const f = fenologia(l); if (!f) return '';
+  const cal = f.faltan>0 ? 'faltan '+f.faltan+' días por calendario' : (f.faltan===0?'cumple el ciclo hoy':'cumplió el ciclo hace '+(-f.faltan)+(f.faltan===-1?' día':' días'));
+  const resto = f.faltanCalor==null ? cal : (f.faltanCalor>0 ? '~'+f.faltanCalor+' días por temperatura · '+cal : 'ciclo térmico cumplido · '+cal);
+  return `<div class="k"><b>${esc(f.etapa)}</b> · ${resto} (ciclo ${f.ciclo} d)</div>${barra(f.frac)}`
+   + (largo ? `<div class="k">${f.gd!=null?Math.round(f.gd)+' de '+f.ciclo*CLIMA.gdPorDia+' grados-día ('+Math.round(f.frac*100)+'%)':'Por días (sin datos de clima)'} · cosecha por calendario ${fmt(f.cosecha)}${f.faltanCalor!=null?' · por temperatura ~'+fmt(masDias(hoy(),f.faltanCalor)):''}</div>` : '');
+}
+
+/* Dónde se hizo una aplicación, en palabras cortas */
+function donde(a) {
+  const ls = [...(IX.lotesA[a.id]||[])].map(L).filter(Boolean);
+  const us = [...(IX.ubicsA[a.id]||[])].map(U).filter(Boolean).sort((x,y)=>x.orden-y.orden);
+  if (!us.length && !ls.length) return 'Lugar por confirmar';
+  const inv = S.ubic.filter(u=>u.tipo==='invernadero');
+  const parts = us.map(u => {
+    const mios = ls.filter(l=>l.ubicacion_id===u.id);
+    const existian = S.lotes.filter(l=>l.ubicacion_id===u.id && l.cama!=null && (!l.fecha_plantacion || l.fecha_plantacion<=a.fecha));
+    if (!mios.length) return {u, txt:corto(u.nombre)+' (general)', full:true};
+    if (mios.length >= existian.length) return {u, txt:corto(u.nombre)+' completo', full:true};
+    return {u, txt:corto(u.nombre)+': '+mios.sort((x,y)=>natural(x.cama,y.cama)).map(tit).join(', '), full:false};
+  });
+  if (inv.length && parts.length===inv.length && parts.every(p=>p.full) && parts.every(p=>!p.txt.includes('general'))) return 'Todos los invernaderos';
+  return parts.map(p=>p.txt).join(' · ');
+}
+
+/* ---------- Vistas ---------- */
+function render() {
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected', b.dataset.v===vista));
+  const m = $('#main');
+  if (detalle?.t==='ubic' && U(detalle.id)) m.innerHTML = vUbic(U(detalle.id));
+  else if (detalle?.t==='lote' && L(detalle.id)) m.innerHTML = vLote(L(detalle.id));
+  else { detalle = null; m.innerHTML = vista==='ubic' ? vUbics() : vista==='lotes' ? vLotes() : vApps(); }
+  $('#fab').textContent = detalle?.t==='ubic' ? '+ Sembrar material' : detalle?.t==='lote' ? '+ Pasar a nueva resolución' : vista==='apps' ? '+ Nueva aplicación' : vista==='lotes' ? '+ Nuevo material' : '+ Agregar invernadero';
+}
+const chip = (grp, v, txt, cur) => `<button class="chip" data-chip="${grp}" data-val="${esc(v)}" aria-pressed="${cur===v}">${esc(txt)}</button>`;
+
+function climaLinea() {
+  const t = tempUltimos();
+  return t ? `<p class="hint">Temperatura media últimos 7 días: Purranque ${t.afuera.toFixed(1).replace('.',',')} °C → invernadero aprox. <b>${t.dentro.toFixed(1).replace('.',',')} °C</b> (+${CLIMA.extra} °C).</p>`
+           : `<p class="hint">Clima: ${esc(climaEstado)}. La fenología se estima solo por días.</p>`;
+}
+function vUbics() {
+  const list = S.ubic.filter(u => filtroTipo==='todos' || u.tipo===filtroTipo);
+  return `<h2>Invernaderos e in vitro</h2>
+  <div class="bar chips">${chip('tipo','todos','Todos',filtroTipo)}${chip('tipo','invernadero','Invernaderos',filtroTipo)}${chip('tipo','invitro','In vitro',filtroTipo)}</div>
+  ${climaLinea()}
+  <p class="hint">Toca para ver el detalle. Mantén presionado para editar o borrar.</p>
+  ${list.length ? `<div class="grid">${list.map(cardUbic).join('')}</div>` : `<div class="empty">Aún no hay ubicaciones. Usa “+ Agregar invernadero”.</div>`}`;
+}
+function cardUbic(u) {
+  const ls = lotesEn(u.id), ap = appsDeU(u.id)[0];
+  const edades = ls.map(l=>dias(l.fecha_plantacion)).filter(x=>x!=null);
+  const plantas = ls.reduce((s,l)=>s+(+l.cantidad||0),0);
+  const mn = Math.min(...edades), mx = Math.max(...edades);
+  return `<div class="card" data-open="ubic:${u.id}" data-lp="ubic:${u.id}">
+    <span class="tag">${u.tipo==='invitro'?'In vitro':'Invernadero'}</span>
+    <h4 style="margin-top:6px">${esc(u.nombre)}</h4>
+    <div class="row"><span class="big">${ls.length}</span><span class="k">${u.tipo==='invitro'?'lotes vigentes':(ls.length===1?'variedad':'variedades')}${plantas?' · '+num(plantas)+(u.tipo==='invitro'?' unid.':' plántulas'):''}</span></div>
+    <div class="k">${edades.length ? 'Edad: <span class="age">'+mn+(mx!==mn?'–'+mx:'')+' días</span>' : 'Sin material vigente'}</div>
+    ${(()=>{ const fs = ls.map(fenologia).filter(Boolean); if (!fs.length) return ''; const et = [...new Set(fs.map(f=>f.etapa))]; return `<div class="k">Estado: <b>${esc(et.join(' / '))}</b></div>`; })()}
+    <div class="k">Última aplicación: ${ap ? fmt(ap.fecha)+' · '+esc(ap.producto) : '—'}</div>
+  </div>`;
+}
+function vUbic(u) {
+  const ls = lotesEn(u.id), viejos = lotesEn(u.id,false).filter(l=>!activo(l)), ap = appsDeU(u.id);
+  return `<button class="back" data-back>← Volver</button>
+  <h2>${esc(u.nombre)} <span class="tag">${u.tipo==='invitro'?'In vitro':'Invernadero'}</span></h2>
+  ${u.notas?`<p>${esc(u.notas)}</p>`:''}
+  <div class="bar"><button class="btn sm" data-edit="ubic:${u.id}">Editar</button></div>
+  ${u.tipo==='invernadero'?climaLinea():''}
+  <h3>Material actual (${ls.length})</h3>
+  ${ls.length ? `<div class="list">${ls.map(itemLote).join('')}</div>` : `<div class="empty">Nada sembrado aquí todavía.</div>`}
+  ${viejos.length?`<details><summary>Material ya traspasado a otra resolución (${viejos.length})</summary><div class="list" style="margin-top:8px">${viejos.map(itemLote).join('')}</div></details>`:''}
+  <h3>Aplicaciones (${ap.length})</h3>
+  ${listaCorta(ap, 'Sin aplicaciones registradas.')}`;
+}
+function listaCorta(ap, vacio) {
+  if (!ap.length) return `<div class="empty">${vacio}</div>`;
+  const N = 8;
+  return `<div class="list">${ap.slice(0,N).map(itemApp).join('')}</div>`
+    + (ap.length>N ? `<details><summary>Ver ${ap.length-N} aplicaciones anteriores</summary><div class="list" style="margin-top:8px">${ap.slice(N).map(itemApp).join('')}</div></details>` : '');
+}
+function itemLote(l) {
+  const u = U(l.ubicacion_id), h = hijos(l.id);
+  return `<div class="card item" data-open="lote:${l.id}" data-lp="lote:${l.id}">
+   <div><h4>${esc(tit(l))}${l.generacion?` <span class="tag">${esc(l.generacion)}</span>`:''}</h4>
+    <div class="k">${u?esc(u.nombre):'Sin ubicación'}${l.cama?' · cama '+esc(l.cama):''}${l.cantidad?' · '+num(l.cantidad)+' '+esc(l.unidad||''):''}</div>
+    <div class="k">${l.fecha_plantacion?(l.cama?'Siembra ':'Fecha ')+fmt(l.fecha_plantacion)+(activo(l)?' · <span class="age">'+edad(l.fecha_plantacion)+'</span>':''):'Sin fecha'}</div>
+    ${fenTxt(l,false)}
+    ${l.numero_control?`<div class="k">N° ${esc(l.numero_control)}${l.mantencion?' · Mant. '+esc(l.mantencion):''}</div>`:''}
+    ${h.length?`<div class="k">→ Pasó a ${h.map(x=>esc(x.numero_control||tit(x))).join(', ')}</div>`:''}</div>
+   <div class="r"><span class="tag ${l.analisis_estado}">${ANALISIS[l.analisis_estado]}</span></div>
+  </div>`;
+}
+function itemApp(a) {
+  return `<div class="card item" data-lp="app:${a.id}">
+   <div><h4>${esc(a.producto)} <span class="tag ${a.tipo}">${TIPOS_APP[a.tipo]||a.tipo}</span></h4>
+    <div class="k">${[a.dosis, a.agua?'en '+a.agua:''].filter(Boolean).map(esc).join(' ')}</div>
+    <div class="k"><b>${esc(donde(a))}</b></div>
+    ${a.como?`<div class="k">${esc(a.como)}</div>`:''}
+    ${a.notas?`<div class="k"><i>${esc(a.notas)}</i></div>`:''}</div>
+   <div class="r"><b>${fmt(a.fecha)}</b><div class="k">${dias(a.fecha)===0?'hoy':dias(a.fecha)>0?'hace '+dias(a.fecha)+' d':'programada'}</div></div>
+  </div>`;
+}
+function vLotes() {
+  const q = busca.trim().toLowerCase();
+  const temps = [...new Set(S.lotes.map(l=>l.temporada).filter(Boolean))].sort().reverse();
+  const list = S.lotes.filter(l => (filtroMat==='todo' || (filtroMat==='actual' ? activo(l) && l.ubicacion_id : l.temporada===filtroMat))
+    && (!q || [l.numero_control,l.control_origen,l.mantencion,l.cama,l.variedad,l.generacion,l.etapa,U(l.ubicacion_id)?.nombre].join(' ').toLowerCase().includes(q)));
+  const listos = S.lotes.filter(l=>l.analisis_estado==='listo').length;
+  return `<h2>Material y resoluciones SAG</h2>
+  <div class="bar chips">${chip('mat','actual','Material actual',filtroMat)}${temps.map(t=>chip('mat',t,'Temporada '+t,filtroMat)).join('')}${chip('mat','todo','Todo',filtroMat)}</div>
+  <div class="bar"><input type="search" id="busca" placeholder="Buscar variedad, N° de control, mantención…" value="${esc(busca)}"></div>
+  <p class="hint">${list.length} de ${S.lotes.length} registros · ${listos} con análisis listo. Toca para ver la trazabilidad.</p>
+  ${list.length ? `<div class="list">${list.map(itemLote).join('')}</div>` : `<div class="empty">${q?'Sin resultados.':'No hay registros en este filtro.'}</div>`}`;
+}
+function cadena(l) {
+  const up = []; let c = l; const seen = new Set();
+  while (c && !seen.has(c.id)) { seen.add(c.id); up.unshift(c); c = L(c.origen_id); }
+  return up;
+}
+function descend(l, out=[]) { for (const h of hijos(l.id)) { out.push(h); descend(h, out); } return out; }
+function vLote(l) {
+  const up = cadena(l), down = descend(l), u = U(l.ubicacion_id), raiz = up[0];
+  const files = docsDe(l), aps = appsDeL(l.id);
+  const paso = (x, cur) => `<div class="step ${cur?'cur':''}"><div class="dot"><i></i><b></b></div>
+    <div class="card" data-open="lote:${x.id}"><h4>${esc(x.numero_control||tit(x))} ${x.generacion?`<span class="tag">${esc(x.generacion)}</span>`:''}</h4>
+     <div class="k">${esc(tit(x))}${x.cantidad?' · '+num(x.cantidad)+' '+esc(x.unidad||''):''}${x.prod_proyectada?' → '+num(x.prod_proyectada)+' proy.':''}</div>
+     <div class="k">${x.fecha_plantacion?(x.cama?'Siembra ':'Fecha ')+fmt(x.fecha_plantacion):''}${x.mantencion?' · Mant. '+esc(x.mantencion):''}${U(x.ubicacion_id)?' · '+esc(U(x.ubicacion_id).nombre)+(x.cama?' cama '+esc(x.cama):''):''}</div></div></div>`;
+  const externo = raiz.control_origen ? `<div class="step"><div class="dot"><i style="background:var(--mut)"></i><b></b></div>
+    <div class="card" style="cursor:default"><h4>${esc(raiz.control_origen)}</h4><div class="k">Origen (declaración anterior no cargada)</div></div></div>` : '';
+  return `<button class="back" data-back>← Volver</button>
+  <h2>${esc(tit(l))} <span class="tag ${l.analisis_estado}">${ANALISIS[l.analisis_estado]}</span></h2>
+  <div class="bar"><button class="btn sm" data-edit="lote:${l.id}">Editar</button></div>
+  <dl class="dl">
+   <dt>N° control SAG</dt><dd>${esc(l.numero_control||'—')}</dd>
+   <dt>Generación</dt><dd>${esc(l.generacion||'—')}</dd>
+   <dt>Mantención SAG</dt><dd>${esc(l.mantencion||'—')}${l.fecha_ingreso?' · ingreso '+fmt(l.fecha_ingreso):''}${l.temporada?' · temporada '+esc(l.temporada):''}</dd>
+   <dt>Viene de</dt><dd>${esc(l.control_origen||'—')}</dd>
+   <dt>Ubicación</dt><dd>${u?esc(u.nombre):'—'}${l.cama?' · cama '+esc(l.cama):''}</dd>
+   <dt>Cantidad</dt><dd>${l.cantidad?num(l.cantidad)+' '+esc(l.unidad||''):'—'}${l.prod_proyectada?' · producción proyectada '+num(l.prod_proyectada):''}</dd>
+   <dt>${l.cama?'Siembra (real)':'Fecha'}</dt><dd>${fmt(l.fecha_plantacion)}${l.fecha_plantacion&&activo(l)?' · <span class="age">'+edad(l.fecha_plantacion)+'</span>':''}</dd>
+   ${fenologia(l)?`<dt>Estado aprox.</dt><dd>${fenTxt(l,true)}</dd>`:''}
+   <dt>Fecha declarada</dt><dd>${fmt(l.fecha_resolucion)}</dd>
+   <dt>Análisis</dt><dd>${ANALISIS[l.analisis_estado]}${l.fecha_analisis?' · '+fmt(l.fecha_analisis):''}${l.resultado_analisis?'<br><span style="font-weight:400">'+esc(l.resultado_analisis)+'</span>':''}</dd>
+   ${l.notas?`<dt>Notas</dt><dd style="font-weight:400">${esc(l.notas)}</dd>`:''}
+  </dl>
+  <h3>Trazabilidad del material</h3>
+  <div class="trace">${externo}${up.map(x=>paso(x, x.id===l.id)).join('')}${down.map(x=>paso(x,false)).join('')}</div>
+  <h3>Documentos (${files.length})</h3>
+  <div class="files">${files.map(f=>`<div class="file"><span>${esc(f.descripcion||f.nombre)} <span class="k">${Math.round(f.tamano/1024)} KB</span></span>
+    <span><button class="btn sm" data-ver="${f.id}">Abrir</button>${f.lote_id?` <button class="btn sm" data-delfile="${f.id}">Quitar</button>`:''}</span></div>`).join('')}</div>
+  <div class="bar" style="margin-top:8px"><label class="btn sm" style="margin:0">Adjuntar PDF o foto<input type="file" id="adj" accept="application/pdf,image/*" multiple hidden></label></div>
+  ${l.cama||aps.length?`<h3>Aplicaciones en esta cama (${aps.length})</h3>${listaCorta(aps,'Sin aplicaciones.')}`:''}`;
+}
+function vApps() {
+  const list = S.apps.filter(a => (filtroApp==='todos' || a.tipo===filtroApp) && (!filtroInv || IX.ubicsA[a.id]?.has(filtroInv)));
+  const inv = S.ubic.filter(u=>u.tipo==='invernadero');
+  return `<h2>Aplicaciones</h2>
+  <div class="bar chips">${chip('app','todos','Todas',filtroApp)}${Object.entries(TIPOS_APP).map(([k,v])=>chip('app',k,v,filtroApp)).join('')}</div>
+  <div class="bar"><select id="fInv" aria-label="Filtrar por invernadero"><option value="">Todos los invernaderos</option>${inv.map(u=>`<option value="${u.id}" ${filtroInv===u.id?'selected':''}>${esc(u.nombre)}</option>`).join('')}</select></div>
+  <p class="hint">${list.length} aplicaciones. Cada una queda en las camas marcadas. Mantén presionado para editar, repetir o borrar.</p>
+  ${list.length ? `<div class="list">${list.map(itemApp).join('')}</div>` : `<div class="empty">Sin aplicaciones en este filtro.</div>`}`;
+}
+
+/* ---------- Formularios ---------- */
+const dlg = $('#dlg');
+const opt = (v, t, cur) => `<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(t)}</option>`;
+function abrirForm(html, onSave) {
+  dlg.innerHTML = `<form method="dialog" id="frm">${html}<div class="acts"><button type="button" class="btn" data-cerrar>Cancelar</button><button class="btn pri">Guardar</button></div></form>`;
+  dlg.showModal();
+  $('#frm').onsubmit = async e => {
+    e.preventDefault();
+    const fd = Object.fromEntries(new FormData(e.target));
+    for (const k in fd) if (typeof fd[k]==='string') { fd[k]=fd[k].trim(); if (fd[k]==='') fd[k]=null; }
+    const b = e.target.querySelector('.pri'); b.disabled = true; b.textContent = 'Guardando…';
+    if (await onSave(fd, e.target)) dlg.close(); else { b.disabled=false; b.textContent='Guardar'; }
+  };
+}
+const lista = (id, vals) => `<datalist id="${id}">${[...new Set(vals.filter(Boolean))].map(e=>`<option value="${esc(e)}">`).join('')}</datalist>`;
+function formUbic(u={}) {
+  abrirForm(`<h3>${u.id?'Editar':'Nueva'} ubicación</h3>
+   <label for="f_n">Nombre</label><input id="f_n" name="nombre" required value="${esc(u.nombre)}" placeholder="Ej: Invernadero 5">
+   <div class="two"><div><label for="f_t">Tipo</label><select id="f_t" name="tipo">${opt('invernadero','Invernadero',u.tipo)}${opt('invitro','In vitro',u.tipo)}</select></div>
+   <div><label for="f_o">Orden en la lista</label><input id="f_o" name="orden" type="number" value="${esc(u.orden ?? S.ubic.length+1)}"></div></div>
+   <label for="f_no">Notas</label><textarea id="f_no" name="notas">${esc(u.notas)}</textarea>`,
+   fd => { fd.orden = +fd.orden||0; return hacer(() => u.id ? db.upd('gv_ubicaciones',u.id,fd) : db.ins('gv_ubicaciones',[fd]), 'Guardado'); });
+}
+function formLote(l={}) {
+  const ubOpts = opt('', '— Sin ubicación —', l.ubicacion_id||'') + S.ubic.map(u=>opt(u.id,u.nombre,l.ubicacion_id)).join('');
+  const orOpts = opt('', '— Ninguno / externo —', l.origen_id||'') + S.lotes.filter(x=>x.id!==l.id).sort((a,b)=>natural(a.variedad,b.variedad)||String(b.fecha_plantacion).localeCompare(a.fecha_plantacion))
+    .map(x=>opt(x.id, tit(x)+(x.numero_control?' · '+x.numero_control:''), l.origen_id)).join('');
+  abrirForm(`<h3>${l.id?'Editar':'Nuevo'} material</h3>
+   <div class="two">
+   <div><label for="f_va">Variedad</label><input id="f_va" name="variedad" list="dl_var" required value="${esc(l.variedad)}"></div>
+   <div><label for="f_ge">Generación</label><input id="f_ge" name="generacion" list="dl_gen" value="${esc(l.generacion)}"></div>
+   <div><label for="f_nc">N° de control SAG</label><input id="f_nc" name="numero_control" value="${esc(l.numero_control)}"></div>
+   <div><label for="f_mt">Mantención SAG</label><input id="f_mt" name="mantencion" list="dl_mant" value="${esc(l.mantencion)}"></div>
+   </div>
+   <label for="f_or">Viene del material</label><select id="f_or" name="origen_id">${orOpts}</select>
+   <div class="two">
+   <div><label for="f_co">N° control de origen</label><input id="f_co" name="control_origen" value="${esc(l.control_origen)}"></div>
+   <div><label for="f_tp">Temporada</label><input id="f_tp" name="temporada" list="dl_temp" value="${esc(l.temporada)}"></div>
+   <div><label for="f_ub">Ubicación</label><select id="f_ub" name="ubicacion_id">${ubOpts}</select></div>
+   <div><label for="f_cm">Cama</label><input id="f_cm" name="cama" value="${esc(l.cama)}"></div>
+   <div><label for="f_fp">Fecha de siembra (real)</label><input id="f_fp" type="date" name="fecha_plantacion" value="${esc(l.fecha_plantacion)}"></div>
+   <div><label for="f_fr">Fecha declarada SAG</label><input id="f_fr" type="date" name="fecha_resolucion" value="${esc(l.fecha_resolucion)}"></div>
+   <div><label for="f_ca">Cantidad</label><input id="f_ca" name="cantidad" type="number" step="any" inputmode="decimal" value="${esc(l.cantidad)}"></div>
+   <div><label for="f_un">Unidad</label><input id="f_un" name="unidad" list="dl_uni" value="${esc(l.unidad??'plántulas')}"></div>
+   <div><label for="f_pp">Producción proyectada</label><input id="f_pp" name="prod_proyectada" type="number" step="any" inputmode="decimal" value="${esc(l.prod_proyectada)}"></div>
+   <div><label for="f_ci">Ciclo (días)</label><input id="f_ci" name="ciclo_dias" type="number" inputmode="numeric" value="${esc(l.ciclo_dias ?? (l.variedad ? cicloDe(l) : ''))}"></div>
+   <div><label for="f_et">Etapa</label><input id="f_et" name="etapa" list="dl_eta" value="${esc(l.etapa)}"></div>
+   <div><label for="f_an">Análisis</label><select id="f_an" name="analisis_estado">${Object.entries(ANALISIS).map(([k,v])=>opt(k,v,l.analisis_estado||'pendiente')).join('')}</select></div>
+   <div><label for="f_fa">Fecha análisis</label><input id="f_fa" type="date" name="fecha_analisis" value="${esc(l.fecha_analisis)}"></div>
+   </div>
+   <label for="f_ra">Resultado análisis</label><input id="f_ra" name="resultado_analisis" value="${esc(l.resultado_analisis)}">
+   <label for="f_nl">Notas</label><textarea id="f_nl" name="notas">${esc(l.notas)}</textarea>
+   ${lista('dl_var',S.lotes.map(x=>x.variedad))}${lista('dl_gen',['G0','G1','G2',...S.lotes.map(x=>x.generacion)])}${lista('dl_mant',S.lotes.map(x=>x.mantencion))}
+   ${lista('dl_temp',S.lotes.map(x=>x.temporada))}${lista('dl_uni',['plántulas','Plántulas In Vitro','Plantas SAH','Otros','tubérculos',...S.lotes.map(x=>x.unidad)])}${lista('dl_eta',[...ETAPAS,...S.lotes.map(x=>x.etapa)])}`,
+   fd => { for (const k of ['cantidad','prod_proyectada','ciclo_dias']) fd[k] = fd[k]==null?null:+fd[k];
+     if (fd.origen_id && !fd.control_origen) fd.control_origen = L(fd.origen_id)?.numero_control || null;
+     return hacer(async () => { if (l.id) await db.upd('gv_lotes',l.id,fd); else { const [n] = await db.ins('gv_lotes',[fd]); if (detalle?.t==='lote') detalle = {t:'lote', id:n.id}; } }, 'Guardado'); });
+}
+function formApp(a={}) {
+  const nueva = !a.id && !a._copia;
+  const selL = a.id||a._copia ? new Set(IX.lotesA[a.id||a._copia]||[]) : new Set(camasInv().flatMap(g=>g.ls.map(l=>l.id)));
+  const selU = a.id||a._copia ? new Set(IX.ubicsA[a.id||a._copia]||[]) : new Set();
+  const grupos = camasInv().map(({u, ls}) => `<fieldset class="grp" data-u="${u.id}"><legend><label><input type="checkbox" data-gu="${u.id}"> ${esc(u.nombre)}</label></legend>
+     <div class="checks">${ls.map(l=>`<label><input type="checkbox" name="l_${l.id}" data-u="${u.id}" ${selL.has(l.id)?'checked':''}> ${esc(tit(l))}${l.cama?` <span class="k">cama ${esc(l.cama)}</span>`:''}</label>`).join('')}
+     <label><input type="checkbox" name="u_${u.id}" data-u="${u.id}" data-general ${selU.has(u.id) && ![...selL].some(id=>L(id)?.ubicacion_id===u.id)?'checked':''}> <span>Todo el invernadero (general)</span></label></div></fieldset>`).join('');
+  abrirForm(`<h3>${a.id?'Editar':'Nueva'} aplicación</h3>
+   <div class="two"><div><label for="f_af">Fecha</label><input id="f_af" type="date" name="fecha" required value="${esc(a.fecha||hoy())}"></div>
+   <div><label for="f_at">Tipo</label><select id="f_at" name="tipo">${Object.entries(TIPOS_APP).map(([k,v])=>opt(k,v,a.tipo||'abono')).join('')}</select></div></div>
+   <label for="f_ap">Producto</label><input id="f_ap" name="producto" list="dl_prod" required value="${esc(a.producto)}">
+   <div class="two"><div><label for="f_ad">Cantidad / dosis</label><input id="f_ad" name="dosis" value="${esc(a.dosis)}" placeholder="Ej: 45 cc + 45 cc"></div>
+   <div><label for="f_ag">Agua</label><input id="f_ag" name="agua" value="${esc(a.agua)}" placeholder="Ej: 15 L"></div></div>
+   <label for="f_ac">Cómo</label><input id="f_ac" name="como" value="${esc(a.como)}" placeholder="Ej: Mojar parejo. Ocupar EPP">
+   <div class="two"><div><label for="f_ar">Responsable</label><input id="f_ar" name="responsable" value="${esc(a.responsable)}"></div>
+   <div><label for="f_an2">Notas</label><input id="f_an2" name="notas" value="${esc(a.notas)}"></div></div>
+   <label>Dónde se aplicó</label>
+   <div class="chips"><button type="button" class="chip" data-todos="1">Todas las camas</button><button type="button" class="chip" data-todos="0">Ninguna</button></div>
+   ${grupos || '<p class="hint">Primero agrega invernaderos.</p>'}
+   ${lista('dl_prod',S.apps.map(x=>x.producto))}`,
+   fd => {
+     const ls = Object.keys(fd).filter(k=>k.startsWith('l_')).map(k=>k.slice(2));
+     const us = new Set([...Object.keys(fd).filter(k=>k.startsWith('u_')).map(k=>k.slice(2)), ...ls.map(id=>L(id)?.ubicacion_id).filter(Boolean)]);
+     const row = {fecha:fd.fecha, tipo:fd.tipo, producto:fd.producto, dosis:fd.dosis, agua:fd.agua, como:fd.como, responsable:fd.responsable, notas:fd.notas};
+     return hacer(async () => {
+       let id = a.id;
+       if (id) { await db.upd('gv_aplicaciones', id, row); await db.del('gv_aplicacion_ubic','aplicacion_id',id); await db.del('gv_aplicacion_lote','aplicacion_id',id); }
+       else id = (await db.ins('gv_aplicaciones',[row]))[0].id;
+       if (ls.length) await db.ins('gv_aplicacion_lote', ls.map(l=>({aplicacion_id:id, lote_id:l})));
+       if (us.size) await db.ins('gv_aplicacion_ubic', [...us].map(u=>({aplicacion_id:id, ubicacion_id:u})));
+       store.set('gv_resp', fd.responsable||'');
+     }, 'Aplicación guardada en '+ls.length+' cama(s)');
+   });
+  if (nueva) $('#f_ar').value = store.get('gv_resp') || '';
+  syncGrupos();
+}
+function syncGrupos() {
+  dlg.querySelectorAll('[data-gu]').forEach(g => {
+    const cs = [...dlg.querySelectorAll(`input[data-u="${g.dataset.gu}"]:not([data-general])`)];
+    const n = cs.filter(c=>c.checked).length;
+    g.checked = cs.length>0 && n===cs.length; g.indeterminate = n>0 && n<cs.length;
+  });
+}
+
+/* ---------- Mantener presionado: editar / borrar ---------- */
+const sheet = $('#sheet');
+const NOMBRE = {ubic:u=>U(u)?.nombre, lote:l=>tit(L(l))+(L(l)?.cama?' · cama '+L(l).cama:'')+(L(l)?.numero_control?' · '+L(l).numero_control:''), app:a=>{const x=A(a);return x&&x.producto+' ('+fmt(x.fecha)+')';}};
+function menu(kind, id) {
+  navigator.vibrate?.(30);
+  sheet.innerHTML = `<div class="in"><h3>${esc(NOMBRE[kind](id))}</h3>
+   <button class="btn" data-m="edit">Editar</button>
+   ${kind==='lote'?'<button class="btn" data-m="pasar">Pasar a nueva resolución</button>':''}
+   ${kind==='app'?'<button class="btn" data-m="dup">Repetir hoy (mismas camas)</button>':''}
+   <button class="btn del" data-m="del">Borrar</button>
+   <button class="btn" data-m="x">Cancelar</button></div>`;
+  sheet.showModal();
+  sheet.onclick = e => {
+    const m = e.target.closest('[data-m]')?.dataset.m; if (e.target===sheet) return sheet.close(); if (!m) return;
+    sheet.close();
+    if (m==='edit') editar(kind, id);
+    if (m==='pasar') pasar(L(id));
+    if (m==='dup') { const a = A(id); formApp({...a, id:undefined, _copia:a.id, fecha:hoy(), notas:null}); }
+    if (m==='del') confirmarBorrar(kind, id);
+  };
+}
+function editar(kind, id) { if (kind==='ubic') formUbic(U(id)); if (kind==='lote') formLote(L(id)); if (kind==='app') formApp(A(id)); }
+function pasar(l) { formLote({origen_id:l.id, control_origen:l.numero_control, especie:l.especie, variedad:l.variedad, cantidad:l.prod_proyectada||l.cantidad, temporada:l.temporada, analisis_estado:'pendiente', fecha_plantacion:hoy()}); }
+function confirmarBorrar(kind, id) {
+  const extra = kind==='ubic' ? 'El material que estaba aquí quedará sin ubicación.' : kind==='lote' ? 'También se borran sus documentos propios y se quita de las aplicaciones.' : 'Se quita de todas las camas.';
+  sheet.innerHTML = `<div class="in"><h3>¿Borrar “${esc(NOMBRE[kind](id))}”?</h3><p>${extra} No se puede deshacer.</p>
+   <button class="btn del" data-m="si">Sí, borrar</button><button class="btn" data-m="x">Cancelar</button></div>`;
+  sheet.showModal();
+  sheet.onclick = async e => {
+    const m = e.target.closest('[data-m]')?.dataset.m; if (e.target===sheet) return sheet.close(); if (!m) return;
+    sheet.close();
+    if (m==='si') { const t = {ubic:'gv_ubicaciones', lote:'gv_lotes', app:'gv_aplicaciones'}[kind];
+      if (detalle?.id===id) detalle = null;
+      await hacer(() => db.del(t,'id',id), 'Borrado'); }
+  };
+}
+let lp = null, tragar = false;
+const main = $('#main');
+main.addEventListener('pointerdown', e => {
+  tragar = false;
+  const c = e.target.closest('[data-lp]'); if (!c || e.button>0) return;
+  c.classList.add('press');
+  lp = {c, x:e.clientX, y:e.clientY, fired:false, t:setTimeout(() => { tragar = true; lp = null; c.classList.remove('press'); const [k,i] = c.dataset.lp.split(':'); menu(k,i); }, 550)};
+});
+const cancelLp = () => { if (lp) { clearTimeout(lp.t); lp.c?.classList.remove('press'); } };
+main.addEventListener('pointermove', e => { if (lp && Math.hypot(e.clientX-lp.x, e.clientY-lp.y) > 10) cancelLp(); });
+main.addEventListener('pointerup', cancelLp); main.addEventListener('pointercancel', cancelLp);
+main.addEventListener('contextmenu', e => { const c = e.target.closest('[data-lp]'); if (!c) return; e.preventDefault();
+  if (sheet.open) return; cancelLp(); lp = null; const [k,i] = c.dataset.lp.split(':'); menu(k,i); });
+
+/* ---------- Clics ---------- */
+main.addEventListener('click', async e => {
+  if (tragar) { tragar = false; return; } lp = null;
+  const t = e.target;
+  const ch = t.closest('[data-chip]'); if (ch) { const g = ch.dataset.chip; if (g==='tipo') filtroTipo = ch.dataset.val; else if (g==='app') filtroApp = ch.dataset.val; else filtroMat = ch.dataset.val; return render(); }
+  if (t.closest('[data-back]')) { detalle = null; render(); return scrollTo(0,0); }
+  const ed = t.closest('[data-edit]'); if (ed) { const [k,i] = ed.dataset.edit.split(':'); return editar(k,i); }
+  const vf = t.closest('[data-ver]'); if (vf) return verArchivo(vf.dataset.ver);
+  const df = t.closest('[data-delfile]'); if (df) { const f = S.arch.find(x=>x.id===df.dataset.delfile);
+    sheet.innerHTML = `<div class="in"><h3>¿Quitar “${esc(f.nombre)}”?</h3><button class="btn del" data-m="si">Sí, quitar</button><button class="btn" data-m="x">Cancelar</button></div>`;
+    sheet.showModal(); sheet.onclick = ev => { const m = ev.target.closest('[data-m]')?.dataset.m; if (ev.target===sheet) return sheet.close(); if (!m) return; sheet.close(); if (m==='si') hacer(()=>db.del('gv_archivos','id',f.id),'Documento quitado'); };
+    return; }
+  const op = t.closest('[data-open]'); if (op) { const [k,i] = op.dataset.open.split(':'); detalle = {t:k, id:i}; render(); scrollTo(0,0); }
+});
+main.addEventListener('input', e => { if (e.target.id==='busca') { busca = e.target.value; const p = e.target.selectionStart; render(); const s=$('#busca'); s.focus(); s.setSelectionRange(p,p); } });
+main.addEventListener('change', async e => {
+  if (e.target.id==='fInv') { filtroInv = e.target.value; return render(); }
+  if (e.target.id !== 'adj') return;
+  const lid = detalle.id, fs = [...e.target.files];
+  for (const f of fs) {
+    if (f.size > 6e6) { toast(f.name+': máximo 6 MB'); continue; }
+    const datos = await new Promise((ok,ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ko; r.readAsDataURL(f); });
+    toast('Subiendo '+f.name+'…');
+    await hacer(() => db.ins('gv_archivos', [{lote_id:lid, nombre:f.name, mime:f.type||'application/octet-stream', tamano:f.size, datos}]).then(()=>{}), 'Documento adjuntado');
+  }
+});
+async function verArchivo(id) {
+  const f = S.arch.find(x=>x.id===id); toast('Abriendo…');
+  try {
+    const b64 = await db.archivo(id); const bin = atob(b64); const u8 = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u8], {type:f.mime}));
+    const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener';
+    if (!/pdf|image/.test(f.mime)) a.download = f.nombre;
+    document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 60000);
+  } catch (e) { toast('No se pudo abrir: '+e.message); }
+}
+dlg.addEventListener('click', e => {
+  if (e.target.closest('[data-cerrar]')) dlg.close();
+  const td = e.target.closest('[data-todos]'); if (td) { dlg.querySelectorAll('.grp input[name]').forEach(c=>c.checked = td.dataset.todos==='1' && !c.hasAttribute('data-general')); syncGrupos(); }
+});
+dlg.addEventListener('change', e => {
+  const g = e.target.closest('[data-gu]');
+  if (g) dlg.querySelectorAll(`input[data-u="${g.dataset.gu}"]:not([data-general])`).forEach(c=>c.checked = g.checked);
+  syncGrupos();
+});
+document.querySelector('nav').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; vista = b.dataset.v; detalle = null; render(); });
+$('#fab').addEventListener('click', () => {
+  if (detalle?.t==='ubic') return formLote({ubicacion_id:detalle.id, fecha_plantacion:hoy(), unidad:'plántulas', especie:'Papa'});
+  if (detalle?.t==='lote') return pasar(L(detalle.id));
+  if (vista==='ubic') formUbic(); else if (vista==='lotes') formLote({especie:'Papa'}); else formApp();
+});
+
+/* ---------- Entrada ---------- */
+async function entrar() {
+  try {
+    if (!(await db.check())) throw new Error('clave');
+    $('#login').hidden = true; $('#app').hidden = false;
+    if (DEMO && !S.ubic.length) await mem.seed();
+    await cargar();
+    cargarClima().then(render);
+  } catch (e) {
+    $('#app').hidden = true; $('#login').hidden = false;
+    $('#loginErr').textContent = e.message==='clave' ? (clave ? 'Clave incorrecta.' : '') : 'Sin conexión: '+e.message;
+  }
+}
+$('#fLogin').addEventListener('submit', e => { e.preventDefault(); clave = $('#clave').value.trim(); store.set('gv_clave', clave); entrar(); });
+$('#bSalir').addEventListener('click', () => { store.set('gv_clave', null); clave = ''; $('#clave').value=''; $('#app').hidden = true; $('#login').hidden = false; });
+entrar();
+}
+</script>
+</body>
+</html>
