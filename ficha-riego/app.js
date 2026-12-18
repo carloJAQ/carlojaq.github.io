@@ -213,7 +213,7 @@ function limpiarURLs() { urlCache.forEach(u => URL.revokeObjectURL(u)); urlCache
 function guardar(inmediato) {
   if (!cur) return;
   clearTimeout(saveT);
-  const go = () => { cur.actualizado = Date.now(); DB.put('fichas', cur); flash(); };
+  const go = () => { cur.actualizado = Date.now(); DB.put('fichas', cur); flash(); nube.pronto(); };
   inmediato ? go() : (saveT = setTimeout(go, 400));
 }
 function flash() { const s = $('#saved'); if (!s) return; s.classList.add('on'); setTimeout(() => s.classList.remove('on'), 900); }
@@ -264,6 +264,7 @@ async function renderLista() {
   </div></header>
   <main class="wrap">
     ${modoPrueba ? `<div class="card tip">🧪 <b>Modo prueba:</b> este visor no permite guardar datos. Puedes probar todo, pero lo que ingreses se pierde al cerrar. Instalada en el iPhone sí guarda.</div>` : ''}
+    <div class="nube-slot">${nube.texto()}</div>
     <input class="search" type="search" placeholder="Buscar por nombre, RUT, comuna…" value="${esc(filtro)}" id="buscar">
     ${!ajustes.consultor.nombre ? `<a class="card tip" href="#/ajustes">👤 <b>Configura tus datos de consultor</b> una sola vez y se completarán en todos los informes.</a>` : ''}
     ${lista.length ? lista.map(f => {
@@ -277,7 +278,8 @@ async function renderLista() {
   </main>
   <button class="fab" id="nueva">＋ Nueva ficha</button>`;
   $('#buscar').addEventListener('input', e => { filtro = e.target.value; const pos = e.target.selectionStart; renderLista().then(() => { const b = $('#buscar'); b.focus(); b.setSelectionRange(pos, pos); }); });
-  $('#nueva').onclick = async () => { const f = nuevaFicha(); await DB.put('fichas', f); cur = f; fotos = []; location.hash = `#/f/${f.id}/datos`; };
+  nube.contarPend().then(() => nube.pintar());
+  $('#nueva').onclick = async () => { const f = nuevaFicha(); await DB.put('fichas', f); nube.pronto(); cur = f; fotos = []; location.hash = `#/f/${f.id}/datos`; };
 }
 
 /* ======================= Componentes de formulario ======================= */
@@ -567,7 +569,7 @@ document.addEventListener('click', async e => {
   else if (t.id === 'borrar-ficha') {
     if (!(await confirmar('¿Eliminar definitivamente esta ficha con sus puntos y fotos?'))) return;
     for (const ft of fotos) await DB.del('fotos', ft.id);
-    await DB.del('fichas', cur.id); cur = null; location.hash = '#/';
+    await DB.del('fichas', cur.id); await nube.borrarFicha(cur.id, fotos); cur = null; location.hash = '#/';
   }
 });
 document.addEventListener('change', async e => {
@@ -604,8 +606,8 @@ function verFoto(ft) {
     <label class="f"><span class="lbl">Descripción de la foto</span><input type="text" id="foto-nota" value="${esc(ft.nota || '')}" placeholder="Ej: vista del pozo desde el norte"></label>
     <div class="row"><button class="btn ghost-danger" id="foto-del">Eliminar</button><button class="btn primary" id="foto-ok">Listo</button></div>
     <div class="muted small">${p ? esc(C.puntos[p.tipo].n) : 'Foto general'}</div></div>`);
-  $('#foto-ok').onclick = async () => { ft.nota = $('#foto-nota').value; await DB.put('fotos', ft); cerrarModal(); };
-  $('#foto-del').onclick = async () => { if (!(await confirmar('¿Eliminar esta foto?'))) return; await DB.del('fotos', ft.id); fotos = fotos.filter(x => x !== ft); cerrarModal(); rerender(); };
+  $('#foto-ok').onclick = async () => { const n = $('#foto-nota').value; if (n !== (ft.nota || '')) { ft.nota = n; ft._sub = false; await DB.put('fotos', ft); nube.pronto(); } cerrarModal(); };
+  $('#foto-del').onclick = async () => { if (!(await confirmar('¿Eliminar esta foto?'))) return; await DB.del('fotos', ft.id); nube.borrarFoto(ft); fotos = fotos.filter(x => x !== ft); cerrarModal(); rerender(); };
 }
 
 /* ======================= Modales ======================= */
@@ -621,10 +623,10 @@ function cerrarModal() {
   if (watchId != null) { navigator.geolocation.clearWatch(watchId); watchId = null; }
   const d = $('#sheet-bg'); if (d) d.remove(); document.body.classList.remove('noscroll');
 }
-function confirmar(msg) {
+function confirmar(msg, si = 'Eliminar') {
   return new Promise(res => {
     const d = document.createElement('div'); d.id = 'confirm-bg';
-    d.innerHTML = `<div class="confirm"><p>${esc(msg)}</p><div class="row"><button class="btn" data-r="0">Cancelar</button><button class="btn danger" data-r="1">Eliminar</button></div></div>`;
+    d.innerHTML = `<div class="confirm"><p>${esc(msg)}</p><div class="row"><button class="btn" data-r="0">Cancelar</button><button class="btn danger" data-r="1">${esc(si)}</button></div></div>`;
     d.addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (!b && e.target !== d) return; d.remove(); res(!!b && b.dataset.r === '1'); });
     document.body.appendChild(d);
   });
@@ -728,7 +730,7 @@ function editarPunto(p) {
   $('#ed-tipo').onclick = () => { save(); elegirTipo(tp => { p.tipo = tp; guardar(true); cerrarModal(); rerender(); editarPunto(p); }); };
   $('#ed-del').onclick = async () => {
     if (!(await confirmar('¿Eliminar este punto y sus fotos?'))) return;
-    for (const ft of fotos.filter(f => f.puntoId === p.id)) await DB.del('fotos', ft.id);
+    for (const ft of fotos.filter(f => f.puntoId === p.id)) { await DB.del('fotos', ft.id); nube.borrarFoto(ft); }
     fotos = fotos.filter(f => f.puntoId !== p.id); cur.puntos = cur.puntos.filter(x => x !== p); guardar(true); cerrarModal(); rerender();
   };
 }
@@ -785,6 +787,168 @@ function generarKML() {
   ofrecer('#kml-out', new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' }), nombreArchivo('kml'));
 }
 
+/* ======================= Nube (Supabase) ======================= */
+const NUBE_URL = 'https://gdrnstimuliiyxsmvujq.supabase.co/rest/v1/';
+const NUBE_KEY = 'sb_publishable_3Ox4PASAN0vgxZdWrUWz9Q_Yt0akP5X';
+const nube = {
+  st: { pase: null, lastF: null, lastP: null, ultimo: null },
+  borr: { fichas: [], fotos: [] },
+  corriendo: false, pend: 0, error: '', t: null,
+  async cargar() {
+    const s = await DB.get('kv', 'nube'); if (s) this.st = { ...this.st, ...s };
+    const b = await DB.get('kv', 'borrados'); if (b) this.borr = { fichas: b.fichas || [], fotos: b.fotos || [] };
+  },
+  guardarSt() { return DB.put('kv', this.st, 'nube'); },
+  guardarBorr() { return DB.put('kv', this.borr, 'borrados'); },
+  activa() { return !!this.st.pase && !modoPrueba; },
+  async req(path, opt = {}) {
+    const h = { apikey: NUBE_KEY, 'Content-Type': 'application/json', ...(opt.headers || {}) };
+    if (this.st.pase) h['x-rg-pase'] = this.st.pase;
+    const r = await fetch(NUBE_URL + path, { method: opt.method || 'GET', headers: h, body: opt.body ? JSON.stringify(opt.body) : undefined, cache: 'no-store' });
+    const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) {}
+    if (!r.ok) { const err = new Error((j && (j.message || j.hint)) || ('HTTP ' + r.status)); err.status = r.status; throw err; }
+    return j;
+  },
+  async entrar(clave) {
+    const pase = await this.req('rpc/rg_entrar', { method: 'POST', body: { clave: String(clave).trim() } });
+    if (!pase) return false;
+    this.st = { pase, lastF: null, lastP: null, ultimo: null }; await this.guardarSt();
+    return true;
+  },
+  async salir() { this.st = { pase: null, lastF: null, lastP: null, ultimo: null }; await this.guardarSt(); this.pintar(); },
+  pronto(ms = 4000) { if (!this.activa()) return; clearTimeout(this.t); this.t = setTimeout(() => this.sync(), ms); },
+  async contarPend() {
+    const fs = await DB.all('fichas'), ft = await DB.all('fotos');
+    this.pend = fs.filter(f => f._sub !== f.actualizado).length + ft.filter(f => !f._sub).length + this.borr.fichas.length + this.borr.fotos.length;
+    return this.pend;
+  },
+  async sync() {
+    if (!this.activa() || this.corriendo) return;
+    if (navigator.onLine === false) { this.error = 'Sin conexión'; this.pintar(); return; }
+    this.corriendo = true; this.error = ''; this.pintar();
+    let cambios = false;
+    try {
+      cambios = await this.bajar();
+      await this.subir();
+      this.st.ultimo = Date.now(); await this.guardarSt();
+    } catch (e) {
+      if (e.status === 401 || e.status === 403 || /pase|permission|row-level/i.test(e.message)) this.error = 'Clave del equipo no válida, vuelve a ingresarla en Ajustes';
+      else this.error = navigator.onLine === false ? 'Sin conexión' : 'No se pudo sincronizar (' + e.message + ')';
+      console.warn('sync', e);
+    }
+    this.corriendo = false; await this.contarPend(); this.pintar();
+    if (cambios) refrescarTrasSync();
+  },
+  /* ---- bajar cambios de otros equipos ---- */
+  async bajar() {
+    let cambios = false;
+    const desde = ts => ts ? new Date(new Date(ts).getTime() - 60000).toISOString() : '1970-01-01T00:00:00Z';
+    // fichas
+    for (let pag = 0; pag < 50; pag++) {
+      const rows = await this.req(`rg_fichas?select=id,data,actualizado,borrado,server_ts&server_ts=gt.${encodeURIComponent(desde(this.st.lastF))}&order=server_ts.asc&limit=200` + (pag ? `&offset=${pag * 200}` : ''));
+      for (const r of rows) {
+        const loc = await DB.get('fichas', r.id);
+        if (r.borrado) {
+          if (loc) { for (const ft of await DB.fotosDe(r.id)) await DB.del('fotos', ft.id); await DB.del('fichas', r.id); cambios = true; if (cur && cur.id === r.id) cur = null; }
+        } else if (!loc || r.actualizado > (loc.actualizado || 0)) {
+          const f = { ...r.data, id: r.id, actualizado: r.actualizado, _sub: r.actualizado };
+          await DB.put('fichas', f); cambios = true;
+          if (cur && cur.id === r.id) cur = normalizar(f);
+        } else if (loc && r.actualizado === loc.actualizado && loc._sub !== r.actualizado) { loc._sub = r.actualizado; await DB.put('fichas', loc); }
+      }
+      if (rows.length) this.st.lastF = rows[rows.length - 1].server_ts;
+      if (rows.length < 200) break;
+    }
+    // fotos (primero solo metadatos, luego la imagen de las que faltan)
+    let nuevas = [];
+    for (let pag = 0; pag < 100; pag++) {
+      const rows = await this.req(`rg_fotos?select=id,ficha_id,punto_id,nota,w,h,ts,borrado,server_ts&server_ts=gt.${encodeURIComponent(desde(this.st.lastP))}&order=server_ts.asc&limit=500` + (pag ? `&offset=${pag * 500}` : ''));
+      for (const r of rows) {
+        const loc = await DB.get('fotos', r.id);
+        if (r.borrado) { if (loc) { await DB.del('fotos', r.id); cambios = true; } }
+        else if (!loc) nuevas.push(r);
+        else if ((loc.nota || '') !== (r.nota || '') && loc._sub) { loc.nota = r.nota || ''; loc.puntoId = r.punto_id; await DB.put('fotos', loc); cambios = true; }
+      }
+      if (rows.length) this.st.lastP = rows[rows.length - 1].server_ts;
+      if (rows.length < 500) break;
+    }
+    for (const r of nuevas) {
+      const d = await this.req(`rg_fotos?select=data&id=eq.${encodeURIComponent(r.id)}`);
+      if (!d[0] || !d[0].data) continue;
+      const blob = await (await fetch(d[0].data)).blob();
+      await DB.put('fotos', { id: r.id, recId: r.ficha_id, puntoId: r.punto_id, nota: r.nota || '', w: r.w, h: r.h, ts: r.ts, blob, _sub: true });
+      cambios = true; this.pintar(`Descargando fotos… ${nuevas.indexOf(r) + 1}/${nuevas.length}`);
+    }
+    await this.guardarSt();
+    return cambios;
+  },
+  /* ---- subir lo hecho en este equipo ---- */
+  async subir() {
+    const up = (tabla, filas) => this.req(tabla + '?on_conflict=id', { method: 'POST', body: filas, headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+    // borrados
+    if (this.borr.fichas.length) {
+      await up('rg_fichas', this.borr.fichas.map(id => ({ id, data: {}, actualizado: Date.now(), borrado: true })));
+      this.borr.fichas = []; await this.guardarBorr();
+    }
+    if (this.borr.fotos.length) {
+      await up('rg_fotos', this.borr.fotos.map(x => ({ id: x.id, ficha_id: x.f, borrado: true, data: null })));
+      this.borr.fotos = []; await this.guardarBorr();
+    }
+    // fichas
+    const pf = (await DB.all('fichas')).filter(f => f._sub !== f.actualizado);
+    for (let i = 0; i < pf.length; i += 20) {
+      const lote = pf.slice(i, i + 20);
+      await up('rg_fichas', lote.map(f => { const { _sub, ...data } = f; return { id: f.id, data, actualizado: f.actualizado, borrado: false }; }));
+      for (const f of lote) {
+        const fr = await DB.get('fichas', f.id);
+        if (fr && fr.actualizado === f.actualizado) { fr._sub = f.actualizado; await DB.put('fichas', fr); }
+        if (cur && cur.id === f.id && cur.actualizado === f.actualizado) cur._sub = f.actualizado;
+      }
+    }
+    // fotos, de a una (pesan)
+    const pft = (await DB.all('fotos')).filter(f => !f._sub);
+    let n = 0;
+    for (const ft of pft) {
+      this.pintar(`Subiendo fotos… ${++n}/${pft.length}`);
+      const r = await comprimir(ft.blob, 1280, 0.72);
+      await up('rg_fotos', [{ id: ft.id, ficha_id: ft.recId, punto_id: ft.puntoId || null, nota: ft.nota || '', w: ft.w, h: ft.h, ts: ft.ts, data: r.dataURL, borrado: false }]);
+      const fr = await DB.get('fotos', ft.id);
+      if (fr && (fr.nota || '') === (ft.nota || '')) { fr._sub = true; await DB.put('fotos', fr); }
+      const enMem = fotos.find(x => x.id === ft.id); if (enMem && (enMem.nota || '') === (ft.nota || '')) enMem._sub = true;
+    }
+  },
+  async borrarFicha(id, fts) {
+    if (!this.st.pase) return;
+    this.borr.fichas.push(id); fts.forEach(ft => this.borr.fotos.push({ id: ft.id, f: id }));
+    await this.guardarBorr(); this.pronto(1500);
+  },
+  async borrarFoto(ft) {
+    if (!this.st.pase) return;
+    this.borr.fotos.push({ id: ft.id, f: ft.recId }); await this.guardarBorr(); this.pronto();
+  },
+  texto(msg) {
+    if (modoPrueba) return '';
+    if (!this.st.pase) return `<a href="#/ajustes" class="nube off">☁️ Nube desactivada · <u>activar</u></a>`;
+    if (msg) return `<span class="nube run">⏳ ${esc(msg)}</span>`;
+    if (this.corriendo) return `<span class="nube run">⏳ Sincronizando…</span>`;
+    if (this.error) return `<button class="nube err" data-sync>⚠️ ${esc(this.error)} · <u>reintentar</u></button>`;
+    const h = this.st.ultimo ? new Date(this.st.ultimo).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : '';
+    if (this.pend) return `<button class="nube pend" data-sync>↑ ${this.pend} cambio(s) por subir · <u>sincronizar</u></button>`;
+    return `<button class="nube ok" data-sync>✓ Sincronizado ${h} · <u>actualizar</u></button>`;
+  },
+  pintar(msg) { document.querySelectorAll('.nube-slot').forEach(el => { el.innerHTML = this.texto(msg); }); }
+};
+document.addEventListener('click', e => { if (e.target.closest('[data-sync]')) nube.sync(); });
+window.addEventListener('online', () => nube.pronto(500));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') nube.pronto(500); });
+setInterval(() => { if (document.visibilityState === 'visible') nube.sync(); }, 60000);
+function refrescarTrasSync() {
+  if ($('#sheet-bg')) return; // no interrumpir un formulario abierto
+  const r = ruta();
+  if (r.v === 'lista') renderLista();
+  else if (r.v === 'f') { if (!cur) { location.hash = '#/'; return; } DB.fotosDe(cur.id).then(fs => { limpiarURLs(); fotos = fs; if (!document.activeElement || !document.activeElement.dataset || !document.activeElement.dataset.k) renderFicha(r.tab); }); }
+}
+
 /* ======================= Ajustes / respaldo ======================= */
 function renderAjustes() {
   const c = ajustes.consultor;
@@ -800,8 +964,16 @@ function renderAjustes() {
         <option value="18" ${ajustes.huso === '18' ? 'selected' : ''}>Forzar huso 18 S</option>
         <option value="19" ${ajustes.huso === '19' ? 'selected' : ''}>Forzar huso 19 S</option></select></label>
       <p class="muted small">Los Ríos está casi entero en el huso 18 S. El sector cordillerano al este de 72° O cae en el 19 S.</p></div>
+    <div class="card" id="nube-card"><div class="req-h">☁️ Sincronización en la nube</div>
+      ${nube.st.pase ? `<p class="small">Este equipo está conectado. Todas las fichas y fotos se suben solas y se ven en cualquier teléfono o computador donde se abra la app con la clave del equipo. Sin señal sigue funcionando y sube todo al volver la conexión.</p>
+        <div class="nube-slot">${nube.texto()}</div>
+        <div class="row"><button class="btn primary" data-sync>🔄 Sincronizar ahora</button><button class="btn" id="nube-salir">Desconectar este equipo</button></div>`
+      : `<p class="small">Ingresa la <b>clave del equipo</b> para subir las fichas de este teléfono (incluidas las que ya tienes guardadas) y ver las de todo el equipo desde cualquier dispositivo.</p>
+        <label class="f"><span class="lbl">Clave del equipo</span><input id="nube-clave" type="password" inputmode="numeric" autocomplete="off" placeholder="••••"></label>
+        <div class="row"><button class="btn primary" id="nube-entrar">Conectar</button></div>`}
+      ${modoPrueba ? '<p class="small muted">No disponible en modo prueba.</p>' : ''}<div id="nube-msg" class="small"></div></div>
     <div class="card"><div class="req-h">💾 Respaldo</div>
-      <p class="small muted">Los datos se guardan solo en este iPhone. Haz un respaldo seguido (iCloud Drive, correo o WhatsApp).</p>
+      <p class="small muted">${nube.st.pase ? 'Además de la nube, puedes descargar una copia completa en un archivo.' : 'Sin nube, los datos se guardan solo en este iPhone. Haz un respaldo seguido (iCloud Drive, correo o WhatsApp).'}</p>
       <div class="row"><button class="btn primary" id="bk-exp">Crear respaldo</button><label class="btn">Restaurar<input type="file" id="bk-imp" accept=".json,application/json" hidden></label></div>
       <div id="bk-out"></div><p class="small muted" id="storage"></p></div>
     <div class="card soft small"><b>Fuentes</b><ul class="dots"><li>REX 1400-048613/2026: Bases Operación Temprana 2027, Los Ríos.</li><li>REX 1400-048806/2026: modifica los criterios de priorización (puntaje en uso).</li><li>Términos de Referencia OT2027.</li></ul>
@@ -809,6 +981,22 @@ function renderAjustes() {
   </main>`;
   document.querySelectorAll('[data-aj]').forEach(i => i.addEventListener('input', () => { setP(ajustes, i.dataset.aj, i.value); DB.put('kv', ajustes, 'ajustes'); }));
   $('#aj-huso').onchange = e => { ajustes.huso = e.target.value; DB.put('kv', ajustes, 'ajustes'); toast('Huso actualizado'); };
+  if ($('#nube-entrar')) $('#nube-entrar').onclick = async () => {
+    const b = $('#nube-entrar'), m = $('#nube-msg'), clave = $('#nube-clave').value;
+    if (modoPrueba) { m.textContent = 'No disponible en modo prueba.'; return; }
+    if (!clave.trim()) { m.textContent = 'Escribe la clave.'; return; }
+    b.disabled = true; b.textContent = 'Conectando…'; m.textContent = '';
+    try {
+      if (await nube.entrar(clave)) { toast('Conectado a la nube'); renderAjustes(); nube.sync(); return; }
+      m.textContent = '❌ Clave incorrecta.';
+    } catch (e) { m.textContent = /demasiados/.test(e.message) ? '⛔ Demasiados intentos fallidos. Espera una hora e inténtalo de nuevo.' : '⚠️ Sin conexión con el servidor. Revisa internet e inténtalo de nuevo.'; }
+    b.disabled = false; b.textContent = 'Conectar';
+  };
+  if ($('#nube-salir')) $('#nube-salir').onclick = async () => {
+    if (!(await confirmar('¿Desconectar este equipo de la nube? Las fichas siguen guardadas en el teléfono, pero dejarán de sincronizarse hasta que vuelvas a ingresar la clave.', 'Desconectar'))) return;
+    await nube.salir(); renderAjustes();
+  };
+  nube.contarPend().then(() => nube.pintar());
   $('#bk-exp').onclick = respaldo;
   $('#bk-imp').onchange = restaurar;
   if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(s => { $("#storage").textContent = `Espacio usado: ${fmtN(s.usage / 1048576, 1)} MB`; }).catch(() => {});
@@ -827,8 +1015,9 @@ async function restaurar(e) {
   try {
     const d = JSON.parse(await file.text()); if (d.app !== 'ficha-riego-pri') throw new Error('Archivo no reconocido');
     if (!(await confirmar(`Restaurar ${d.fichas.length} fichas y ${d.fotos.length} fotos? Las fichas con el mismo ID se reemplazan.`))) return;
-    for (const f of d.fichas) await DB.put('fichas', f);
-    for (const f of d.fotos) { const blob = await (await fetch(f.data)).blob(); const { data, ...rest } = f; await DB.put('fotos', { ...rest, blob }); }
+    for (const f of d.fichas) { delete f._sub; await DB.put('fichas', f); }
+    for (const f of d.fotos) { const blob = await (await fetch(f.data)).blob(); const { data, _sub, ...rest } = f; await DB.put('fotos', { ...rest, blob }); }
+    nube.pronto(1000);
     if (d.ajustes) { ajustes = { ...ajustes, ...d.ajustes }; await DB.put('kv', ajustes, 'ajustes'); }
     toast('Respaldo restaurado'); location.hash = '#/';
   } catch (err) { toast('Error: ' + err.message); }
@@ -841,8 +1030,10 @@ async function restaurar(e) {
     const a = await DB.get('kv', 'ajustes'); if (a) ajustes = { ...ajustes, ...a, consultor: { ...(a.consultor || {}) } };
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
   } catch (e) { DB = MemDB; modoPrueba = true; }
+  try { if (!modoPrueba) await nube.cargar(); } catch (e) {}
   render();
-  try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+  if (nube.activa()) nube.sync();
+  try { if ('serviceWorker' in navigator && location.protocol === 'https:') { const habia = !!navigator.serviceWorker.controller; let ya = false; navigator.serviceWorker.addEventListener('controllerchange', () => { if (habia && !ya) { ya = true; location.reload(); } }); navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {}); } } catch (e) {}
 })();
-window.__T = { toUTM, fromUTM, puntaje, rutValido, edadAl };
+window.__T = { toUTM, fromUTM, puntaje, rutValido, edadAl, nube };
 })();
