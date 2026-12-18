@@ -227,6 +227,8 @@ header h1{cursor:pointer}
 @keyframes tbLed{50%{background:#1c1c1c}}
 #tbBtns{position:absolute;right:max(1cqw,env(safe-area-inset-right));top:1.5cqh;display:flex;flex-direction:column;gap:1.5cqh;z-index:2}
 #tbBtns button{background:rgba(30,30,30,.85);border:1px solid #444;color:#ddd;border-radius:1.4cqh;font-size:5cqh;width:9cqh;height:9cqh;cursor:pointer;line-height:1}
+.rango{width:150px;accent-color:var(--acc,#ffcc33)}
+nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 </style>
 </head>
 <body>
@@ -309,6 +311,8 @@ header h1{cursor:pointer}
     <button data-a="ahorro"><b>⛽</b><span>Ahorro<small>velocidad ideal, precio</small></span></button>
     <button data-a="salud"><b>♥</b><span>Salud<small>chequeo del motor</small></span></button>
     <button data-a="fallas"><b>⚠</b><span>Fallas<small>leer y borrar códigos</small></span></button>
+    <button data-a="motor"><b>🔩</b><span>Motor en vivo<small>pistones y válvulas con el OBD</small></span></button>
+    <button data-a="mejorar"><b>📈</b><span>Más km/L<small>simulador: ¿qué pasa si…?</small></span></button>
     <button data-a="demo"><b>🎮</b><span>Modo demo<small>probar sin el auto</small></span></button>
     <button data-a="ajustes"><b>⚙</b><span>Ajustes<small>peso, voz, precio</small></span></button>
   </div>
@@ -411,6 +415,36 @@ header h1{cursor:pointer}
 
 <!-- ================= AHORRO ================= -->
 <section class="vista" id="v-ahorro">
+  <div class="card" id="cardSim">
+    <h2>Simulador: ¿qué pasa si…?</h2>
+    <p>Mueve los cambios y mira cuántos km por litro ganas o pierdes en carretera plana, comparado con el Alto de fábrica a la misma velocidad.</p>
+    <div class="gran" id="simKml" style="font-size:50px;color:var(--ok)">-- <small style="font-size:18px;color:var(--ink3)">km/L</small></div>
+    <div class="aviso" id="simDif" style="color:var(--ink);text-align:center">&nbsp;</div>
+    <p id="simSub" style="text-align:center;font-size:13px"></p>
+    <div id="simBarra" style="display:flex;height:16px;border-radius:6px;overflow:hidden;margin:8px 0 4px"></div>
+    <div class="ley" id="simLey"></div>
+
+    <div class="campo"><label>Velocidad habitual<small id="simV0T">90 km/h</small></label><input id="simV0" type="range" min="40" max="120" step="5" value="90" class="rango"></div>
+    <div class="campo"><label>Ir a esta velocidad<small id="simVT">90 km/h</small></label><input id="simV" type="range" min="40" max="120" step="5" value="90" class="rango"></div>
+    <div class="campo"><label>Marcha<small>en carretera</small></label><select id="simG"><option value="5">5ª</option><option value="4">4ª</option></select></div>
+    <div class="campo"><label>Bajar el auto<small id="simBajT">0 mm (de fábrica)</small></label><input id="simBaj" type="range" min="0" max="60" step="5" value="0" class="rango"></div>
+    <div class="campo"><label>Presión de neumáticos<small id="simPsiT">la de la etiqueta</small></label><input id="simPsi" type="range" min="-10" max="4" step="1" value="0" class="rango"></div>
+    <div class="campo"><label>Neumáticos de bajo roce<small>etiqueta A o B en rodadura</small></label><select id="simEco"><option value="0">No</option><option value="1">Sí</option></select></div>
+    <div class="campo"><label>Peso extra<small id="simKgT">0 kg</small></label><input id="simKg" type="range" min="-40" max="250" step="10" value="0" class="rango"></div>
+    <div class="campo"><label>Parrilla en el techo<small>vacía o con carga</small></label><select id="simTecho"><option value="0">No</option><option value="1">Vacía</option><option value="2">Con carga</option></select></div>
+    <div class="campo"><label>Ventanas<small>sobre 60 km/h</small></label><select id="simVen"><option value="0">Cerradas</option><option value="1">Abiertas</option></select></div>
+    <div class="campo"><label>Aire acondicionado / ventilador<small>gasto eléctrico y compresor</small></label><select id="simAc"><option value="0">Apagado</option><option value="1">Ventilador fuerte</option><option value="2">Aire acondicionado</option></select></div>
+    <div class="campo"><label>Tapas de rueda lisas y espejos plegados al ras<small>pequeños arreglos aerodinámicos</small></label><select id="simAero"><option value="0">No</option><option value="1">Sí</option></select></div>
+    <div class="campo"><label>Alineación y frenos<small>desalineado o freno que roza</small></label><select id="simAli"><option value="0">Bien</option><option value="1">Desalineado</option><option value="2">Freno roza</option></select></div>
+    <div class="campo"><label>Viento en contra<small id="simVwT">0 km/h</small></label><input id="simVw" type="range" min="-20" max="40" step="5" value="0" class="rango"></div>
+    <div class="campo"><label>Km al mes<small>para el ahorro en plata</small></label><input id="simKm" type="number" inputmode="numeric" value="1000"></div>
+    <div class="fila" style="margin-top:8px"><button class="btn" id="bSimReset">Volver a fábrica</button></div>
+
+    <h2 style="margin-top:14px">Lo que más rinde en tu Alto</h2>
+    <table id="simRank"></table>
+    <div id="simAvisos"></div>
+    <div class="nota">Modelo físico del Alto (el mismo de la velocidad ideal) corregido con lo que ya midió tu auto. Lo del rebaje, la presión y la parrilla son estimaciones de pruebas típicas en autos chicos: tómalo como orden de magnitud, no como número exacto.</div>
+  </div>
   <div class="card">
     <h2>Velocidad ideal en carretera</h2>
     <div class="seg" id="segEco">
@@ -542,6 +576,42 @@ header h1{cursor:pointer}
     <p id="byteInfo"></p>
   </div>
 </section>
+<!-- ================= MOTOR (simulador F8D) ================= -->
+<section class="vista" id="v-motor">
+  <div class="card" style="padding:8px">
+    <div class="fila" style="justify-content:space-between;margin-bottom:6px">
+      <div id="moFuente" style="font-size:13px;color:var(--ink2)">Sin datos del auto: mueve los controles</div>
+      <div class="seg" id="segMoVel" style="flex:0 0 auto">
+        <button data-k="0">⏸</button><button data-k="60">÷60</button><button data-k="20" class="on">÷20</button><button data-k="5">÷5</button>
+      </div>
+    </div>
+    <canvas id="cMotor" height="460" style="width:100%;display:block"></canvas>
+    <div class="ley" style="margin-top:4px"><span style="color:#5ab4ff">mezcla aire-bencina</span><span style="color:#ff9a3d">combustión</span><span style="color:#9aa0a8">escape</span><span style="color:#ffe14d">chispa</span></div>
+  </div>
+  <div class="grid">
+    <div class="t"><div class="n">RPM</div><div class="v" id="moRpm">--</div><div class="s" id="moRpmS">&nbsp;</div></div>
+    <div class="t"><div class="n">Explosiones</div><div class="v"><span id="moExp">--</span><small>/s</small></div><div class="s">3 cilindros, 1 cada 240°</div></div>
+    <div class="t"><div class="n">Pistón</div><div class="v"><span id="moPis">--</span><small>m/s</small></div><div class="s">velocidad media</div></div>
+    <div class="t"><div class="n">Chispa</div><div class="v"><span id="moAdv">--</span><small>°</small></div><div class="s" id="moAdvS">antes del punto muerto</div></div>
+    <div class="t"><div class="n">Inyección</div><div class="v"><span id="moPw">--</span><small>ms</small></div><div class="s" id="moPwS">&nbsp;</div></div>
+    <div class="t"><div class="n">Admisión</div><div class="v"><span id="moMap">--</span><small>kPa</small></div><div class="s" id="moMapS">&nbsp;</div></div>
+  </div>
+  <div class="card" id="moManual">
+    <h2>Controles (sin auto)</h2>
+    <div class="campo"><label>RPM<small id="moRpmMT">850</small></label><input id="moRpmM" type="range" min="0" max="6500" step="50" value="850" class="rango"></div>
+    <div class="campo"><label>Acelerador<small id="moTpsMT">0 %</small></label><input id="moTpsM" type="range" min="0" max="100" step="1" value="0" class="rango"></div>
+    <div class="campo"><label>Temperatura<small id="moEctMT">88 °C</small></label><input id="moEctM" type="range" min="10" max="115" step="1" value="88" class="rango"></div>
+    <p style="font-size:13px">Al conectar el Ediag (o en Modo demo) el motor se mueve solo con las rpm, el acelerador, la presión de admisión, el avance y la inyección que manda la ECU.</p>
+  </div>
+  <div class="card">
+    <h2>Cómo leer la animación</h2>
+    <p>• Es el F8D visto de frente: 3 cilindros en línea (796 cc), un árbol de levas arriba (SOHC) y 2 válvulas por cilindro: admisión a la izquierda, escape a la derecha.</p>
+    <p>• Orden de encendido 1-3-2: siempre hay un cilindro en explosión, por eso el motor de 3 cilindros vibra distinto a uno de 4.</p>
+    <p>• La chispa salta justo en el avance que manda la ECU, y el chorro del inyector dura los grados de cigüeñal que corresponden a los ms de inyección y a las rpm. Sin inyección (freno motor) no hay llama.</p>
+    <p>• El tubo de admisión se ve más lleno con más presión (acelerador abierto) y el agua del motor cambia de color con la temperatura.</p>
+    <div class="nota">Las rpm se muestran en cámara lenta (÷20 = 20 veces más lento) para que se vea el movimiento. Los tiempos de válvulas y el largo de la biela son aproximados; los datos de la ECU son los reales.</div>
+  </div>
+</section>
 </main>
 
 <nav id="nav">
@@ -550,6 +620,7 @@ header h1{cursor:pointer}
   <button data-v="ahorro"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 21V5.5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2V21M3 21h12M4.5 10.5h9"/><path d="M13.5 8.5h1.8a1.7 1.7 0 0 1 1.7 1.7v5.6a1.5 1.5 0 0 0 3 0V8.6l-2.6-2.6"/></svg></b>Ahorro</button>
   <button data-v="ruta"><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></b>Ruta</button>
   <button data-v="salud"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3l-7.4-7.2a4.7 4.7 0 0 1 6.6-6.7l.8.8.8-.8a4.7 4.7 0 0 1 6.6 6.7z"/><path d="M6.5 12.3h3l1.3-2.3 2 4.2 1.4-1.9h3.3"/></svg></b>Salud</button>
+  <button data-v="motor"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.5h8M9 3.5v3M15 3.5v3"/><rect x="7" y="6.5" width="10" height="6" rx="1"/><path d="M12 12.5l-2.5 5"/><circle cx="12" cy="18.5" r="3"/><circle cx="9.5" cy="17.5" r="1.1" class="f"/></svg></b>Motor</button>
   <button data-v="fallas"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.2 2.6 17.6A2 2 0 0 0 4.3 20.6h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5M12 17.2v.1"/></svg></b>Fallas</button>
   <button data-v="bytes"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.5 9.5h5v5h-5zM9 2.8V6M15 2.8V6M9 18v3.2M15 18v3.2M2.8 9H6M2.8 15H6M18 9h3.2M18 15h3.2"/></svg></b>Bytes</button>
   <button data-v="tablero"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21.5V3.5"/><path d="M5.5 4h13.5l-2.5 4.5 2.5 4.5H5.5"/><path class="f" d="M5.5 4h4.5v4.5H5.5zM10 8.5h4.5V13H10zM14.5 4h4.5l-2.5 4.5h-2z"/></svg></b>Tablero</button>
@@ -634,6 +705,8 @@ $('nav').onclick = e => {
   if (vista === 'ruta') { pintarViaje(); listarRutas(); listarViajes(); }
   if (vista === 'acel') { pintarHistorial(); if (ultimoRes && $('cardRes').style.display !== 'none') grafRun(ultimoRes); }
   if (vista === 'bytes') armarBytes();
+  if (vista === 'motor') moIniciar();
+  if (vista === 'ahorro') simPintar();
   dibujarTodo();
 };
 
@@ -3498,6 +3571,7 @@ $('pMenu').onclick = e => {
   if (a === 'conectar') { portada.ir('vivo'); if (!(conectado)) conectar(); }
   else if (a === 'demo') { portada.ir('vivo'); if (!demo) iniciarDemo(); }
   else if (a === 'tablero') { portada.ir(vista); abrirTablero(); }
+  else if (a === 'mejorar') { portada.ir('ahorro'); setTimeout(() => $('cardSim').scrollIntoView({ behavior: 'smooth' }), 80); }
   else if (a === 'ajustes') { history.pushState({ v: vista }, ''); $('bAj').click(); }
   else portada.ir(a);
 };
@@ -3519,6 +3593,300 @@ if ((navigator.webdriver && location.hash !== '#portada') || location.hash === '
 if (location.hash === '#demo') iniciarDemo();
 if (!navigator.bluetooth && !demo) estado(esIOS ? 'iPhone: sin Bluetooth web (toca Conectar)' : 'Sin Bluetooth web (toca Conectar)');
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+
+// ================= Simulador del motor F8D (se mueve con los datos de la ECU) =================
+// 3 cilindros en línea, 796 cc (68,5 × 72 mm), SOHC, 2 válvulas por cilindro, orden de encendido 1-3-2.
+// φ = ángulo del ciclo de cada cilindro (0–720°, 0 = punto muerto superior al final de la compresión).
+const MO = {
+  th: 0, rpm: 0, tps: 0, map: 35, baro: 101, adv: 10, pw: 2.5, ect: 88, load: 0, esc: 20, raf: 0, tPrev: 0, vivo: false, ultTxt: 0,
+  OFF: [0, 480, 240],          // desfase del ciclo de los cilindros 1, 2 y 3 (1 → 3 → 2, cada 240°)
+  ADM: [350, 590], ESC: [130, 370]   // apertura y cierre aproximados de válvulas (° de ciclo)
+};
+function moFresco() { return cur && performance.now() - cur.t < 3000; }
+function moObjetivo() {
+  if (moFresco()) {
+    const s = cur;
+    return { rpm: s.rpm, tps: s.tps, map: s.map, baro: s.baro >= 55 && s.baro <= 108 ? s.baro : 101, adv: s.adv, pw: s.pw, ect: s.ect, load: s.load, vivo: true };
+  }
+  const rpm = +$('moRpmM').value, tps = +$('moTpsM').value;
+  const baro = 101, map = rpm < 300 ? baro : clamp(30 + tps * 0.75 + rpm / 650, 25, baro);
+  return { rpm, tps, map, baro, adv: rpm < 300 ? 0 : clamp(8 + rpm / 400 - tps / 12, 5, 32), pw: rpm < 300 ? 0 : 1.6 + map / baro * 4.2, ect: +$('moEctM').value, load: Math.round(map / baro * 255), vivo: false };
+}
+function moLift(phi, ab) {
+  const [a, c] = ab; let p = phi; if (p < a - 360) p += 720;
+  if (p <= a || p >= c) return 0;
+  return Math.pow(Math.sin(Math.PI * (p - a) / (c - a)), 1.4);
+}
+const moMod = (x, m) => ((x % m) + m) % m;
+function moColorAgua(t) {
+  // azul frío → verde normal → rojo caliente
+  if (t < 60) return 'rgba(60,120,255,.35)';
+  if (t < 80) return 'rgba(60,180,220,.35)';
+  if (t <= 100) return 'rgba(60,200,120,.30)';
+  if (t <= 105) return 'rgba(255,190,60,.38)';
+  return 'rgba(255,60,50,.45)';
+}
+function moFase(phi) { return phi < 180 ? 'Explosión' : phi < 360 ? 'Escape' : phi < 540 ? 'Admisión' : 'Compresión'; }
+function moDibujar() {
+  const c = $('cMotor'); if (!c.clientWidth) return;
+  const W = c.clientWidth, H = clamp(Math.round(W * 1.2), 380, 560);
+  if (+c.dataset.h !== H) { c.dataset.h = H; c.setAttribute('height', H); c._w = 0; }
+  const { x } = prepCanvas(c);
+  const cw = W / 3, labH = 34;
+  // geometría: carrera 72 mm, diámetro 68,5 mm, biela ≈ 3,4 veces el radio del cigüeñal
+  const lam = 3.4, bore0 = cw * 0.66;
+  let r = (H - labH - 118 - 0.2 * bore0) / (2 + lam + 0.95);
+  r = Math.max(18, r);
+  const L = r * lam, bore = Math.min(bore0, 2 * r * 0.95 * 1.6), ph = bore * 0.55;
+  const yc = H - labH - r * 1.35 - 6;
+  const yTDC = yc - (r + L) - ph * 0.3;          // corona del pistón en el PMS
+  const yDeck = yTDC - 7, yCam = yDeck - 66;
+  const lMax = 2 * r * 0.13;
+  const ex = MO.pw >= 0.05 && MO.rpm > 300;     // hay inyección
+  const dens = clamp(MO.map / MO.baro, 0.15, 1.05);
+  // bloque y agua
+  x.fillStyle = '#1b1e23'; x.fillRect(4, yDeck - 34, W - 8, yc - yDeck + 34 - r * 0.2);
+  x.fillStyle = moColorAgua(MO.ect); x.fillRect(4, yDeck - 34, W - 8, yc - yDeck + 34 - r * 0.2);
+  // culata
+  x.fillStyle = '#262a31'; x.fillRect(4, yCam - 26, W - 8, yDeck - yCam + 26 - 34 + 1);
+  // árbol de levas (una línea a lo largo)
+  x.strokeStyle = '#555c66'; x.lineWidth = 6; x.beginPath(); x.moveTo(8, yCam); x.lineTo(W - 8, yCam); x.stroke();
+  // correa de distribución a la izquierda (decorativa)
+  x.strokeStyle = '#3a3f47'; x.lineWidth = 2; x.setLineDash([4, 4]); x.lineDashOffset = -MO.th / 6;
+  x.beginPath(); x.moveTo(10, yCam); x.lineTo(10, yc); x.stroke(); x.setLineDash([]);
+  // cigüeñal
+  x.strokeStyle = '#6b727c'; x.lineWidth = Math.max(6, r * 0.28); x.beginPath(); x.moveTo(6, yc); x.lineTo(W - 6, yc); x.stroke();
+  for (let i = 0; i < 3; i++) {
+    const cx = cw * i + cw / 2, phi = moMod(MO.th - MO.OFF[i], 720), a = phi * Math.PI / 180;
+    const xl = cx - bore / 2, xr = cx + bore / 2;
+    // cilindro (camisa)
+    x.fillStyle = '#0e1013'; x.fillRect(xl, yDeck, bore, yc - r * 1.05 - yDeck);
+    x.strokeStyle = '#4a5059'; x.lineWidth = 2; x.strokeRect(xl, yDeck, bore, yc - r * 1.05 - yDeck);
+    // posición del pistón
+    const sa = Math.sin(a), ca = Math.cos(a);
+    const yPin = yc - (r * ca + Math.sqrt(L * L - r * r * sa * sa));
+    const yTop = yPin - ph * 0.3;
+    // gas en la cámara
+    const gy = yDeck, gh = yTop - yDeck;
+    let gcol = null;
+    if (phi < 180) {
+      const f = 1 - phi / 180;
+      gcol = ex ? 'rgba(255,' + Math.round(110 + 90 * (1 - f)) + ',40,' + (0.25 + 0.65 * f * clamp(dens + 0.2, 0.3, 1)).toFixed(2) + ')' : 'rgba(90,180,255,' + (0.12 * dens).toFixed(2) + ')';
+    } else if (phi < 360) gcol = 'rgba(150,155,165,' + (ex ? 0.45 * (1 - (phi - 180) / 220) + 0.08 : 0.1).toFixed(2) + ')';
+    else if (phi < 540) gcol = 'rgba(90,180,255,' + ((ex ? 0.55 : 0.2) * dens * clamp((phi - 350) / 120, 0.15, 1)).toFixed(2) + ')';
+    else gcol = 'rgba(90,180,255,' + ((ex ? 0.55 : 0.2) * dens * (1 + (phi - 540) / 300)).toFixed(2) + ')';
+    x.fillStyle = gcol; x.fillRect(xl + 2, gy, bore - 4, gh);
+    // pistón
+    const grd = x.createLinearGradient(xl, 0, xr, 0); grd.addColorStop(0, '#8d949e'); grd.addColorStop(0.5, '#c9ced5'); grd.addColorStop(1, '#7c838d');
+    x.fillStyle = grd; x.fillRect(xl + 3, yTop, bore - 6, ph);
+    x.fillStyle = '#5a616b'; for (let k = 0; k < 3; k++) x.fillRect(xl + 3, yTop + 4 + k * 5, bore - 6, 1.6);
+    // biela
+    const px = cx + r * sa, py = yc - r * ca;
+    x.strokeStyle = '#a7adb5'; x.lineWidth = Math.max(5, bore * 0.13); x.lineCap = 'round';
+    x.beginPath(); x.moveTo(cx, yPin); x.lineTo(px, py); x.stroke(); x.lineCap = 'butt';
+    x.fillStyle = '#3b4048'; x.beginPath(); x.arc(cx, yPin, Math.max(3, bore * 0.07), 0, 7); x.fill();
+    // brazo del cigüeñal con contrapeso
+    x.save(); x.translate(cx, yc); x.rotate(a);
+    x.fillStyle = '#5d6570'; x.beginPath(); x.moveTo(-r * 0.4, 0); x.lineTo(-r * 0.28, -r); x.lineTo(r * 0.28, -r); x.lineTo(r * 0.4, 0); x.closePath(); x.fill();
+    x.beginPath(); x.arc(0, 0, r * 1.15, Math.PI * 0.2, Math.PI * 0.8); x.lineTo(0, 0); x.closePath(); x.fill();
+    x.restore();
+    x.fillStyle = '#c0c5cc'; x.beginPath(); x.arc(px, py, Math.max(3.5, r * 0.2), 0, 7); x.fill();
+    // válvulas, resortes y levas
+    const vw = bore * 0.3;
+    [[MO.ADM, xl + bore * 0.27, 360 + 110, '#5ab4ff'], [MO.ESC, xr - bore * 0.27, 250, '#ff8a5a']].forEach(([ab, vx, pico, col]) => {
+      const lift = moLift(phi, ab), dy = lift * lMax;
+      // leva: la nariz apunta hacia abajo en el máximo de alzada
+      const ang = Math.PI / 2 + (phi - pico) / 2 * Math.PI / 180;
+      x.save(); x.translate(vx, yCam); x.rotate(ang);
+      x.fillStyle = '#7d858f'; x.beginPath(); x.arc(0, 0, 9, Math.PI * 0.5, Math.PI * 1.5); x.lineTo(16, -4); x.quadraticCurveTo(20, 0, 16, 4); x.closePath(); x.fill();
+      x.restore();
+      // vástago y platillo
+      x.strokeStyle = '#b9bec6'; x.lineWidth = 3; x.beginPath(); x.moveTo(vx, yCam + 12 + dy); x.lineTo(vx, yDeck + dy); x.stroke();
+      x.fillStyle = lift > 0.02 ? col : '#b9bec6';
+      x.beginPath(); x.moveTo(vx - vw / 2, yDeck + dy); x.lineTo(vx + vw / 2, yDeck + dy); x.lineTo(vx + 3, yDeck + dy - 6); x.lineTo(vx - 3, yDeck + dy - 6); x.closePath(); x.fill();
+      // resorte
+      x.strokeStyle = '#8a9099'; x.lineWidth = 1.5; x.beginPath();
+      const y0 = yCam + 14 + dy, y1 = yDeck - 22, n = 6;
+      for (let k = 0; k <= n; k++) { const yy = y0 + (y1 - y0) * k / n; x.lineTo(vx + (k % 2 ? 6 : -6), yy); }
+      x.stroke();
+      // flujo por la válvula abierta
+      if (lift > 0.1) {
+        x.fillStyle = ab === MO.ADM ? 'rgba(90,180,255,' + (0.5 * lift * (ex ? dens : 0.4)).toFixed(2) + ')' : 'rgba(170,170,175,' + (0.5 * lift).toFixed(2) + ')';
+        x.beginPath(); x.arc(vx, yDeck + dy + 6, vw * 0.55 * lift, 0, 7); x.fill();
+      }
+    });
+    // bujía y chispa
+    x.fillStyle = '#d8d8d8'; x.fillRect(cx - 3, yDeck - 30, 6, 26);
+    x.fillStyle = '#e8e2d0'; x.fillRect(cx - 5, yDeck - 40, 10, 12);
+    const tChispa = moMod(720 - MO.adv, 720), dCh = moMod(phi - tChispa, 720);
+    if (MO.rpm > 300 && dCh < 22) {
+      const k = 1 - dCh / 22;
+      x.fillStyle = 'rgba(255,230,80,' + (0.5 + 0.5 * k).toFixed(2) + ')';
+      x.beginPath();
+      for (let s = 0; s < 10; s++) { const rr = (s % 2 ? 4 : 11) * (0.6 + k * 0.6), aa = s * Math.PI / 5; x.lineTo(cx + Math.cos(aa) * rr, yDeck + 5 + Math.sin(aa) * rr); }
+      x.closePath(); x.fill();
+    }
+    // inyector (en el puerto de admisión) y chorro
+    const ix = xl + bore * 0.08, iy = yDeck - 30;
+    x.fillStyle = '#2d6db5'; x.save(); x.translate(ix, iy); x.rotate(-0.6); x.fillRect(-4, -16, 8, 18); x.restore();
+    const injDeg = MO.pw * MO.rpm * 0.006, injFin = 380, dIny = moMod(phi - (injFin - injDeg), 720);
+    if (ex && dIny < injDeg) {
+      x.fillStyle = 'rgba(140,220,255,.75)';
+      x.beginPath(); x.moveTo(ix + 3, iy + 2); x.lineTo(ix + bore * 0.2, iy + 18); x.lineTo(ix + bore * 0.06, iy + 22); x.closePath(); x.fill();
+    }
+    // etiqueta
+    const fase = moFase(phi);
+    x.fillStyle = fase === 'Explosión' && ex ? '#ffb15a' : fase === 'Admisión' ? '#7cc4ff' : '#c3c8cf';
+    x.font = '600 12px system-ui'; x.textAlign = 'center';
+    x.fillText('Cil. ' + (i + 1), cx, H - labH + 14);
+    x.font = '12px system-ui'; x.fillText(fase === 'Explosión' && !ex ? 'Expansión (sin bencina)' : fase, cx, H - labH + 29);
+  }
+  // múltiple de admisión (arriba a la izquierda) con mariposa
+  const bx = 22, by = yCam - 14, br = 11;
+  x.fillStyle = 'rgba(90,180,255,' + (0.15 + 0.6 * dens).toFixed(2) + ')'; x.fillRect(bx + br, by - 5, W * 0.18, 10);
+  x.strokeStyle = '#9aa1ab'; x.lineWidth = 2; x.beginPath(); x.arc(bx, by, br, 0, 7); x.stroke();
+  const ma = (8 + MO.tps * 0.82) * Math.PI / 180;
+  x.save(); x.translate(bx, by); x.rotate(Math.PI / 2 - ma); x.strokeStyle = '#e4e7eb'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -br + 2); x.lineTo(0, br - 2); x.stroke(); x.restore();
+  x.fillStyle = '#c3c8cf'; x.font = '11px system-ui'; x.textAlign = 'left';
+  x.fillText('Mariposa ' + Math.round(MO.tps) + '%', bx + br + 4, by - 9);
+  x.textAlign = 'right'; x.fillText(Math.round(MO.ect) + ' °C', W - 10, yDeck - 38);
+}
+function moTextos() {
+  pon('moRpm', Math.round(MO.rpm / 10) * 10);
+  pon('moRpmS', MO.rpm < 300 ? 'motor detenido' : MO.esc ? 'en pantalla: ' + Math.round(MO.rpm / MO.esc) + ' rpm' : 'en pausa');
+  pon('moExp', MO.rpm < 300 ? '0' : (MO.rpm / 40).toFixed(0));
+  pon('moPis', (MO.rpm * 0.0024).toFixed(1));
+  pon('moAdv', MO.adv.toFixed(1));
+  pon('moAdvS', MO.adv >= 0 ? 'antes del punto muerto' : 'después del punto muerto');
+  pon('moPw', MO.pw.toFixed(2));
+  pon('moPwS', MO.pw < 0.05 && MO.rpm > 300 ? 'corte: freno motor' : MO.rpm > 300 ? '= ' + Math.round(MO.pw * MO.rpm * 0.006) + '° de cigüeñal' : ' ');
+  pon('moMap', Math.round(MO.map));
+  pon('moMapS', MO.baro > 50 ? 'vacío ' + Math.max(0, Math.round((1 - MO.map / MO.baro) * 100)) + '%' : ' ');
+  const v = MO.vivo;
+  pon('moFuente', v ? (demo ? '● Modo demo: motor simulado' : '● Datos del auto en vivo') : 'Sin datos del auto: mueve los controles');
+  $('moFuente').style.color = v ? (demo ? 'var(--info)' : 'var(--ok)') : 'var(--ink2)';
+  $('moManual').style.display = v ? 'none' : '';
+}
+function moBucle(t) {
+  MO.raf = 0;
+  if (vista !== 'motor' || document.hidden) return;
+  const dt = MO.tPrev ? Math.min(0.1, (t - MO.tPrev) / 1000) : 0; MO.tPrev = t;
+  const o = moObjetivo(), k = 1 - Math.exp(-dt * 5);
+  MO.vivo = o.vivo;
+  ['rpm', 'tps', 'map', 'adv', 'pw', 'ect', 'load'].forEach(n => { MO[n] += (o[n] - MO[n]) * k; });
+  MO.baro = o.baro;
+  if (MO.rpm < 60 && o.rpm < 300) MO.rpm = Math.max(0, MO.rpm - dt * 200);
+  if (MO.esc) MO.th = moMod(MO.th + MO.rpm / MO.esc * 6 * dt, 720);
+  moDibujar();
+  if (t - MO.ultTxt > 200) { MO.ultTxt = t; moTextos(); }
+  MO.raf = requestAnimationFrame(moBucle);
+}
+function moIniciar() { if (!MO.raf) { MO.tPrev = 0; MO.raf = requestAnimationFrame(moBucle); } }
+$('segMoVel').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('segMoVel').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  MO.esc = +b.dataset.k; guardarAj('moEsc', MO.esc); moTextos();
+};
+(() => { const e = leerAj('moEsc'); if (e != null && $('segMoVel').querySelector('[data-k="' + e + '"]')) $('segMoVel').querySelector('[data-k="' + e + '"]').click(); })();
+[['moRpmM', v => v + ' rpm'], ['moTpsM', v => v + ' %'], ['moEctM', v => v + ' °C']].forEach(([id, f]) => {
+  const el = $(id); const p = () => pon(id + 'T', f(el.value)); el.oninput = p; p();
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && vista === 'motor') moIniciar(); });
+
+// ================= Simulador de rendimiento (¿qué pasa si…?) =================
+// Mismo modelo de Willans que ecoModeloL100, con todo lo que se puede cambiar como parámetro.
+function simL100(v, o) {
+  const baro = cur && cur.baro >= 55 && cur.baro <= 108 ? cur.baro : 101.3;
+  const rho = baro * 1000 / (287.05 * 293), vms = v / 3.6, vaire = Math.max(0, (v + o.vw) / 3.6);
+  const rpm = v * o.k;
+  const Prod = o.crr * o.m * 9.81 * vms / 0.9;
+  const Paire = 0.5 * rho * o.cda * vaire * vaire * vms / 0.9;
+  const Pfric = (1.3 + 0.25 * rpm / 1000) * 1e5 * 0.000796 * rpm / 120;
+  const Pacc = o.acc;
+  const Lh = (Prod + Paire + Pfric + Pacc) / 0.34 / 34.2e6 * 3600;
+  return { L100: Lh / v * 100 * o.f, Prod, Paire, Pfric, Pacc, rpm };
+}
+const SIM_IDS = ['simV0', 'simV', 'simG', 'simBaj', 'simPsi', 'simEco', 'simKg', 'simTecho', 'simVen', 'simAc', 'simAero', 'simAli', 'simVw'];
+const SIM_FAB = { simV0: 90, simV: 90, simG: 5, simBaj: 0, simPsi: 0, simEco: 0, simKg: 0, simTecho: 0, simVen: 0, simAc: 0, simAero: 0, simAli: 0, simVw: 0 };
+function simParams(c) {
+  const rel = salud.relMed();
+  const m = (aj('peso') || 810) + c.simKg, cda0 = aj('cda') || 0.62;
+  let cda = cda0 * (1 - 0.0012 * c.simBaj);                            // ≈1,2 % menos arrastre por cada 10 mm
+  cda *= [1, 1.08, 1.25][c.simTecho];                                   // parrilla vacía / con carga
+  if (c.simVen && c.simV > 60) cda *= 1.05;
+  if (c.simAero) cda *= 0.98;
+  let crr = 0.012 * Math.pow((32 + c.simPsi) / 32, -0.4);               // roce de rodadura según presión (base 32 psi)
+  if (c.simEco) crr *= 0.85;
+  crr *= [1, 1.05, 1.12][c.simAli];
+  const acc = 400 + [0, 250, 1100][c.simAc];
+  const k = (rel[c.simG] || REL[c.simG]);
+  return { m, cda, crr, acc, k, vw: c.simVw, f: eco.factor() };
+}
+function simLeer() { const c = {}; SIM_IDS.forEach(id => c[id] = +$(id).value); return c; }
+function simCalc() {
+  const c = simLeer();
+  const fab = Object.assign({}, SIM_FAB, { simV0: c.simV0, simV: c.simV0, simKm: 0 });
+  const B = simL100(c.simV0, simParams(fab)), S = simL100(c.simV, simParams(c));
+  return { c, B, S, kmlB: 100 / B.L100, kmlS: 100 / S.L100 };
+}
+function simPintar() {
+  const lab = { simV0T: v => v + ' km/h', simVT: v => v + ' km/h', simBajT: v => +v ? v + ' mm más bajo' : '0 mm (de fábrica)', simPsiT: v => +v === 0 ? 'la de la etiqueta' : (+v > 0 ? '+' : '') + v + ' psi respecto a la etiqueta', simKgT: v => (+v > 0 ? '+' : '') + v + ' kg', simVwT: v => +v === 0 ? 'sin viento' : +v > 0 ? v + ' km/h en contra' : -v + ' km/h a favor' };
+  for (const id in lab) pon(id, lab[id]($(id.slice(0, -1)).value));
+  const { c, B, S, kmlB, kmlS } = simCalc();
+  const precio = aj('precio') || 1300, km = Math.max(0, +$('simKm').value || 0);
+  $('simKml').innerHTML = kmlS.toFixed(1) + ' <small style="font-size:18px;color:var(--ink3)">km/L</small>';
+  const pct = (kmlS / kmlB - 1) * 100;
+  const plata = km * (B.L100 - S.L100) / 100 * precio;
+  $('simKml').style.color = pct > 0.4 ? 'var(--ok)' : pct < -0.4 ? 'var(--bad)' : 'var(--ink)';
+  pon('simDif', Math.abs(pct) < 0.4 ? 'Igual que el Alto de fábrica a ' + c.simV0 + ' km/h (' + kmlB.toFixed(1) + ' km/L)'
+    : (pct > 0 ? '+' : '') + pct.toFixed(1) + ' % de rendimiento · ' + (plata >= 0 ? 'ahorras $' : 'gastas $') + Math.abs(Math.round(plata / 100) * 100).toLocaleString('es-CL') + (plata >= 0 ? ' al mes' : ' más al mes'));
+  pon('simSub', S.L100.toFixed(2) + ' L/100 km · ' + Math.round(S.rpm) + ' rpm en ' + c.simG + 'ª · fábrica: ' + kmlB.toFixed(1) + ' km/L' + (eco.factor() !== 1 ? ' (ajustado con lo medido en tu auto)' : ''));
+  // en qué se va la bencina
+  const P = [['Aire', S.Paire, '#4fc3f7'], ['Neumáticos', S.Prod, '#7ee08a'], ['Roce del motor', S.Pfric, '#ffcc33'], ['Accesorios', S.Pacc, '#b39bff']];
+  const T = P.reduce((a, p) => a + p[1], 0);
+  $('simBarra').innerHTML = P.map(p => '<i style="flex:' + p[1].toFixed(0) + ';background:' + p[2] + '"></i>').join('');
+  $('simLey').innerHTML = P.map(p => '<span style="color:' + p[2] + '">' + p[0] + ' ' + Math.round(p[1] / T * 100) + '%</span>').join('');
+  // ranking de ideas, cada una sola, partiendo de lo que tienes puesto
+  const base = simL100(c.simV, simParams(c)).L100;
+  const ideas = [];
+  const prueba = (txt, cambio, nota) => {
+    const c2 = Object.assign({}, c, cambio);
+    if (SIM_IDS.every(id => c2[id] === c[id])) return;
+    const L = simL100(c2.simV, simParams(c2)).L100, d = (base / L - 1) * 100;
+    ideas.push({ txt, d, plata: km * (base - L) / 100 * precio, nota });
+  };
+  if (c.simV > 80) prueba('Bajar a ' + (c.simV - 10) + ' km/h', { simV: c.simV - 10 });
+  if (c.simG === 4) prueba('Ir en 5ª', { simG: 5 });
+  if (c.simTecho) prueba('Sacar la parrilla del techo', { simTecho: 0 });
+  if (c.simAli) prueba(c.simAli === 1 ? 'Alinear' : 'Arreglar el freno que roza', { simAli: 0 });
+  if (c.simPsi < 0) prueba('Inflar a la presión de la etiqueta', { simPsi: 0 });
+  if (c.simPsi <= 0) prueba('Inflar +2 psi sobre la etiqueta', { simPsi: 2 }, 'sin pasar el máximo del neumático');
+  if (!c.simEco) prueba('Neumáticos de bajo roce', { simEco: 1 }, 'al cambiar neumáticos');
+  if (c.simKg > -30) prueba('Sacar 30 kg de la maleta', { simKg: c.simKg - 30 });
+  if (c.simVen) prueba('Cerrar las ventanas', { simVen: 0 });
+  if (c.simAc) prueba('Apagar el aire / ventilador', { simAc: 0 });
+  if (!c.simAero) prueba('Tapas lisas y espejos al ras', { simAero: 1 });
+  if (c.simBaj < 30) prueba('Bajar el auto ' + (30 - c.simBaj) + ' mm más', { simBaj: 30 }, 'ver aviso abajo');
+  ideas.sort((a, b) => b.d - a.d);
+  $('simRank').innerHTML = '<tr><th style="text-align:left">Cambio</th><th>km/L</th><th>$ al mes</th></tr>' + ideas.filter(i => i.d > 0.05).map(i =>
+    '<tr><td style="text-align:left">' + i.txt + (i.nota ? '<br><small style="color:var(--ink3)">' + i.nota + '</small>' : '') + '</td><td>+' + i.d.toFixed(1) + ' %</td><td>$' + Math.round(i.plata / 100) * 100 + '</td></tr>').join('');
+  const av = [];
+  if (c.simBaj > 0) av.push('Bajar el auto ' + c.simBaj + ' mm da sólo ~' + (simParams(c).cda / simParams(Object.assign({}, c, { simBaj: 0 })).cda * 100 - 100).toFixed(1).replace('-', '') + ' % menos de arrastre: en el Alto el aire es ' + Math.round(S.Paire / T * 100) + ' % del gasto a ' + c.simV + ' km/h, así que el ahorro es chico. Con lomos de toro, calles rotas y caminos de tierra raspa el cárter y el escape; después de bajarlo hay que alinear, y resortes cortados o duros empeoran la suspensión y gastan los amortiguadores.');
+  if (c.simPsi > 0) av.push('Sobre la presión de la etiqueta el auto frena y se agarra un poco peor en mojado. No pases el máximo escrito en el costado del neumático.');
+  if (c.simPsi <= -4) av.push('Con ' + (-c.simPsi) + ' psi de menos el neumático se calienta y se gasta por los bordes, además de gastar más bencina.');
+  if (c.simG === 4 && c.simV >= 60) av.push('En 4ª a ' + c.simV + ' km/h el motor gira ' + Math.round(S.rpm) + ' rpm: más vueltas = más roce interno.');
+  $('simAvisos').innerHTML = av.map(t => '<div class="nota" style="background:#2a1f0e;border-color:#5c4410;color:#f5ddb0">' + t + '</div>').join('');
+  guardarAj('sim', JSON.stringify(Object.assign(c, { simKm: km })));
+}
+(() => {
+  let g = null; try { g = JSON.parse(leerAj('sim') || 'null'); } catch (e) {}
+  if (g) { SIM_IDS.concat('simKm').forEach(id => { if (g[id] != null && $(id)) $(id).value = g[id]; }); }
+  SIM_IDS.concat('simKm').forEach(id => { $(id).addEventListener('input', simPintar); $(id).addEventListener('change', simPintar); });
+  $('simV0').addEventListener('input', () => { if (+$('simV').value === +$('simV0').dataset.prev || $('simV0').dataset.prev == null) $('simV').value = $('simV0').value; $('simV0').dataset.prev = $('simV0').value; simPintar(); });
+  $('simV0').dataset.prev = $('simV0').value;
+  $('bSimReset').onclick = () => { for (const id in SIM_FAB) if (id !== 'simV0') $(id).value = id === 'simV' ? $('simV0').value : SIM_FAB[id]; simPintar(); };
+})();
+simPintar();
 </script>
 </body>
 </html>
