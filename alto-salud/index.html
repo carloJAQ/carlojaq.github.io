@@ -342,6 +342,9 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
     <div class="t" id="tCons"><div class="n">Consumo</div><div class="v"><span id="xCons">--</span><small id="xConsU">km/L</small></div><div class="s" id="xConsS">&nbsp;</div></div>
     <div class="t" id="tLoad"><div class="n">Carga motor</div><div class="v"><span id="xLoad">--</span></div><div class="s">valor de la ECU</div></div>
     <div class="t" id="tFuel"><div class="n">Combustible</div><div class="v"><span id="xFuel">--</span><small>%</small></div><div class="s">sin confirmar</div></div>
+    <div class="t" id="tMez"><div class="n">Mezcla</div><div class="v"><span id="xMez">--</span><small>%</small></div><div class="s" id="xMezS">corrección de la ECU</div></div>
+    <div class="t" id="tO2"><div class="n">Oxígeno</div><div class="v"><span id="xO2">--</span><small>V</small></div><div class="s" id="xO2S">&nbsp;</div></div>
+    <div class="t" id="tIat"><div class="n">Aire admisión</div><div class="v"><span id="xIat">--</span><small>°C</small></div><div class="s" id="xIatS">&nbsp;</div></div>
     <div class="t" id="tEco"><div class="n">Ideal carretera</div><div class="v"><span id="xEco">--</span><small>km/h</small></div><div class="s" id="xEcoS">ver pestaña Ahorro</div></div>
   </div>
   <div class="card">
@@ -397,6 +400,13 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
     <p style="font-size:13px">Se arma solo con lo que la app ve mientras manejas. Para un chequeo completo: deja el motor en ralentí 1 minuto ya caliente, anda unos minutos y haz una prueba de aceleración.</p>
     <div id="checks"></div>
     <div class="fila" style="margin-top:10px"><button class="btn" id="bCopiarInf">Copiar informe</button><button class="btn" id="bReiniciarSalud">Reiniciar chequeo</button><button class="btn" id="bRefMezcla">Nueva referencia de mezcla</button></div>
+  </div>
+  <div class="card">
+    <h2>Mezcla, oxígeno y ralentí</h2>
+    <p style="font-size:13px">Usa los datos que desciframos de tu propia ECU. Lo más fiable sale con el motor caliente y en ralentí, sin aire acondicionado.</p>
+    <div id="mezRes"></div>
+    <div class="fila"><button class="btn" id="bIacRef">Nueva referencia de la válvula</button></div>
+    <div class="nota">La corrección de mezcla es cuánta bencina de más o de menos está poniendo la ECU respecto a lo normal. Si sube en ralentí y mejora acelerando, suele ser entrada de aire falso. Si empeora con carga, apunta a bomba o filtro de bencina.</div>
   </div>
   <div class="card">
     <h2>Ralentí: tibio vs. muy caliente</h2>
@@ -575,13 +585,13 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
     <p id="dsAyuda">Graba una sesión con el auto para que la app pueda comparar los bytes entre una maniobra y otra.</p>
     <div class="gran" id="dsPaso" style="font-size:17px;color:var(--rpm)">Sin grabar</div>
     <div id="dsCtrl" style="display:none">
-      <div class="fila" style="margin:8px 0"><button class="btn" id="bDsAc">A/C apagado</button><button class="btn" id="bDsLuz">Luces apagadas</button></div>
+      <div class="fila" style="margin:8px 0"><button class="btn" id="bDsAc">Ventilador apagado</button><button class="btn" id="bDsLuz">Luces apagadas</button></div>
       <div class="fila"><button class="btn pri" id="bDsSig" style="flex:1">Maniobra lista, seguir</button></div>
       <p id="dsN" style="font-size:13px;text-align:center"></p>
     </div>
     <div class="fila" style="margin-top:8px"><button class="btn" id="bDsIni">Empezar sesión</button><button class="btn" id="bDsRev">Revisar ahora</button><button class="btn" id="bDsBajar">Bajar sesión (CSV)</button></div>
     <div id="dsRes" style="margin-top:10px"></div>
-    <div class="nota">Mientras más maniobras distintas hagas, mejor distingue. Los botones de A/C y luces sirven para que la app sepa cuándo prendiste cada cosa: toca el botón justo cuando lo hagas.</div>
+    <div class="nota">Mientras más maniobras distintas hagas, mejor distingue. Los botones de Ventilador y Luces sirven para que la app sepa cuándo prendiste cada cosa: toca el botón justo cuando lo hagas. Este Alto no tiene aire acondicionado, así que la carga que importa es la eléctrica: ventilador, luces y desempañador.</div>
   </div>
   <div class="card">
     <h2>Candidatos: datos que faltan por confirmar</h2>
@@ -592,8 +602,8 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
     <p>Con la app abierta en esta pestaña, grabando:</p>
     <p>1. Contacto puesto sin arrancar, 30 segundos.</p>
     <p>2. Arrancar en frío y dejar en ralentí hasta que parta el ventilador del radiador.</p>
-    <p>3. Prender y apagar el aire acondicionado cinco veces.</p>
-    <p>4. Prender luces, desempañador y ventilador al máximo.</p>
+    <p>3. Prender y apagar el ventilador al máximo, cinco veces.</p>
+    <p>4. Prender luces y desempañador junto con el ventilador, 30 segundos.</p>
     <p>5. Mantener 2.500 rpm media hora de reloj, 30 segundos.</p>
     <p>6. En 3ª, soltar el acelerador de golpe desde 3.000 rpm.</p>
     <p>7. Diez minutos de carretera.</p>
@@ -729,7 +739,7 @@ $('nav').onclick = e => {
   document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.vista').forEach(x => x.classList.toggle('on', x.id === 'v-' + vista));
   document.querySelectorAll('canvas').forEach(c => c._w = 0);
-  if (vista === 'salud') pintarSalud();
+  if (vista === 'salud') { pintarSalud(); pintarMezcla(); }
   if (vista === 'ahorro') { pintarAhorro(); precioEnLinea(false); }
   if (vista === 'ruta') { pintarViaje(); listarRutas(); listarViajes(); }
   if (vista === 'acel') { pintarHistorial(); if (ultimoRes && $('cardRes').style.display !== 'none') grafRun(ultimoRes); }
@@ -1158,7 +1168,11 @@ function medirVoltSolo() { if (volt != null) { nuevaMuestraVolt(volt); } }
 
 // ================= Datos =================
 // Lo que se sabe del bloque 21 00 (d0 = primer byte después de "61 00")
-const ETIQ = { 23: 'iny hi', 24: 'iny lo', 27: 'avance', 34: 'carga', 35: 'rpm hi', 36: 'rpm lo', 40: 'km/h', 41: 'MAP', 42: 'temp', 44: 'baro', 45: 'acel', 99: 'comb?' };
+// Confirmados en el Alto el 21-12-2026, con dos sesiones de 1,5 y 20 min (ver bytes 15,17,18,21,37,43,58,74,97-98).
+const ETIQ = { 15: 'lazo', 17: 'trim corto', 18: 'trim largo', 21: 'trim total', 23: 'iny hi', 24: 'iny lo', 27: 'avance', 34: 'carga',
+  35: 'rpm hi', 36: 'rpm lo', 37: 'ralentí obj.', 40: 'km/h', 41: 'MAP', 42: 'temp', 43: 'aire adm.', 44: 'baro', 45: 'acel',
+  58: 'ralentí (IAC)', 74: 'oxígeno', 97: 'volt hi', 98: 'volt lo', 99: 'bencina' };
+let ultL = {};   // último valor de los datos que solo vienen en la lectura larga
 let volt = null, cur = null, ultD = null, ultLargo = null;
 const vivo = [];          // últimos 10 min (para gráficos)
 const registro = [];      // sesión completa (CSV)
@@ -1175,7 +1189,17 @@ function decodificar(d) {
     adv: d[27] / 2 - 64,
     load: d[34],
     pw: (d[23] * 256 + d[24]) / 1000,
-    fuel: d.length > 99 ? d[99] * 100 / 255 : null
+    fuel: d.length > 99 ? d[99] * 100 / 255 : null,
+    // --- descifrados con los datos del propio auto ---
+    lazo: d[15],                        // 0 apagado · 1 lazo abierto (frío) · 2 lazo cerrado
+    stft: (d[17] - 128) / 1.28,         // corrección de mezcla de corto plazo, %
+    ltft: (d[18] - 128) / 1.28,         // de largo plazo, %
+    ttft: (d[21] - 128) / 1.28,         // total
+    iat: d[43] - 40,                    // temperatura del aire de admisión, °C
+    ralObj: d[37] * 7.84,               // rpm de ralentí que pide la ECU
+    iac: d.length > 58 ? d[58] : null,           // válvula de ralentí (escala sin confirmar)
+    o2: d.length > 74 ? d[74] * 0.005 : null,    // sensor de oxígeno, V
+    vecu: d.length > 98 ? (d[97] * 256 + d[98]) / 1000 : null
   };
 }
 // ---- Marchas del Alto 800 (5 vel.): rpm por cada km/h ----
@@ -1198,6 +1222,7 @@ function procesar(d, ahora = performance.now()) {
   s.t = ahora; s.volt = volt;
   if (viaje.activo && viaje.ult && Date.now() - viaje.ult.t < 3000) { s.la = viaje.ult.la; s.lo = viaje.ult.lo; s.al = viaje.ult.al; }
   if (s.fuel != null) ultLargo = s.fuel; else s.fuel = ultLargo;
+  ['iac', 'o2', 'vecu'].forEach(k => { if (s[k] != null) ultL[k] = s[k]; else s[k] = ultL[k] != null ? ultL[k] : null; });
   s.g = marchaDe(s.rpm, s.v, salud.relMed(), cur && cur.g);
   s.lh = consumoLh(s);
   if (tUlt) { const dt = ahora - tUlt; if (dt > 20 && dt < 3000) hz = hz ? hz * 0.85 + 1000 / dt * 0.15 : 1000 / dt; }
@@ -1207,6 +1232,7 @@ function procesar(d, ahora = performance.now()) {
   vivo.push(s); while (vivo.length && ahora - vivo[0].t > 600000) vivo.shift();
   if (registro.length < 60000) registro.push({ s, raw: d });
   salud.agregar(s);
+  mezAgregar(s);
   if (!demo) eco.agregar(s);   // la demo no ensucia lo medido en carretera
   viajeAuto(s);
   eventosMotor(s);
@@ -1222,6 +1248,15 @@ function nuevaMuestraVolt(v) { salud.voltApagado(v); $('xVolt').textContent = v.
 function nivel(el, n) { const e = $(el); if (e.dataset.n === (n || '')) return; e.dataset.n = n || ''; e.classList.remove('ok', 'warn', 'bad'); if (n) e.classList.add(n); }
 function pon(id, t) { const e = $(id); t = String(t); if (e.textContent !== t) e.textContent = t; }
 let kmlF = null, tSug = 0;
+const o2Hist = [];
+// cuántas veces por minuto el sensor cruza los 0,45 V (un sensor sano cambia seguido)
+function o2Cambios() {
+  if (o2Hist.length < 8) return null;
+  const seg = (o2Hist[o2Hist.length - 1].t - o2Hist[0].t) / 1000; if (seg < 15) return null;
+  let c = 0;
+  for (let i = 1; i < o2Hist.length; i++) if ((o2Hist[i - 1].v - 0.45) * (o2Hist[i].v - 0.45) < 0) c++;
+  return Math.round(c / seg * 60);
+}
 // a carga parcial, subir de marcha baja las rpm y las pérdidas de bombeo (sin bajar de 1800 rpm en la siguiente)
 function sugerirMarcha(s) {
   if (!s.g || s.g >= 5 || s.tps > 50 || s.rpm < 2700) return null;
@@ -1265,6 +1300,21 @@ function pintarVivo() {
     const k = s.v / Math.max(0.05, s.lh); kmlF = kmlF == null ? k : kmlF + (k - kmlF) * 0.2;
     pon('xCons', kmlF > 99 ? '99' : kmlF.toFixed(1)); pon('xConsU', 'km/L'); pon('xConsS', s.lh.toFixed(2) + ' L/h');
   }
+  // --- mezcla, oxígeno y aire de admisión ---
+  const mez = s.stft + s.ltft;
+  pon('xMez', (mez >= 0 ? '+' : '') + mez.toFixed(1));
+  nivel('tMez', s.lazo !== 2 ? null : Math.abs(mez) <= 10 ? 'ok' : Math.abs(mez) <= 20 ? 'warn' : 'bad');
+  pon('xMezS', s.lazo === 0 ? 'motor apagado' : s.lazo === 1 ? 'lazo abierto (frío)' :
+    'corto ' + (s.stft >= 0 ? '+' : '') + s.stft.toFixed(1) + ' · largo ' + (s.ltft >= 0 ? '+' : '') + s.ltft.toFixed(1));
+  if (s.o2 != null) {
+    pon('xO2', s.o2.toFixed(2));
+    o2Hist.push({ t: s.t, v: s.o2 }); while (o2Hist.length && s.t - o2Hist[0].t > 60000) o2Hist.shift();
+    const cam = o2Cambios();
+    pon('xO2S', s.lazo !== 2 ? 'motor frío' : cam == null ? 'midiendo…' : cam >= 4 ? 'trabajando (' + cam + ' cambios/min)' : 'lento: revisar sensor');
+    nivel('tO2', s.lazo !== 2 ? null : cam == null ? null : cam >= 4 ? 'ok' : 'warn');
+  }
+  pon('xIat', Math.round(s.iat));
+  pon('xIatS', 'agua ' + Math.round(s.ect) + ' °C');
   pon('xLoad', s.load);
   pon('xFuel', s.fuel != null ? Math.round(s.fuel) : '--');
   ecoVivo(s);
@@ -1813,6 +1863,58 @@ function pintarRalTemp() {
     tb += '<p style="font-size:13px">' + (dd > 15 ? '⚠️ Va empeorando: de ±' + Math.round(viejo) + ' a ±' + Math.round(nuevo) + ' rpm. Revisa bujías, cables y válvulas.' : 'Sin empeoramiento entre los primeros y los últimos viajes (±' + Math.round(viejo) + ' → ±' + Math.round(nuevo) + ' rpm).') + '</p>';
   }
   $('ralHist').innerHTML = tb;
+}
+// Chequeo con los datos nuevos (mezcla, oxígeno, ralentí, vacío)
+const MEZ = { ral: [], tUlt: 0 };
+function mezAgregar(s) {
+  if (s.lazo !== 2 || s.ect < 85 || s.v > 0 || s.tps > 2 || s.rpm < 600 || s.rpm > 1600) return;
+  MEZ.ral.push({ t: s.t, mez: s.stft + s.ltft, ltft: s.ltft, rpm: s.rpm, ralObj: s.ralObj, map: s.map, baro: s.baro, o2: s.o2, adv: s.adv, iac: s.iac });
+  while (MEZ.ral.length > 3000) MEZ.ral.shift();
+}
+function pintarMezcla() {
+  const R = MEZ.ral, F = [];
+  const li = (ic, txt, det) => F.push('<div class="chk"><b style="color:' + (ic === 'ok' ? 'var(--ok)' : ic === 'warn' ? 'var(--warn)' : ic === 'bad' ? 'var(--bad)' : 'var(--ink3)') +
+    '">' + (ic === 'ok' ? '✓' : ic === 'warn' ? '!' : ic === 'bad' ? '✗' : '·') + '</b> ' + txt + (det ? '<br><small style="color:var(--ink3)">' + det + '</small>' : '') + '</div>');
+  if (R.length < 20) {
+    li('', 'Faltan datos', 'Deja el motor caliente en ralentí, sin acelerar, un minuto. Llevas ' + R.length + ' lecturas de las 20 que necesito.');
+    $('mezRes').innerHTML = F.join(''); return;
+  }
+  const pr = k => R.reduce((a, b) => a + (b[k] || 0), 0) / R.length;
+  // 1. mezcla
+  const m = pr('mez');
+  li(Math.abs(m) <= 10 ? 'ok' : Math.abs(m) <= 20 ? 'warn' : 'bad',
+    'Mezcla en ralentí: ' + (m >= 0 ? '+' : '') + m.toFixed(1) + ' %',
+    Math.abs(m) <= 10 ? 'Dentro de lo normal (±10 %).' : m > 0
+      ? 'La ECU está agregando bencina: puede entrar aire falso, o faltar presión de bencina.'
+      : 'La ECU está quitando bencina: inyector goteando, presión alta o filtro de aire tapado.');
+  // 2. sensor de oxígeno
+  const cam = o2Cambios();
+  if (cam != null) li(cam >= 4 ? 'ok' : 'warn', 'Sensor de oxígeno: ' + cam + ' cambios por minuto',
+    cam >= 4 ? 'Está trabajando: sube y baja como debe.' : 'Se mueve poco. Puede estar cansado (ojo: la app lo lee lento, confirma con un escáner).');
+  // 3. ralentí contra lo que pide la ECU
+  const rp = pr('rpm'), ob = pr('ralObj');
+  li(Math.abs(rp - ob) < 60 ? 'ok' : 'warn', 'Ralentí: ' + Math.round(rp) + ' rpm · la ECU pide ' + Math.round(ob),
+    Math.abs(rp - ob) < 60 ? 'El motor sigue lo que le pide la ECU.' : 'No llega a lo que pide: mariposa o válvula de ralentí sucias.');
+  li(Math.abs(rp - 900) <= 50 ? 'ok' : 'warn', 'Contra el manual: 900 ± 50 rpm',
+    'Medido ' + Math.round(rp) + ' rpm' + (Math.abs(rp - 900) <= 50 ? '.' : ', fuera del rango del manual.'));
+  // 4. vacío
+  const vac = pr('baro') - pr('map');
+  li(vac >= 50 ? 'ok' : 'warn', 'Vacío en ralentí: ' + vac.toFixed(0) + ' kPa (' + Math.round(vac * 0.75) + ' cmHg)',
+    'El manual del F8D pide 53,7 a 60,4 kPa a nivel del mar.' + (vac > 61 ? ' El tuyo da más, que no es malo.' : vac < 50 ? ' El tuyo da menos: puede entrar aire falso.' : ''));
+  // 5. válvula de ralentí: lo que importa es cómo cambia con los meses
+  const ia = R.filter(x => x.iac != null);
+  if (ia.length > 10) {
+    const v = ia.reduce((a, b) => a + b.iac, 0) / ia.length;
+    const ref = +(leerAj('iacRef') || 0);
+    if (!ref) { guardarAj('iacRef', v.toFixed(1)); li('', 'Válvula de ralentí: ' + v.toFixed(0), 'Guardado como tu referencia. La próxima vez te aviso si sube.'); }
+    else {
+      const d = (v / ref - 1) * 100;
+      li(d < 25 ? 'ok' : d < 50 ? 'warn' : 'bad', 'Válvula de ralentí: ' + v.toFixed(0) + ' (tu referencia: ' + ref.toFixed(0) + ')',
+        d < 25 ? 'Igual que antes: la mariposa sigue limpia.'
+          : 'Está abriendo ' + d.toFixed(0) + ' % más que antes para mantener el mismo ralentí. Suele ser mariposa o válvula sucias.');
+    }
+  }
+  $('mezRes').innerHTML = F.join('');
 }
 function pintarSalud() {
   pintarRalTemp();
@@ -3142,8 +3244,8 @@ function grafByte() {
 const FASES = [
   { id: 'contacto', n: 'Contacto puesto, sin arrancar', a: 'Da el contacto pero NO arranques. Quédate 30 segundos.' },
   { id: 'frio', n: 'Ralentí en frío', a: 'Arranca y déjalo en ralentí sin acelerar, hasta que parta el ventilador del radiador.' },
-  { id: 'ac', n: 'Aire acondicionado', a: 'Motor caliente, en ralentí. Prende y apaga el aire 5 veces, marcando cada vez con el botón A/C.' },
-  { id: 'luces', n: 'Luces y ventilador', a: 'Prende luces, desempañador y ventilador al máximo. 20 segundos.' },
+  { id: 'ac', n: 'Ventilador', a: 'Motor caliente, en ralentí. Prende y apaga el ventilador al máximo 5 veces, marcando cada vez con el botón Ventilador.' },
+  { id: 'luces', n: 'Luces y desempañador', a: 'Prende luces, desempañador y ventilador juntos. Déjalos 30 segundos y apágalos, marcando con el botón Luces.' },
   { id: 'rpm2500', n: '2.500 rpm sostenidas', a: 'Parado, mantén 2.500 rpm durante 30 segundos.' },
   { id: 'corte', n: 'Corte en desaceleración', a: 'Andando en 3ª: acelera a 3.000 rpm y suelta el acelerador de golpe. Repite 3 veces.' },
   { id: 'ruta', n: 'Carretera', a: 'Diez minutos andando normal, para que el aire de admisión se separe del agua.' }
@@ -3203,8 +3305,9 @@ function dsAdivinar(a) {
     ok('Una temperatura', 'se mueve lento y al restarle 40 da entre ' + (a.min - 40) + ' y ' + (a.max - 40) + ' °C' + (a.cEct > 0.8 ? '; sigue al agua' : a.cEct > 0.3 ? '; se parece al agua' : ''), a.cEct > 0.3 ? 2 : 1);
   // Válvula de ralentí: sube con el aire acondicionado y en frío
   if (a.dAc != null && a.dAc > 4 && a.dFrio != null && a.dFrio > 4)
-    ok('Válvula de ralentí (IAC)', 'sube ' + a.dAc.toFixed(0) + ' con el aire puesto y ' + a.dFrio.toFixed(0) + ' en frío', 2);
-  else if (a.dAc != null && Math.abs(a.dAc) > 4) ok('Algo del aire acondicionado', 'cambia ' + a.dAc.toFixed(0) + ' al prender el aire', 1);
+    ok('Válvula de ralentí (IAC)', 'sube ' + a.dAc.toFixed(0) + ' con el ventilador puesto y ' + a.dFrio.toFixed(0) + ' en frío', 2);
+  else if (a.dAc != null && Math.abs(a.dAc) > 4) ok('Algo de la carga eléctrica', 'cambia ' + a.dAc.toFixed(0) + ' al prender el ventilador', 1);
+  if (a.dLuz != null && Math.abs(a.dLuz) > 4) ok('Algo de la carga eléctrica', 'cambia ' + a.dLuz.toFixed(0) + ' al prender las luces', 1);
   // Ralentí objetivo: casi fijo en ralentí y x 7,84 da cerca de 900 rpm
   if (a.set.size <= 10 && a.prom * 7.84 > 700 && a.prom * 7.84 < 1300) {
     const baja = a.dFrio != null && a.dFrio > 3;
@@ -3229,7 +3332,7 @@ function dsPintarPaso() {
   $('dsCtrl').style.display = DS.on ? '' : 'none';
   $('dsN').textContent = DS.on ? DS.rec.length + ' lecturas guardadas' : '';
   $('bDsIni').textContent = DS.on ? 'Terminar y revisar' : 'Empezar sesión';
-  $('bDsAc').classList.toggle('pri', DS.ac); $('bDsAc').textContent = DS.ac ? 'A/C puesto' : 'A/C apagado';
+  $('bDsAc').classList.toggle('pri', DS.ac); $('bDsAc').textContent = DS.ac ? 'Ventilador puesto' : 'Ventilador apagado';
   $('bDsLuz').classList.toggle('pri', DS.luz); $('bDsLuz').textContent = DS.luz ? 'Luces puestas' : 'Luces apagadas';
   $('bDsSig').disabled = DS.i >= FASES.length - 1;
 }
@@ -3265,6 +3368,7 @@ $('bDsSig').onclick = () => { if (DS.i < FASES.length - 1) { DS.i++; vibrar(20);
 $('bDsAc').onclick = () => { DS.ac = !DS.ac; vibrar(10); dsPintarPaso(); };
 $('bDsLuz').onclick = () => { DS.luz = !DS.luz; vibrar(10); dsPintarPaso(); };
 $('bDsRev').onclick = () => dsRevisar();
+$('bIacRef').onclick = () => { guardarAj('iacRef', ''); toast('Se tomará la próxima medición como referencia'); pintarMezcla(); };
 $('bDsBajar').onclick = () => {
   if (!DS.rec.length) { toast('No hay nada grabado'); return; }
   let csv = 'seg;maniobra;ac;luces;rpm;kmh;temp_c;map_kpa;acel_pct;bytes\n';
@@ -3497,7 +3601,7 @@ function pararDemo() {
   if (viaje.activo && viaje.demo) terminarViaje();
   if (prueba.estado !== 'quieto') prueba.cancelar('Se detuvo el modo demo');
   // que nada simulado se mezcle con los datos reales (salud, CSV, combustible, batería)
-  volt = null; cur = null; ultD = null; ultLargo = null; tUlt = 0; hz = 0; kmlF = null;
+  volt = null; cur = null; ultD = null; ultLargo = null; ultL = {}; tUlt = 0; hz = 0; kmlF = null;
   vivo.length = 0; registro.length = 0; salud.reset();
   BY.hist = []; BY.min = []; BY.max = []; BY.ult = []; bytesN = 0;
   document.querySelectorAll('.t .v span, #xRpm, #xMar').forEach(e => e.textContent = '--');
