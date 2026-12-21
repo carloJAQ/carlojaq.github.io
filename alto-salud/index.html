@@ -336,6 +336,7 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
     <div class="t" id="tEct"><div class="n">Refrigerante</div><div class="v"><span id="xEct">--</span><small>°C</small></div><div class="s" id="xEctS">&nbsp;</div></div>
     <div class="t" id="tVolt"><div class="n">Batería</div><div class="v"><span id="xVolt">--</span><small>V</small></div><div class="s" id="xVoltS">&nbsp;</div></div>
     <div class="t" id="tTps"><div class="n">Llenado</div><div class="v"><span id="xTps">--</span><small>%</small></div><div class="barra"><i id="bTps" style="background:var(--tps)"></i></div></div>
+    <div class="t" id="tPur"><div class="n">Purga</div><div class="v"><span id="xPur">--</span></div><div class="barra"><i id="bPur" style="background:#9fd356"></i></div></div>
     <div class="t" id="tMap"><div class="n">Presión admisión</div><div class="v"><span id="xMap">--</span><small>kPa</small></div><div class="s" id="xMapS">&nbsp;</div></div>
     <div class="t" id="tAdv"><div class="n">Avance encendido</div><div class="v"><span id="xAdv">--</span><small>°</small></div><div class="s" id="xAdvS">&nbsp;</div></div>
     <div class="t" id="tPw"><div class="n">Inyección</div><div class="v"><span id="xPw">--</span><small>ms</small></div><div class="s" id="xPwS">&nbsp;</div></div>
@@ -1177,7 +1178,7 @@ function medirVoltSolo() { if (volt != null) { nuevaMuestraVolt(volt); } }
 // Lo que se sabe del bloque 21 00 (d0 = primer byte después de "61 00")
 // Confirmados en el Alto el 21-12-2026, con dos sesiones de 1,5 y 20 min (ver bytes 15,17,18,21,37,43,58,74,97-98).
 const ETIQ = { 15: 'lazo', 17: 'trim corto', 18: 'trim largo', 21: 'trim total', 23: 'iny hi', 24: 'iny lo', 27: 'avance', 34: 'carga',
-  35: 'rpm hi', 36: 'rpm lo', 37: 'ralentí obj.', 40: 'km/h', 41: 'MAP', 42: 'temp', 43: 'aire adm.', 44: 'baro', 45: 'byte 45 (?)',
+  35: 'rpm hi', 36: 'rpm lo', 37: 'ralentí obj.', 40: 'km/h', 41: 'MAP', 42: 'temp', 43: 'aire adm.', 44: 'baro', 45: 'purga',
   58: 'ralentí (IAC)', 74: 'oxígeno', 97: 'volt hi', 98: 'volt lo', 99: 'bencina (?)' };
 let ultL = {};   // último valor de los datos que solo vienen en la lectura larga
 let volt = null, cur = null, ultD = null, ultLargo = null;
@@ -1192,9 +1193,13 @@ function decodificar(d) {
     ect: d[42] - off,
     map: d[41],
     baro: d[44],
-    b45: d[45],                         // sin identificar. La app lo tomaba por acelerador y NO lo es:
-    tps: d[45] * 100 / 255,             // en un tirón a fondo con MAP de 96 a 99 kPa marcaba 0. Se conserva
-                                        // sólo porque vale 0 en ralentí, que es lo único comprobado.
+    // Válvula de purga del canister, descifrada con cinco sesiones del propio auto. La escala no está
+    // confirmada: el tope varía de un día para otro (77, 86 y 173), que es justo lo propio de la purga,
+    // porque el máximo depende de cuántos vapores traiga acumulados el canister. NO es el acelerador:
+    // en un tirón acelerando +6 km/h por segundo con la admisión en 97 kPa marcaba 0, y recién despertó
+    // 213 segundos después del arranque en frío, con el agua en 70 °C.
+    purga: d[45],
+    tps: d[45] * 100 / 255,             // se conserva sólo para los filtros de ralentí, donde la purga va en 0.
     // Llenado: cuánto se acerca la admisión a la presión del aire. Es la medida real de mariposa abierta.
     llen: d[44] > 0 ? d[41] / d[44] : null,
     fondo: d[44] > 0 && (d[35] * 256 + d[36]) / 4 > 1200 && d[41] >= d[44] * 0.93,
@@ -1299,6 +1304,8 @@ function pintarVivo() {
     pon('xVoltS', s.rpm < 300 ? 'motor apagado' : carg ? (n === 'ok' ? 'alternador cargando' : n === 'warn' ? 'carga justa' : 'revisar carga') : 'en ralentí');
   }
   pon('xTps', s.llen != null ? Math.round(s.llen * 100) : '--');
+  pon('xPur', s.purga === 0 ? 'cerrada' : s.purga);
+  $('bPur').style.width = clamp(s.purga / 1.73, 0, 100) + '%';
   $('bTps').style.width = clamp(s.llen != null ? s.llen * 100 : 0, 0, 100) + '%';
   pon('xMap', s.map);
   const vac = s.baro > 50 ? (1 - s.map / s.baro) * 100 : null;
@@ -1680,7 +1687,7 @@ const salud = {
     this.ralRpm = []; this.ralMap = []; this.ralPw = []; this.ralAdv = [];
     this.voltOff = null; this.voltCarga = [];
     this.ectMax = null; this.ectIni = null; this.tIni = null; this.t80 = null; this.minCaminoFrio = 0; this.minCamino = 0;
-    this.fondo = []; this.llenMax = 0; this.caidas = 0; this.resb = 0; this.resbTramo = 0;
+    this.fondo = []; this.llenMax = 0; this.purgaN = 0; this.purgaMax = 0; this.purgaFria = 0; this.caidas = 0; this.resb = 0; this.resbTramo = 0;
     this.rel = { 1: [], 2: [], 3: [], 4: [], 5: [] }; this.prev = null; this.n = 0;
     this.km = 0; this.L = 0; this.mapMinMov = null; this.kmG = [0, 0, 0, 0, 0, 0]; this.LG = [0, 0, 0, 0, 0, 0]; this.yaPartio = false; this.tMov = 0;
     this.ralDif = []; this.ralPrev = null; this.banda = { t: nuevaBanda(), c: nuevaBanda() }; this.tGuardRal = 0;
@@ -1723,6 +1730,9 @@ const salud = {
       if (!demo && s.t - this.tGuardRal > 30000) { this.tGuardRal = s.t; guardarViajeRal(); }
     } else this.ralPrev = null;
     if (s.llen != null && s.rpm > 1200) this.llenMax = Math.max(this.llenMax, s.llen);
+    // Purga: sólo cuenta andando con el motor caliente, que es cuando la ECU la deja abrir
+    if (s.ect >= 80 && s.v > 20 && s.rpm > 1200) { this.purgaN++; this.purgaMax = Math.max(this.purgaMax, s.purga); }
+    if (s.ect < 65 && s.rpm > 400 && s.purga > 0) this.purgaFria++;
     if (s.fondo && s.rpm > 4000 && s.rpm < 6200) { this.fondo.push(s.map / Math.max(1, s.baro)); if (this.fondo.length > 400) this.fondo.shift(); }
     // relaciones: andando parejo en una marcha, poca carga
     if (s.g && s.v >= 15 && s.rpm > 1200 && s.llen != null && s.llen > 0.25 && s.llen < 0.85 && p && Math.abs(s.v - p.v) <= 1 && Math.abs(s.rpm - p.rpm) < 120) {
@@ -1809,7 +1819,12 @@ const salud = {
       add(f >= 0.92 ? 'ok' : f >= 0.86 ? 'warn' : 'bad', 'Respiración a fondo (sobre 4000 rpm)', Math.round(f * 100) + ' % de la atm.',
         f >= 0.9 ? 'Filtro de aire y mariposa bien.' : 'No respira bien a fondo: filtro de aire sucio o el cable no abre toda la mariposa.');
     } else add('none', 'Respiración a fondo', '—', 'Se mide al pisar a fondo sobre 4000 rpm.');
-    if (this.llenMax > 0.5) add(this.llenMax >= 0.93 ? 'ok' : 'info', 'Llenado máximo de la admisión', Math.round(this.llenMax * 100) + ' % del aire',
+    if (this.purgaN < 200) add('none', 'Válvula de purga del canister', '—', 'Se mide andando sobre 20 km/h con el motor en 80 °C o más, que es cuando la ECU la deja abrir.');
+    else if (this.purgaMax === 0) add('warn', 'Válvula de purga del canister', 'no abrió nunca',
+      'Anduviste ' + Math.round(this.purgaN / 5) + ' segundos en caliente y no abrió ni una vez. Válvula pegada cerrada, desconectada, o la manguera del canister suelta. No deja el auto en pana, pero el estanque ventea al aire y en ralentí puede oler a bencina.');
+    else add(this.purgaFria > 20 ? 'warn' : 'ok', 'Válvula de purga del canister', 'abre hasta ' + this.purgaMax,
+      this.purgaFria > 20 ? 'Abre andando en caliente, pero también abrió con el motor bajo 65 °C, cuando debería estar cerrada: válvula que no sella.' : 'Abre andando en caliente y se cierra en frío, en ralentí y en retención. Así corresponde.');
+    if (this.llenMax > 0.5) add(this.llenMax >= 0.93 ? 'ok' : 'info', 'Llenado máximo de la admisión', Math.min(100, Math.round(this.llenMax * 100)) + ' % del aire',
       this.llenMax >= 0.93 ? 'Pisaste a fondo y la admisión llegó casi a la presión del aire: la mariposa abre completa.' : 'Todavía no has pisado a fondo en esta sesión, así que no se puede juzgar la mariposa.');
     add(this.caidas === 0 ? (this.fondo.length ? 'ok' : 'none') : this.caidas <= 2 ? 'info' : 'warn', 'Retrasos de avance a fondo (posible cascabeleo)', this.caidas + ' eventos',
       this.caidas === 0 ? 'La ECU no ha tenido que bajar el avance de golpe.' : 'La ECU bajó el avance de golpe con carga. Usa bencina 95, revisa bujías y que el motor no esté sobrecalentado.');
@@ -2209,7 +2224,7 @@ const viaje = { activo: false };
 let rutas = [];
 function nuevoViaje(esDemo) {
   return { activo: true, demo: !!esDemo, id: Date.now(), watch: null, pts: [], ult: null, ultGuard: null, hdRef: null, hd: null,
-    dist: 0, distDet: 0, L: 0, cutT: 0, movT: 0, pend: { L: 0, cut: 0, t: 0, d: 0 }, prevAuto: null, conAuto: false,
+    dist: 0, distDet: 0, L: 0, cutT: 0, enrT: 0, movT: 0, pend: { L: 0, cut: 0, t: 0, d: 0 }, prevAuto: null, conAuto: false,
     ruta: null, idx: -1, cand: {}, perdido: 0, altBuf: [], velCmp: [], fixes: 0, ultVoz: 0, ultClave: '', consejo: null, tGuard: 0,
     ralT: 0, ralL: 0, bruscas: 0, frenadas: 0, paradas: 0, sobreT: 0, vRef: null, tBr: 0, parado: true };
 }
@@ -2225,10 +2240,13 @@ function viajeAuto(s) {
   viaje.conAuto = true;
   const L = s.lh * dt / 3600;
   viaje.pend.L += L; viaje.L += L;
-  { const q = viaje.pend; q.n = (q.n || 0) + 1; q.rpm = (q.rpm || 0) + s.rpm; q.b45 = (q.b45 || 0) + s.b45; q.map = (q.map || 0) + (s.map || 0); q.ect = (q.ect || 0) + (s.ect || 0);
+  { const q = viaje.pend; q.n = (q.n || 0) + 1; q.rpm = (q.rpm || 0) + s.rpm; q.purga = (q.purga || 0) + s.purga; q.map = (q.map || 0) + (s.map || 0); q.ect = (q.ect || 0) + (s.ect || 0);
     q.adv = (q.adv || 0) + (s.adv || 0); q.load = (q.load || 0) + (s.load || 0); q.pw = (q.pw || 0) + (s.pw || 0); q.lh = (q.lh || 0) + (s.lh || 0);
     if (s.volt != null) { q.nv = (q.nv || 0) + 1; q.volt = (q.volt || 0) + s.volt; } if (s.fuel != null) q.fuel = s.fuel; if (s.baro) q.baro = s.baro; }
-  if (s.v > 3) { viaje.pend.t += dt; viaje.movT += dt; if (s.pw < 0.05 && s.rpm > 1000) { viaje.pend.cut += dt; viaje.cutT += dt; } }
+  if (s.v > 3) { viaje.pend.t += dt; viaje.movT += dt;
+    if (s.pw < 0.05 && s.rpm > 1000) { viaje.pend.cut += dt; viaje.cutT += dt; }
+    // lazo abierto por conducción CON inyección = enriquecimiento de potencia: bencina de más
+    else if (s.lazo === 4) viaje.enrT += dt; }
   else { viaje.ralT += dt; viaje.ralL += L; }
   // paradas, acelerones y frenazos (cambio de velocidad en ~1 s)
   if (s.v <= 3 && !viaje.parado && viaje.movT > 20) { viaje.paradas++; viaje.parado = true; } else if (s.v > 10) viaje.parado = false;
@@ -2326,7 +2344,7 @@ function guardarPunto(forzar) {
   viaje.pts.push({ la: +p.la.toFixed(6), lo: +p.lo.toFixed(6), al: p.al != null ? Math.round(p.al * 10) / 10 : null, d: Math.round(q.d * 10) / 10,
     L: +q.L.toFixed(5), cut: +q.cut.toFixed(2), tt: +q.t.toFixed(2), v: cur && performance.now() - cur.t < 2000 ? cur.v : (p.vg != null ? Math.round(p.vg) : null),
     g: cur ? cur.g : 0, t: p.t,
-    rpm: q.n ? Math.round(q.rpm / q.n) : null, b45: q.n ? Math.round(q.b45 / q.n) : null, map: q.n ? Math.round(q.map / q.n) : null, ect: q.n ? Math.round(q.ect / q.n) : null,
+    rpm: q.n ? Math.round(q.rpm / q.n) : null, purga: q.n ? Math.round(q.purga / q.n) : null, map: q.n ? Math.round(q.map / q.n) : null, ect: q.n ? Math.round(q.ect / q.n) : null,
     adv: q.n ? Math.round(q.adv / q.n * 10) / 10 : null, load: q.n ? Math.round(q.load / q.n) : null, pw: q.n ? Math.round(q.pw / q.n * 1000) / 1000 : null, lh: q.n ? Math.round(q.lh / q.n * 100) / 100 : null,
     volt: q.nv ? Math.round(q.volt / q.nv * 100) / 100 : null, fuel: q.fuel != null ? Math.round(q.fuel) : null, baro: q.baro ?? null });
   viaje.pend = { L: 0, cut: 0, t: 0, d: 0 };
@@ -2334,12 +2352,12 @@ function guardarPunto(forzar) {
 }
 function resumenViaje() {
   const km = viaje.dist / 1000, L = viaje.conAuto ? viaje.L : 0;
-  return { km, L, kml: L > 0.01 ? km / L : null, vprom: viaje.movT > 30 ? km / (viaje.movT / 3600) : null, cut: viaje.movT > 30 ? viaje.cutT / viaje.movT * 100 : null,
+  return { km, L, kml: L > 0.01 ? km / L : null, vprom: viaje.movT > 30 ? km / (viaje.movT / 3600) : null, cut: viaje.movT > 30 ? viaje.cutT / viaje.movT * 100 : null, enr: viaje.movT > 30 ? viaje.enrT / viaje.movT * 100 : null,
     costo: L * (aj('precio') || 1300), min: (Date.now() - viaje.id) / 60000, pts: puntaje(viaje) };
 }
 async function guardarViaje(enCurso) {
   const r = resumenViaje();
-  const v = { id: viaje.id, f: viaje.id, enCurso, km: r.km, L: r.L, conAuto: viaje.conAuto, movT: viaje.movT, cutT: viaje.cutT, min: r.min,
+  const v = { id: viaje.id, f: viaje.id, enCurso, km: r.km, L: r.L, conAuto: viaje.conAuto, movT: viaje.movT, cutT: viaje.cutT, enrT: viaje.enrT, min: r.min,
     ruta: viaje.ruta ? viaje.ruta.id : null,
     ralT: viaje.ralT, ralL: viaje.ralL, bruscas: viaje.bruscas, frenadas: viaje.frenadas, paradas: viaje.paradas, sobreT: viaje.sobreT, velCorr: viaje.velCmp.length >= 20 ? med(viaje.velCmp) : null, pts: viaje.pts.slice() };
   await DB.poner('viajes', v);
@@ -2764,6 +2782,7 @@ function verViaje(v) {
     '<tr><td>Tiempo en movimiento</td><td>' + Math.round(v.movT / 60) + ' min</td></tr>' +
     (v.L > 0.01 ? '<tr><td>Bencina</td><td>' + v.L.toFixed(2) + ' L · ' + pesos(v.L * precio) + '</td></tr><tr><td>Rendimiento</td><td><b>' + (v.km / v.L).toFixed(1) + ' km/L</b></td></tr>' : '<tr><td>Bencina</td><td>sin datos del auto</td></tr>') +
     (v.movT > 30 ? '<tr><td>Tiempo sin inyectar</td><td>' + Math.round(v.cutT / v.movT * 100) + ' %</td></tr>' : '') +
+    (v.movT > 30 && v.enrT != null ? '<tr><td>Tiempo en enriquecimiento</td><td>' + Math.round(v.enrT / v.movT * 100) + ' %</td></tr>' : '') +
     (puntaje(v) != null ? '<tr><td>Puntaje de manejo eficiente</td><td><b>' + puntaje(v) + ' / 100</b></td></tr>' : '') +
     (v.bruscas != null ? '<tr><td>Acelerones / frenazos</td><td>' + v.bruscas + ' / ' + v.frenadas + '</td></tr><tr><td>Paradas</td><td>' + v.paradas + '</td></tr>' : '') +
     (v.ralT > 30 ? '<tr><td>Detenido en ralentí</td><td>' + Math.round(v.ralT / 60) + ' min' + (v.ralL > 0.005 ? ' · ' + v.ralL.toFixed(2) + ' L (' + pesos(v.ralL * precio) + ')' : '') + '</td></tr>' : '') +
@@ -2957,7 +2976,7 @@ function datosViaje(v) {
   const pts = (v.pts || []).map((p, i) => {
     const t = T[p._j] || {};
     return { n: i + 1, hora: new Date(p.t).toISOString(), lat: p.la, lon: p.lo, alt_m: p.al, alt_suave_m: t.alt != null ? +t.alt.toFixed(1) : null, dist_km: +(p._dc / 1000).toFixed(3),
-      pendiente_pct: t.g != null ? +t.g.toFixed(2) : null, vel_kmh: p.v, rpm: p.rpm ?? null, marcha: p.g || null, byte45: p.b45 ?? null, map_kpa: p.map ?? null, temp_c: p.ect ?? null,
+      pendiente_pct: t.g != null ? +t.g.toFixed(2) : null, vel_kmh: p.v, rpm: p.rpm ?? null, marcha: p.g || null, purga: p.purga ?? null, map_kpa: p.map ?? null, temp_c: p.ect ?? null,
       avance_grados: p.adv ?? null, carga: p.load ?? null, iny_ms: p.pw ?? null, l_h: p.lh ?? null, bateria_v: p.volt ?? null, combustible_pct: p.fuel ?? null, baro_kpa: p.baro ?? null,
       litros: p.L, km_l: p.L > 0.00001 && p.d > 0 ? +(p.d / 1000 / p.L).toFixed(1) : null, seg_sin_inyectar: p.cut, seg_en_movimiento: p.tt,
       vel_optima_kmh: P && P.vSeg[p._j] != null ? Math.round(P.vSeg[p._j]) : null };
@@ -3007,7 +3026,7 @@ function gpxTexto(nombre, desc, pts) {
   const num = x => typeof x === 'number' && isFinite(x);
   pts.forEach(p => {
     const d = p.datos, txt = [num(d.vel_kmh) && d.vel_kmh + ' km/h', num(d.rpm) && Math.round(d.rpm).toLocaleString('es-CL') + ' rpm', d.marcha && d.marcha + 'ª',
-      num(d.km_l) && d.km_l.toLocaleString('es-CL') + ' km/L', num(d.l_h) && d.l_h.toLocaleString('es-CL') + ' L/h', num(d.temp_c) && d.temp_c + ' °C', num(d.byte45) && 'byte 45: ' + d.byte45].filter(Boolean).join(' · ');
+      num(d.km_l) && d.km_l.toLocaleString('es-CL') + ' km/L', num(d.l_h) && d.l_h.toLocaleString('es-CL') + ' L/h', num(d.temp_c) && d.temp_c + ' °C', num(d.purga) && 'purga ' + d.purga].filter(Boolean).join(' · ');
     g += '<trkpt lat="' + p.lat + '" lon="' + p.lon + '">' + (num(p.ele) ? '<ele>' + p.ele + '</ele>' : '') + '<time>' + p.time + '</time>' + (txt ? '<desc>' + escXml(txt) + '</desc>' : '') +
       '<extensions>' + Object.entries(d).filter(([, x]) => x != null && x !== '').map(([k, x]) => '<alto:' + k + '>' + escXml(x) + '</alto:' + k + '>').join('') + '</extensions></trkpt>\n';
   });
@@ -3027,7 +3046,7 @@ function descargarGpxRegistro() {
   r.forEach(({ s: x }) => { if (x.t - tPrev < 1000) return; tPrev = x.t;
     const f = (n, d) => n == null || !isFinite(n) ? null : +n.toFixed(d);
     pts.push({ lat: +x.la.toFixed(6), lon: +x.lo.toFixed(6), ele: x.al != null ? Math.round(x.al * 10) / 10 : null, time: new Date(base + x.t).toISOString(),
-      datos: { vel_kmh: x.v, rpm: x.rpm, marcha: x.g || null, byte45: x.b45 ?? null, map_kpa: x.map, baro_kpa: x.baro, temp_c: f(x.ect, 0), avance_grados: f(x.adv, 1), carga: x.load,
+      datos: { vel_kmh: x.v, rpm: x.rpm, marcha: x.g || null, purga: x.purga ?? null, map_kpa: x.map, baro_kpa: x.baro, temp_c: f(x.ect, 0), avance_grados: f(x.adv, 1), carga: x.load,
         iny_ms: f(x.pw, 3), l_h: f(x.lh, 2), bateria_v: f(x.volt, 2), combustible_pct: f(x.fuel, 0) } }); });
   const ahora = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace(/[:T]/g, '-');
   bajarArchivo(gpxTexto('Registro Alto ' + new Date().toLocaleString('es-CL'), pts.length + ' lecturas del escáner con su posición GPS.', pts), 'application/gpx+xml', 'alto-registro-gps-' + ahora + '.gpx');
@@ -3337,14 +3356,12 @@ function grafByte() {
 // Graba una sesión con maniobras marcadas y después revisa los ~110 bytes uno por uno,
 // buscando a qué se parece cada uno: si sigue las rpm, si cambia con el aire acondicionado,
 // si oscila como un sensor de oxígeno, si es una bandera de encendido/apagado, etc.
-// Sólo queda lo que falta. Ya están comprobados: ralentí frío y caliente, ventilador, luces,
-// 2.500 rpm, corte en desaceleración, acelerador a fondo, carretera y las cinco relaciones de marcha.
+// Sólo queda la bencina. Ya están identificados los otros 23 bytes que la ECU contesta: ralentí frío y
+// caliente, ventilador, luces, 2.500 rpm, corte, acelerador a fondo, carretera, las cinco relaciones de
+// marcha y la válvula de purga (byte 45), que se cerró viendo que despierta recién a los 70 °C andando.
 const FASES = [
-  { id: 'frioandando', n: 'Andando en frío', a: 'Arranca con el motor frío y sal a andar enseguida, suave, 2 minutos. Sirve para ver si el byte 45 sigue en cero mientras el motor está frío aunque el auto ande.' },
-  { id: 'pareja', n: 'Velocidad pareja, pie quieto', a: 'Caliente, en plano y en 5ª: deja una velocidad fija 3 minutos sin mover el pie. Es lo que falta para identificar el byte 45, que ahí sube en rampa.' },
-  { id: 'parejafondo', n: 'Desde pareja, al piso', a: 'Siguiendo parejo, pisa al piso 5 segundos y vuelve a la velocidad de antes. Repite 3 veces. Si el byte 45 se cierra al pisar es una válvula; si se abre, es apertura de mariposa.' },
-  { id: 'antesbencina', n: 'Antes de echar bencina', a: 'Llega a la bomba grabando y quédate un minuto con el motor andando antes de echar.' },
-  { id: 'despuesbencina', n: 'Después de echar bencina', a: 'Con el estanque lleno, arranca y quédate un minuto en ralentí. Confirma si el byte 99 es el nivel del estanque.' }
+  { id: 'antesbencina', n: 'Antes de echar bencina', a: 'Llega a la bomba grabando y quédate un minuto con el motor andando en ralentí, sin apagarlo, antes de echar.' },
+  { id: 'despuesbencina', n: 'Después de echar bencina', a: 'Con el estanque lleno, arranca y quédate otro minuto en ralentí. Es lo último que falta: confirma si el byte 99 es el nivel del estanque.' }
 ];
 const DS = { on: false, i: 0, rec: [], ac: false, luz: false, t0: 0 };
 function dsAgregar(s, d) {
@@ -3402,7 +3419,7 @@ function dsAnalizar(i) {
 }
 // Propone qué es el byte. Devuelve [nombre, por qué, confianza 0-2]
 // Bytes que la app muestra con un nombre pero que NO están confirmados: el programa los revisa igual.
-const DUDOSOS = { 45: true, 99: true };
+const DUDOSOS = { 99: true };   // el 99 muestra un nombre pero no está confirmado
 function dsAdivinar(a) {
   if (ETIQ[a.i] && !DUDOSOS[a.i]) return ['Ya conocido: ' + ETIQ[a.i], 'la app ya lo usa', 3];
   if (a.tipo === 'fijo') return [null, 'no cambió nunca (valor ' + a.ult + ')', 0];
@@ -3503,7 +3520,7 @@ $('bDsRev').onclick = () => dsRevisar();
 $('bIacRef').onclick = () => { guardarAj('iacRef', ''); toast('Se tomará la próxima medición como referencia'); pintarMezcla(); };
 $('bDsBajar').onclick = () => {
   if (!DS.rec.length) { toast('No hay nada grabado'); return; }
-  let csv = 'seg;maniobra;ac;luces;rpm;kmh;temp_c;map_kpa;byte45;bytes\n';
+  let csv = 'seg;maniobra;ac;luces;rpm;kmh;temp_c;map_kpa;purga;bytes\n';
   const t0 = DS.rec[0].t;
   DS.rec.forEach(r => { csv += [((r.t - t0) / 1000).toFixed(2), r.f, r.ac ? 1 : 0, r.luz ? 1 : 0, Math.round(r.rpm), r.v, Math.round(r.ect), r.map, r.d[45],
     Array.from(r.d, b => b.toString(16).padStart(2, '0')).join(' ')].join(';').replace(/\./g, ',') + '\n'; });
@@ -3636,9 +3653,9 @@ $('bGpxReg').onclick = () => descargarGpxRegistro();
 function descargarRegistro(registro, sufijo = '') {
   if (!registro.length) { toast('Todavía no hay lecturas'); return; }
   const t0 = registro[0].s.t;
-  let csv = 'seg;rpm;kmh;marcha;temp_c;map_kpa;baro_kpa;byte45;avance_grados;carga;iny_ms;bateria_v;combustible_pct;l_h;lat;lon;alt_m;bytes\n';
+  let csv = 'seg;rpm;kmh;marcha;temp_c;map_kpa;baro_kpa;purga;avance_grados;carga;iny_ms;bateria_v;combustible_pct;l_h;lat;lon;alt_m;bytes\n';
   registro.forEach(({ s, raw }) => {
-    csv += [((s.t - t0) / 1000).toFixed(2), s.rpm, s.v, s.g, s.ect.toFixed(0), s.map, s.baro, s.b45, s.adv.toFixed(1), s.load, s.pw.toFixed(3),
+    csv += [((s.t - t0) / 1000).toFixed(2), s.rpm, s.v, s.g, s.ect.toFixed(0), s.map, s.baro, s.purga, s.adv.toFixed(1), s.load, s.pw.toFixed(3),
       s.volt != null ? s.volt.toFixed(2) : '', s.fuel != null ? s.fuel.toFixed(0) : '', s.lh.toFixed(2), s.la != null ? s.la.toFixed(6) : '', s.lo != null ? s.lo.toFixed(6) : '', s.al != null ? Math.round(s.al) : '', Array.from(raw, b => b.toString(16).padStart(2, '0')).join(' ')].join(';').replace(/\./g, ',') + '\n';
   });
   const a = document.createElement('a');
