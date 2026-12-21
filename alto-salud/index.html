@@ -219,11 +219,16 @@ header h1{cursor:pointer}
 .tbP1,.tbP2{pointer-events:none}.tbP2{display:none}.pag2 .tbP1{display:none}.pag2 .tbP2{display:block}#cG{pointer-events:auto;cursor:pointer}
 .alarma{color:#ff2a2a!important;animation:pulso .7s infinite}
 .tbScr.borde{box-shadow:inset 0 0 0 1.3cqh #ff1a1a}
-#tbLeds{position:absolute;left:50%;transform:translateX(-50%);top:max(.4cqh,calc((100cqh - min(88cqh,50cqw)) / 2 - 5.4cqh));display:flex;gap:2.2cqh;pointer-events:none}
-#tbLeds i{width:4.4cqh;height:4.4cqh;border-radius:50%;background:#1c1c1c;border:.3cqh solid #2c2c2c}
-#tbLeds i.on{border-color:transparent}
-#tbLeds i.v.on{background:#18d21e}#tbLeds i.r.on{background:#ff1a1a}#tbLeds i.a.on{background:#2f7bff}
-#tbLeds.cambio i{animation:tbLed .16s steps(2) infinite}
+#tbEco{position:absolute;left:50%;transform:translateX(-50%);top:max(.4cqh,calc((100cqh - min(88cqh,50cqw)) / 2 - 6.8cqh));width:64cqh;pointer-events:none}
+#tbEcoAhora{position:relative;height:3.6cqh;border-radius:1.8cqh;border:.3cqh solid #2c2c2c;
+ background:linear-gradient(90deg,#ffa114 0%,#ffe81c 20%,#18d21e 40%,#18d21e 60%,#ffe81c 80%,#ff4a10 93%,#ff1010 100%)}
+#tbEcoAhora.apagado{background:#1c1c1c}
+#tbEcoAhora.corte{box-shadow:0 0 1.8cqh #18d21e}
+#tbEcoMk{position:absolute;top:-.5cqh;bottom:-.5cqh;width:1.8cqh;margin-left:-.9cqh;background:#fff;border:.3cqh solid #000;border-radius:.6cqh}
+#tbEcoProm{position:relative;height:1.6cqh;margin:.9cqh auto 0;width:44cqh;background:#1c1c1c;border:.3cqh solid #2c2c2c;border-radius:.8cqh;overflow:hidden}
+#tbEcoProm i{position:absolute;left:0;top:0;bottom:0;width:0;background:#555;transition:width .4s linear}
+#tbEcoProm em{position:absolute;top:0;bottom:0;width:.3cqh;background:#000;opacity:.55}
+#tbEco.cambio #tbEcoAhora{animation:tbLed .16s steps(2) infinite}
 @keyframes tbLed{50%{background:#1c1c1c}}
 #tbBtns{position:absolute;right:max(1cqw,env(safe-area-inset-right));top:1.5cqh;display:flex;flex-direction:column;gap:1.5cqh;z-index:2}
 #tbBtns button{background:rgba(30,30,30,.85);border:1px solid #444;color:#ddd;border-radius:1.4cqh;font-size:5cqh;width:9cqh;height:9cqh;cursor:pointer;line-height:1}
@@ -296,7 +301,10 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
    </div>
    <div class="tbCaja" id="tbMotC" style="right:.8%;width:15.5%;top:81%;height:15%;display:none"><span class="tbO">Motor</span><div data-tbmot><span data-tb="mot">--</span></div></div>
   </div>
-  <div id="tbLeds"><i class="v"></i><i class="v"></i><i class="v"></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="r"></i><i class="a"></i><i class="a"></i><i class="a"></i></div>
+  <div id="tbEco">
+   <div id="tbEcoAhora" class="apagado"><b id="tbEcoMk" style="left:50%;display:none"></b></div>
+   <div id="tbEcoProm"><i id="tbEcoPromF"></i><em style="left:50%"></em><em style="left:75%"></em></div>
+  </div>
   <div id="tbBtns"><button id="tbSalir" title="Salir">✕</button><button id="tbPag" title="Cambiar pantalla">⇄</button><button id="tbModoB" title="Aviso de cambio" style="font-size:3.2cqh;font-weight:800">ECO</button></div>
  </div>
 </div>
@@ -3772,7 +3780,7 @@ function odometro(s, prev) {
   const km = (s.v + prev.v) / 2 * dt / 3600; odo.t += km; odo.p += km;
   if (Date.now() - odo.guard > 20000) { odo.guard = Date.now(); guardarAj('odoT', odo.t.toFixed(3)); guardarAj('odoP', odo.p.toFixed(3)); }
 }
-const tb = { r: { v: 0, t: 0, m: 0, d: 0 }, abierto: false, pag: 1, rpmMax: 0, rec: null, g: { lat: 0, lon: 0, max: 0, up: null, yaw: 0, hist: [], vPrev: null, aLon: 0 }, raf: 0, kml: null };
+const tb = { r: { v: 0, t: 0, m: 0, d: 0, ecoX: null, ecoCut: false }, abierto: false, pag: 1, rpmMax: 0, tEco: 0, ecoProm: undefined, rec: null, g: { lat: 0, lon: 0, max: 0, up: null, yaw: 0, hist: [], vPrev: null, aLon: 0 }, raf: 0, kml: null };
 function abrirTablero() {
   if (tb.abierto) return;
   tb.abierto = true; $('tablero').classList.add('on'); history.pushState({ tb: 1 }, '');
@@ -3822,6 +3830,18 @@ function tbEscala(k, min, max, valores) {
 }
 function tbMarca(k, desde, hasta) { tbQ('data-tbmk', k).forEach(e => { e.style.top = desde * 100 + '%'; e.style.height = (hasta - desde) * 100 + '%'; }); }
 function tbAlarma(k, on) { tbQ('data-tbal', k).forEach(e => e.classList.toggle('alarma', !!on)); }
+// Barra chica de abajo: el puntaje de manejo eficiente del viaje, 0 a 100
+function pintarEcoProm() {
+  const ahora = performance.now();
+  if (tb.tEco && ahora - tb.tEco < 2000) return;
+  tb.tEco = ahora;
+  const pe = viaje.activo ? puntaje(viaje) : null;
+  if (pe === tb.ecoProm) return;
+  tb.ecoProm = pe;
+  const f = $('tbEcoPromF');
+  f.style.width = (pe == null ? 0 : pe) + '%';
+  f.style.background = pe == null ? '#555' : pe >= 75 ? '#18d21e' : pe >= 55 ? '#ffe81c' : pe >= 40 ? '#ffa114' : '#ff4a10';
+}
 function pintarTablero(s) {
   $('tbMotC').style.display = tb.pag === 2 ? 'block' : 'none';
   const fresco = s && performance.now() - s.t < 3000;
@@ -3830,7 +3850,8 @@ function pintarTablero(s) {
     ['ect', 'carga', 'cons'].forEach(k => tbV(k, 0)); tbH('tps', 0); tbH('fuel', 0);
     tbEscala('ect', 50, 120); tbEscala('carga', 0, 100); tbEscala('cons', 0, 40);
     tbSet('mar', '-'); $('tbGris').setAttribute('x', 0);
-    $('tbBar').classList.remove('cambio'); $('tbLeds').classList.remove('cambio'); $('tbShift').style.visibility = 'hidden';
+    $('tbBar').classList.remove('cambio'); $('tbEco').classList.remove('cambio');
+    $('tbEcoMk').style.display = 'none'; $('tbEcoAhora').classList.add('apagado'); tb.r.ecoX = null; pintarEcoProm(); $('tbShift').style.visibility = 'hidden';
     const vg = viaje.activo && viaje.ult && Date.now() - viaje.ult.t < 4000 ? viaje.ult.vg : null;
     tbSet('vel', vg != null ? Math.round(vg) : '--'); tbSet('velL', vg != null ? 'Vel. GPS' : 'Vel.');
     tbSet('mot', 'SIN ECU'); tbQ('data-tbmot', '').forEach(e => e.className = 'warn');
@@ -3845,7 +3866,8 @@ function pintarTablero(s) {
   R.v = s.rpm; R.t = s.t;
   if ($('tbFluido').value !== 'si') { tbSet('rpm', rpm); $('tbGris').setAttribute('x', clamp(s.rpm / 7000, 0, 1) * 1000); R.d = s.rpm; }
   const cambio = s.rpm >= lim && s.g && s.g < 5;
-  $('tbBar').classList.toggle('cambio', !!cambio); $('tbLeds').classList.toggle('cambio', !!cambio); $('tbShift').style.visibility = cambio ? 'visible' : 'hidden';
+  $('tbBar').classList.toggle('cambio', !!cambio); $('tbEco').classList.toggle('cambio', !!cambio);
+  pintarEcoProm(); $('tbShift').style.visibility = cambio ? 'visible' : 'hidden';
   if (cambio && !tb.vibro && s.llen != null && s.llen > 0.45) { vibrar(60); tb.vibro = true; sonarCambio(); } else if (s.rpm < lim - 400) tb.vibro = false;
   tbSet('mar', s.g ? s.g : (s.v < 6 ? 'N' : '-'));
   tbSet('vel', s.v); tbSet('velL', 'Vel.');
@@ -3896,6 +3918,15 @@ function alMovimiento(e) {
     G.yaw += (yaw - G.yaw) * 0.25;
   }
 }
+// Dónde cae el motor en la barra de arriba: 0,40 a 0,60 es la zona verde (1.800 a 2.500 rpm, que es
+// donde este motor anda más barato). Más a la izquierda va forzado y pide bajar; más a la derecha
+// está girando de más y pide subir de marcha.
+function ecoPos(rpm) {
+  const lo = 1800, hi = 2500;
+  if (rpm < lo) return clamp(0.40 * (rpm - 900) / (lo - 900), 0, 0.40);
+  if (rpm <= hi) return 0.40 + 0.20 * (rpm - lo) / (hi - lo);
+  return clamp(0.60 + 0.40 * (rpm - hi) / 1800, 0.60, 1);
+}
 function animarRpm(now) {
   const R = tb.r, fresco = cur && now - cur.t < 3000;
   if (!fresco) { R.m = 0; R.d += (0 - R.d) * 0.2; }
@@ -3908,8 +3939,18 @@ function animarRpm(now) {
     if (now - (R.tN || 0) > 66) { R.tN = now; tbSet('rpm', Math.max(0, Math.round(R.d / 10) * 10)); }
   }
   R.tA = now;
-  const nLed = fresco ? clamp(Math.ceil((R.d - (limiteCambio() - 1500)) / 150), 0, 10) : 0;
-  if (nLed !== R.nLed) { R.nLed = nLed; $('tbLeds').querySelectorAll('i').forEach((e, i) => e.classList.toggle('on', i < nLed)); }
+  // Barra de arriba: sólo tiene sentido andando con una marcha puesta
+  const anda = fresco && cur && cur.v >= 6 && cur.g;
+  const enCorte = !!(anda && cur.pw < 0.05 && cur.rpm > 1000);
+  // En retención la inyección está cortada: gastas cero, así que el marcador va al verde
+  // sin importar a qué vueltas vaya el motor, y la barra se ilumina.
+  const ex = anda ? (enCorte ? 0.5 : ecoPos(R.d)) : null;
+  if (ex == null) { if (R.ecoX != null) { R.ecoX = null; $('tbEcoMk').style.display = 'none'; $('tbEcoAhora').classList.add('apagado'); } }
+  else if (R.ecoX == null || Math.abs(ex - R.ecoX) > 0.004) {
+    if (R.ecoX == null) { $('tbEcoMk').style.display = ''; $('tbEcoAhora').classList.remove('apagado'); }
+    R.ecoX = ex; $('tbEcoMk').style.left = (ex * 100).toFixed(1) + '%';
+  }
+  if (enCorte !== R.ecoCut) { R.ecoCut = enCorte; $('tbEcoAhora').classList.toggle('corte', enCorte); }
   // desenfoque de movimiento cerca del corte (muy tenue)
   const corte = Math.max(aj('shiftRpm') || 5500, 4500), f = $('tbBlur').value === 'si' && fresco ? clamp((R.d - (corte - 900)) / 900, 0, 1) : 0;
   if (Math.abs(f - (R.f || 0)) > 0.02 || (f === 0 && R.f)) {
