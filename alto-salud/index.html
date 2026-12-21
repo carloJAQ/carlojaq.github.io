@@ -571,6 +571,19 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
     <div class="bytes" id="bytes"></div>
   </div>
   <div class="card">
+    <h2>Descubrir qué es cada byte</h2>
+    <p id="dsAyuda">Graba una sesión con el auto para que la app pueda comparar los bytes entre una maniobra y otra.</p>
+    <div class="gran" id="dsPaso" style="font-size:17px;color:var(--rpm)">Sin grabar</div>
+    <div id="dsCtrl" style="display:none">
+      <div class="fila" style="margin:8px 0"><button class="btn" id="bDsAc">A/C apagado</button><button class="btn" id="bDsLuz">Luces apagadas</button></div>
+      <div class="fila"><button class="btn pri" id="bDsSig" style="flex:1">Maniobra lista, seguir</button></div>
+      <p id="dsN" style="font-size:13px;text-align:center"></p>
+    </div>
+    <div class="fila" style="margin-top:8px"><button class="btn" id="bDsIni">Empezar sesión</button><button class="btn" id="bDsRev">Revisar ahora</button><button class="btn" id="bDsBajar">Bajar sesión (CSV)</button></div>
+    <div id="dsRes" style="margin-top:10px"></div>
+    <div class="nota">Mientras más maniobras distintas hagas, mejor distingue. Los botones de A/C y luces sirven para que la app sepa cuándo prendiste cada cosa: toca el botón justo cuando lo hagas.</div>
+  </div>
+  <div class="card">
     <h2>Candidatos: datos que faltan por confirmar</h2>
     <p>Hipótesis sacadas del mapa publicado del ECU del Suzuki Jimny, que contesta el mismo <code>21 00</code>. Los 9 datos que esta app ya sabía leer calzan en posición y fórmula con ese mapa, así que los bytes vecinos son buenas apuestas. Falta confirmarlos en tu auto.</p>
     <table id="candTab"></table>
@@ -1199,6 +1212,7 @@ function procesar(d, ahora = performance.now()) {
   eventosMotor(s);
   prueba.agregar(s);
   bytesAgregar(d, ahora);
+  dsAgregar(s, d);
   pintarVivo();
   if (!demo) estado('Conectado · ' + hz.toFixed(1) + ' lecturas/s', 'on');
 }
@@ -3120,6 +3134,146 @@ function grafByte() {
   $('byteTit').textContent = 'Byte ' + i + (ETIQ[i] ? ' · ' + ETIQ[i] : '');
   $('byteInfo').textContent = 'Ahora: ' + vals[vals.length - 1] + ' (0x' + vals[vals.length - 1].toString(16).toUpperCase() + ') · sesión: ' + (BY.min[i] ?? mn) + ' a ' + (BY.max[i] ?? mx) + '. ' + pista;
 }
+
+// ================= Descubrir qué es cada byte =================
+// Graba una sesión con maniobras marcadas y después revisa los ~110 bytes uno por uno,
+// buscando a qué se parece cada uno: si sigue las rpm, si cambia con el aire acondicionado,
+// si oscila como un sensor de oxígeno, si es una bandera de encendido/apagado, etc.
+const FASES = [
+  { id: 'contacto', n: 'Contacto puesto, sin arrancar', a: 'Da el contacto pero NO arranques. Quédate 30 segundos.' },
+  { id: 'frio', n: 'Ralentí en frío', a: 'Arranca y déjalo en ralentí sin acelerar, hasta que parta el ventilador del radiador.' },
+  { id: 'ac', n: 'Aire acondicionado', a: 'Motor caliente, en ralentí. Prende y apaga el aire 5 veces, marcando cada vez con el botón A/C.' },
+  { id: 'luces', n: 'Luces y ventilador', a: 'Prende luces, desempañador y ventilador al máximo. 20 segundos.' },
+  { id: 'rpm2500', n: '2.500 rpm sostenidas', a: 'Parado, mantén 2.500 rpm durante 30 segundos.' },
+  { id: 'corte', n: 'Corte en desaceleración', a: 'Andando en 3ª: acelera a 3.000 rpm y suelta el acelerador de golpe. Repite 3 veces.' },
+  { id: 'ruta', n: 'Carretera', a: 'Diez minutos andando normal, para que el aire de admisión se separe del agua.' }
+];
+const DS = { on: false, i: 0, rec: [], ac: false, luz: false, t0: 0 };
+function dsAgregar(s, d) {
+  if (!DS.on || DS.rec.length >= 40000) return;
+  DS.rec.push({ t: s.t, d: Uint8Array.from(d), f: FASES[DS.i].id, ac: DS.ac, luz: DS.luz, rpm: s.rpm, map: s.map, ect: s.ect, v: s.v, tps: s.tps });
+  if (vista === 'bytes') pon('dsN', DS.rec.length + ' lecturas guardadas');
+}
+const corr = (X, Y) => {
+  const n = X.length; if (n < 10) return 0;
+  let sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+  for (let i = 0; i < n; i++) { sx += X[i]; sy += Y[i]; sxx += X[i] * X[i]; syy += Y[i] * Y[i]; sxy += X[i] * Y[i]; }
+  const den = Math.sqrt((n * sxx - sx * sx) * (n * syy - sy * sy));
+  return den ? (n * sxy - sx * sy) / den : 0;
+};
+// Analiza un byte en toda la sesión
+function dsAnalizar(i) {
+  const R = DS.rec.filter(r => r.d.length > i); if (R.length < 20) return null;
+  const V = R.map(r => r.d[i]);
+  const set = new Set(V), mn = Math.min(...V), mx = Math.max(...V), md = prom(V);
+  const a = { i, n: R.length, vals: V, set, min: mn, max: mx, rango: mx - mn, prom: md, ult: V[V.length - 1] };
+  if (!a.rango) { a.tipo = 'fijo'; return a; }
+  a.cRpm = corr(V, R.map(r => r.rpm)); a.cMap = corr(V, R.map(r => r.map));
+  a.cEct = corr(V, R.map(r => r.ect)); a.cVel = corr(V, R.map(r => r.v)); a.cTps = corr(V, R.map(r => r.tps));
+  // ¿cuánto se mueve de una lectura a la otra? (rápido = sensor; lento = temperatura)
+  let saltos = 0, cruces = 0;
+  for (let k = 1; k < V.length; k++) { saltos += Math.abs(V[k] - V[k - 1]); if ((V[k - 1] - md) * (V[k] - md) < 0) cruces++; }
+  a.salto = saltos / (V.length - 1); a.cruces = cruces / (R[R.length - 1].t - R[0].t) * 60000;   // cruces por minuto
+  // respuesta al aire acondicionado y a las luces, solo con el motor en ralentí
+  const ral = R.filter((r, k) => r.rpm > 400 && r.rpm < 1600 && r.v === 0);
+  const sub = (f) => { const A = ral.filter(f).map(r => r.d[i]), B = ral.filter(r => !f(r)).map(r => r.d[i]);
+    return A.length > 5 && B.length > 5 ? prom(A) - prom(B) : null; };
+  a.dAc = sub(r => r.ac); a.dLuz = sub(r => r.luz);
+  // frío contra caliente (solo en ralentí)
+  const F = ral.filter(r => r.ect < 60).map(r => r.d[i]), C = ral.filter(r => r.ect > 85).map(r => r.d[i]);
+  a.dFrio = F.length > 5 && C.length > 5 ? prom(F) - prom(C) : null;
+  // valor con el motor apagado (fase contacto)
+  const ap = R.filter(r => r.f === 'contacto').map(r => r.d[i]);
+  a.apagado = ap.length > 3 ? prom(ap) : null;
+  return a;
+}
+// Propone qué es el byte. Devuelve [nombre, por qué, confianza 0-2]
+function dsAdivinar(a) {
+  if (ETIQ[a.i]) return ['Ya conocido: ' + ETIQ[a.i], 'la app ya lo usa', 3];
+  if (a.tipo === 'fijo') return [null, 'no cambió nunca (valor ' + a.ult + ')', 0];
+  const F = [];
+  const ok = (n, p, c) => F.push([n, p, c]);
+  // Sensor de oxígeno: 0 a 1 V, oscila cruzando el medio muchas veces por minuto
+  if (a.max <= 205 && a.cruces > 25 && a.rango > 40) ok('Sensor de oxígeno', 'oscila cruzando su promedio ' + Math.round(a.cruces) + ' veces por minuto, entre ' + (a.min * 0.005).toFixed(2) + ' y ' + (a.max * 0.005).toFixed(2) + ' V', 2);
+  // Corrección de mezcla: ronda 128 y no sigue a las rpm
+  if (Math.abs(a.prom - 128) < 35 && a.rango > 3 && a.rango < 110 && a.set.size >= 10 && Math.abs(a.cRpm) < 0.5)
+    ok('Corrección de mezcla (trim)', 'ronda el centro (' + Math.round(a.prom) + ' de 128) y no sigue a las rpm; sería ' + ((a.prom - 128) / 1.28).toFixed(1) + ' %', a.salto < 3 ? 2 : 1);
+  // Temperatura: rango plausible al restar 40, se mueve lento
+  if (a.salto < 1.2 && a.min >= 20 && a.max <= 160 && a.rango > 3)
+    ok('Una temperatura', 'se mueve lento y al restarle 40 da entre ' + (a.min - 40) + ' y ' + (a.max - 40) + ' °C' + (a.cEct > 0.8 ? '; sigue al agua' : a.cEct > 0.3 ? '; se parece al agua' : ''), a.cEct > 0.3 ? 2 : 1);
+  // Válvula de ralentí: sube con el aire acondicionado y en frío
+  if (a.dAc != null && a.dAc > 4 && a.dFrio != null && a.dFrio > 4)
+    ok('Válvula de ralentí (IAC)', 'sube ' + a.dAc.toFixed(0) + ' con el aire puesto y ' + a.dFrio.toFixed(0) + ' en frío', 2);
+  else if (a.dAc != null && Math.abs(a.dAc) > 4) ok('Algo del aire acondicionado', 'cambia ' + a.dAc.toFixed(0) + ' al prender el aire', 1);
+  // Ralentí objetivo: casi fijo en ralentí y x 7,84 da cerca de 900 rpm
+  if (a.set.size <= 10 && a.prom * 7.84 > 700 && a.prom * 7.84 < 1300) {
+    const baja = a.dFrio != null && a.dFrio > 3;
+    ok('RPM de ralentí que la ECU quiere', 'toma pocos valores y por 7,84 da ' + Math.round(a.prom * 7.84) + ' rpm' +
+      (baja ? '; más alto en frío, como corresponde' : ''), baja ? 2 : 1);
+  }
+  // Bandera / interruptores
+  if (a.set.size <= 6) ok('Bandera o interruptores', 'solo toma ' + a.set.size + ' valores distintos (' + [...a.set].slice(0, 6).join(', ') + ')', a.dAc != null && Math.abs(a.dAc) > 0.3 ? 2 : 1);
+  // Copias de datos que ya tenemos
+  if (a.cTps > 0.97) ok('Copia del acelerador', 'sigue al acelerador casi exacto', 2);
+  else if (a.cRpm > 0.97) ok('Algo atado a las rpm', 'sube y baja igual que las rpm', 1);
+  else if (a.cVel > 0.97) ok('Algo atado a la velocidad', 'sigue a la velocidad', 1);
+  else if (a.cMap > 0.9) ok('Algo atado a la carga', 'sigue a la presión de admisión', 1);
+  if (!F.length) return [null, 'cambia (' + a.min + ' a ' + a.max + ') pero no se parece a nada conocido', 0];
+  F.sort((x, y) => y[2] - x[2]);
+  return F[0];
+}
+function dsPintarPaso() {
+  const f = FASES[DS.i];
+  $('dsPaso').textContent = DS.on ? 'Paso ' + (DS.i + 1) + ' de ' + FASES.length + ': ' + f.n : 'Sin grabar';
+  $('dsAyuda').textContent = DS.on ? f.a : 'Graba una sesión con el auto para que la app pueda comparar los bytes entre una maniobra y otra.';
+  $('dsCtrl').style.display = DS.on ? '' : 'none';
+  $('dsN').textContent = DS.on ? DS.rec.length + ' lecturas guardadas' : '';
+  $('bDsIni').textContent = DS.on ? 'Terminar y revisar' : 'Empezar sesión';
+  $('bDsAc').classList.toggle('pri', DS.ac); $('bDsAc').textContent = DS.ac ? 'A/C puesto' : 'A/C apagado';
+  $('bDsLuz').classList.toggle('pri', DS.luz); $('bDsLuz').textContent = DS.luz ? 'Luces puestas' : 'Luces apagadas';
+  $('bDsSig').disabled = DS.i >= FASES.length - 1;
+}
+function dsRevisar() {
+  if (DS.rec.length < 40) { $('dsRes').innerHTML = '<p>Muy poco grabado para revisar.</p>'; return; }
+  const largo = Math.max(...DS.rec.map(r => r.d.length));
+  const fases = [...new Set(DS.rec.map(r => r.f))];
+  let hall = '', fijos = [], nada = [];
+  for (let i = 0; i < largo; i++) {
+    const a = dsAnalizar(i); if (!a) continue;
+    const [n, por, c] = dsAdivinar(a);
+    if (c === 3) continue;                       // ya conocido, no lo repito
+    if (!n) { (a.tipo === 'fijo' ? fijos : nada).push(i); continue; }
+    const col = c >= 2 ? 'var(--ok)' : 'var(--warn)';
+    hall += '<tr><td style="text-align:left"><b style="color:' + col + '">' + i + '</b> · ' + n +
+      '<br><small style="color:var(--ink3)">' + por + '</small></td><td style="white-space:nowrap">' + a.ult + '</td></tr>';
+  }
+  $('dsRes').innerHTML = (hall ? '<table>' + hall + '</table>' : '<p>No se encontró nada reconocible.</p>') +
+    '<p style="font-size:13px;color:var(--ink3);margin-top:8px">Maniobras grabadas: ' + fases.length + ' de ' + FASES.length + '. ' +
+    DS.rec.length + ' lecturas, bloque de ' + largo + ' bytes.' +
+    (fijos.length ? '<br>Nunca cambiaron: ' + fijos.join(', ') : '') +
+    (nada.length ? '<br>Cambian pero sin parecido claro: ' + nada.join(', ') : '') + '</p>';
+}
+$('bDsIni').onclick = () => {
+  if (!DS.on) {
+    if (!conectado && !demo) { toast('Primero conecta el auto'); return; }
+    DS.on = true; DS.i = 0; DS.rec = []; DS.ac = false; DS.luz = false; DS.t0 = Date.now();
+    $('dsRes').innerHTML = ''; toast('Grabando. Sigue los pasos.');
+  } else { DS.on = false; dsRevisar(); toast('Listo: revisa los hallazgos abajo'); }
+  dsPintarPaso();
+};
+$('bDsSig').onclick = () => { if (DS.i < FASES.length - 1) { DS.i++; vibrar(20); dsPintarPaso(); } };
+$('bDsAc').onclick = () => { DS.ac = !DS.ac; vibrar(10); dsPintarPaso(); };
+$('bDsLuz').onclick = () => { DS.luz = !DS.luz; vibrar(10); dsPintarPaso(); };
+$('bDsRev').onclick = () => dsRevisar();
+$('bDsBajar').onclick = () => {
+  if (!DS.rec.length) { toast('No hay nada grabado'); return; }
+  let csv = 'seg;maniobra;ac;luces;rpm;kmh;temp_c;map_kpa;acel_pct;bytes\n';
+  const t0 = DS.rec[0].t;
+  DS.rec.forEach(r => { csv += [((r.t - t0) / 1000).toFixed(2), r.f, r.ac ? 1 : 0, r.luz ? 1 : 0, Math.round(r.rpm), r.v, Math.round(r.ect), r.map, r.tps.toFixed(0),
+    Array.from(r.d, b => b.toString(16).padStart(2, '0')).join(' ')].join(';').replace(/\./g, ',') + '\n'; });
+  bajarArchivo(csv, 'text/csv', 'bytes-alto-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.csv');
+};
+dsPintarPaso();
 
 // ================= Candidatos del bloque 21 00 =================
 // Hipótesis sacadas del mapa publicado del ECM del Suzuki Jimny JB74 (wiki BigJimny), que
