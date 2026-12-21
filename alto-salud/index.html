@@ -405,6 +405,7 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
     <h2>Mezcla, oxígeno y ralentí</h2>
     <p style="font-size:13px">Usa los datos que desciframos de tu propia ECU. Lo más fiable sale con el motor caliente y en ralentí, sin aire acondicionado.</p>
     <div id="mezRes"></div>
+    <div class="fila"><button class="btn" id="bIacRef">Nueva referencia de la válvula</button></div>
     <div class="nota">La corrección de mezcla es cuánta bencina de más o de menos está poniendo la ECU respecto a lo normal. Si sube en ralentí y mejora acelerando, suele ser entrada de aire falso. Si empeora con carga, apunta a bomba o filtro de bencina.</div>
   </div>
   <div class="card">
@@ -584,13 +585,13 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
     <p id="dsAyuda">Graba una sesión con el auto para que la app pueda comparar los bytes entre una maniobra y otra.</p>
     <div class="gran" id="dsPaso" style="font-size:17px;color:var(--rpm)">Sin grabar</div>
     <div id="dsCtrl" style="display:none">
-      <div class="fila" style="margin:8px 0"><button class="btn" id="bDsAc">A/C apagado</button><button class="btn" id="bDsLuz">Luces apagadas</button></div>
+      <div class="fila" style="margin:8px 0"><button class="btn" id="bDsAc">Ventilador apagado</button><button class="btn" id="bDsLuz">Luces apagadas</button></div>
       <div class="fila"><button class="btn pri" id="bDsSig" style="flex:1">Maniobra lista, seguir</button></div>
       <p id="dsN" style="font-size:13px;text-align:center"></p>
     </div>
     <div class="fila" style="margin-top:8px"><button class="btn" id="bDsIni">Empezar sesión</button><button class="btn" id="bDsRev">Revisar ahora</button><button class="btn" id="bDsBajar">Bajar sesión (CSV)</button></div>
     <div id="dsRes" style="margin-top:10px"></div>
-    <div class="nota">Mientras más maniobras distintas hagas, mejor distingue. Los botones de A/C y luces sirven para que la app sepa cuándo prendiste cada cosa: toca el botón justo cuando lo hagas.</div>
+    <div class="nota">Mientras más maniobras distintas hagas, mejor distingue. Los botones de Ventilador y Luces sirven para que la app sepa cuándo prendiste cada cosa: toca el botón justo cuando lo hagas. Este Alto no tiene aire acondicionado, así que la carga que importa es la eléctrica: ventilador, luces y desempañador.</div>
   </div>
   <div class="card">
     <h2>Candidatos: datos que faltan por confirmar</h2>
@@ -601,8 +602,8 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
     <p>Con la app abierta en esta pestaña, grabando:</p>
     <p>1. Contacto puesto sin arrancar, 30 segundos.</p>
     <p>2. Arrancar en frío y dejar en ralentí hasta que parta el ventilador del radiador.</p>
-    <p>3. Prender y apagar el aire acondicionado cinco veces.</p>
-    <p>4. Prender luces, desempañador y ventilador al máximo.</p>
+    <p>3. Prender y apagar el ventilador al máximo, cinco veces.</p>
+    <p>4. Prender luces y desempañador junto con el ventilador, 30 segundos.</p>
     <p>5. Mantener 2.500 rpm media hora de reloj, 30 segundos.</p>
     <p>6. En 3ª, soltar el acelerador de golpe desde 3.000 rpm.</p>
     <p>7. Diez minutos de carretera.</p>
@@ -1900,6 +1901,19 @@ function pintarMezcla() {
   const vac = pr('baro') - pr('map');
   li(vac >= 50 ? 'ok' : 'warn', 'Vacío en ralentí: ' + vac.toFixed(0) + ' kPa (' + Math.round(vac * 0.75) + ' cmHg)',
     'El manual del F8D pide 53,7 a 60,4 kPa a nivel del mar.' + (vac > 61 ? ' El tuyo da más, que no es malo.' : vac < 50 ? ' El tuyo da menos: puede entrar aire falso.' : ''));
+  // 5. válvula de ralentí: lo que importa es cómo cambia con los meses
+  const ia = R.filter(x => x.iac != null);
+  if (ia.length > 10) {
+    const v = ia.reduce((a, b) => a + b.iac, 0) / ia.length;
+    const ref = +(leerAj('iacRef') || 0);
+    if (!ref) { guardarAj('iacRef', v.toFixed(1)); li('', 'Válvula de ralentí: ' + v.toFixed(0), 'Guardado como tu referencia. La próxima vez te aviso si sube.'); }
+    else {
+      const d = (v / ref - 1) * 100;
+      li(d < 25 ? 'ok' : d < 50 ? 'warn' : 'bad', 'Válvula de ralentí: ' + v.toFixed(0) + ' (tu referencia: ' + ref.toFixed(0) + ')',
+        d < 25 ? 'Igual que antes: la mariposa sigue limpia.'
+          : 'Está abriendo ' + d.toFixed(0) + ' % más que antes para mantener el mismo ralentí. Suele ser mariposa o válvula sucias.');
+    }
+  }
   $('mezRes').innerHTML = F.join('');
 }
 function pintarSalud() {
@@ -3230,8 +3244,8 @@ function grafByte() {
 const FASES = [
   { id: 'contacto', n: 'Contacto puesto, sin arrancar', a: 'Da el contacto pero NO arranques. Quédate 30 segundos.' },
   { id: 'frio', n: 'Ralentí en frío', a: 'Arranca y déjalo en ralentí sin acelerar, hasta que parta el ventilador del radiador.' },
-  { id: 'ac', n: 'Aire acondicionado', a: 'Motor caliente, en ralentí. Prende y apaga el aire 5 veces, marcando cada vez con el botón A/C.' },
-  { id: 'luces', n: 'Luces y ventilador', a: 'Prende luces, desempañador y ventilador al máximo. 20 segundos.' },
+  { id: 'ac', n: 'Ventilador', a: 'Motor caliente, en ralentí. Prende y apaga el ventilador al máximo 5 veces, marcando cada vez con el botón Ventilador.' },
+  { id: 'luces', n: 'Luces y desempañador', a: 'Prende luces, desempañador y ventilador juntos. Déjalos 30 segundos y apágalos, marcando con el botón Luces.' },
   { id: 'rpm2500', n: '2.500 rpm sostenidas', a: 'Parado, mantén 2.500 rpm durante 30 segundos.' },
   { id: 'corte', n: 'Corte en desaceleración', a: 'Andando en 3ª: acelera a 3.000 rpm y suelta el acelerador de golpe. Repite 3 veces.' },
   { id: 'ruta', n: 'Carretera', a: 'Diez minutos andando normal, para que el aire de admisión se separe del agua.' }
@@ -3291,8 +3305,9 @@ function dsAdivinar(a) {
     ok('Una temperatura', 'se mueve lento y al restarle 40 da entre ' + (a.min - 40) + ' y ' + (a.max - 40) + ' °C' + (a.cEct > 0.8 ? '; sigue al agua' : a.cEct > 0.3 ? '; se parece al agua' : ''), a.cEct > 0.3 ? 2 : 1);
   // Válvula de ralentí: sube con el aire acondicionado y en frío
   if (a.dAc != null && a.dAc > 4 && a.dFrio != null && a.dFrio > 4)
-    ok('Válvula de ralentí (IAC)', 'sube ' + a.dAc.toFixed(0) + ' con el aire puesto y ' + a.dFrio.toFixed(0) + ' en frío', 2);
-  else if (a.dAc != null && Math.abs(a.dAc) > 4) ok('Algo del aire acondicionado', 'cambia ' + a.dAc.toFixed(0) + ' al prender el aire', 1);
+    ok('Válvula de ralentí (IAC)', 'sube ' + a.dAc.toFixed(0) + ' con el ventilador puesto y ' + a.dFrio.toFixed(0) + ' en frío', 2);
+  else if (a.dAc != null && Math.abs(a.dAc) > 4) ok('Algo de la carga eléctrica', 'cambia ' + a.dAc.toFixed(0) + ' al prender el ventilador', 1);
+  if (a.dLuz != null && Math.abs(a.dLuz) > 4) ok('Algo de la carga eléctrica', 'cambia ' + a.dLuz.toFixed(0) + ' al prender las luces', 1);
   // Ralentí objetivo: casi fijo en ralentí y x 7,84 da cerca de 900 rpm
   if (a.set.size <= 10 && a.prom * 7.84 > 700 && a.prom * 7.84 < 1300) {
     const baja = a.dFrio != null && a.dFrio > 3;
@@ -3317,7 +3332,7 @@ function dsPintarPaso() {
   $('dsCtrl').style.display = DS.on ? '' : 'none';
   $('dsN').textContent = DS.on ? DS.rec.length + ' lecturas guardadas' : '';
   $('bDsIni').textContent = DS.on ? 'Terminar y revisar' : 'Empezar sesión';
-  $('bDsAc').classList.toggle('pri', DS.ac); $('bDsAc').textContent = DS.ac ? 'A/C puesto' : 'A/C apagado';
+  $('bDsAc').classList.toggle('pri', DS.ac); $('bDsAc').textContent = DS.ac ? 'Ventilador puesto' : 'Ventilador apagado';
   $('bDsLuz').classList.toggle('pri', DS.luz); $('bDsLuz').textContent = DS.luz ? 'Luces puestas' : 'Luces apagadas';
   $('bDsSig').disabled = DS.i >= FASES.length - 1;
 }
@@ -3353,6 +3368,7 @@ $('bDsSig').onclick = () => { if (DS.i < FASES.length - 1) { DS.i++; vibrar(20);
 $('bDsAc').onclick = () => { DS.ac = !DS.ac; vibrar(10); dsPintarPaso(); };
 $('bDsLuz').onclick = () => { DS.luz = !DS.luz; vibrar(10); dsPintarPaso(); };
 $('bDsRev').onclick = () => dsRevisar();
+$('bIacRef').onclick = () => { guardarAj('iacRef', ''); toast('Se tomará la próxima medición como referencia'); pintarMezcla(); };
 $('bDsBajar').onclick = () => {
   if (!DS.rec.length) { toast('No hay nada grabado'); return; }
   let csv = 'seg;maniobra;ac;luces;rpm;kmh;temp_c;map_kpa;acel_pct;bytes\n';
