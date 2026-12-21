@@ -409,6 +409,13 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
     <div class="nota">La corrección de mezcla es cuánta bencina de más o de menos está poniendo la ECU respecto a lo normal. Si sube en ralentí y mejora acelerando, suele ser entrada de aire falso. Si empeora con carga, apunta a bomba o filtro de bencina.</div>
   </div>
   <div class="card">
+    <h2>Prueba del ventilador y las luces</h2>
+    <p style="font-size:13px">Al prender el ventilador el alternador tira más del motor: el voltaje baja y la válvula de ralentí abre para que no se caiga. Si prendes el ventilador y no pasa nada de eso, es que no está consumiendo. Sirve para pillar la falla cuando se corta de a ratos.</p>
+    <div id="pvRes"></div>
+    <div class="fila" style="margin-top:8px"><button class="btn pri" id="bPv">Empezar prueba</button></div>
+    <div class="nota">Hazla con el motor caliente, en ralentí y sin pisar el acelerador. Son cuatro pasos de 8 segundos cada uno.</div>
+  </div>
+  <div class="card">
     <h2>Ralentí: tibio vs. muy caliente</h2>
     <p style="font-size:13px">Compara cómo tiembla el motor en ralentí con el motor tibio (80–91 °C) y muy caliente (94 °C o más, por ejemplo tras un viaje largo con calor). Se guarda un registro por viaje para ver si empeora con los meses.</p>
     <table id="tRalT"></table>
@@ -739,7 +746,7 @@ $('nav').onclick = e => {
   document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b));
   document.querySelectorAll('.vista').forEach(x => x.classList.toggle('on', x.id === 'v-' + vista));
   document.querySelectorAll('canvas').forEach(c => c._w = 0);
-  if (vista === 'salud') { pintarSalud(); pintarMezcla(); }
+  if (vista === 'salud') { pintarSalud(); pintarMezcla(); pvPintar(); }
   if (vista === 'ahorro') { pintarAhorro(); precioEnLinea(false); }
   if (vista === 'ruta') { pintarViaje(); listarRutas(); listarViajes(); }
   if (vista === 'acel') { pintarHistorial(); if (ultimoRes && $('cardRes').style.display !== 'none') grafRun(ultimoRes); }
@@ -1233,6 +1240,7 @@ function procesar(d, ahora = performance.now()) {
   if (registro.length < 60000) registro.push({ s, raw: d });
   salud.agregar(s);
   mezAgregar(s);
+  pvAgregar(s);
   if (!demo) eco.agregar(s);   // la demo no ensucia lo medido en carretera
   viajeAuto(s);
   eventosMotor(s);
@@ -1916,6 +1924,87 @@ function pintarMezcla() {
   }
   $('mezRes').innerHTML = F.join('');
 }
+// ============ Prueba del ventilador y las luces (carga eléctrica) ============
+// Cuando prendes el ventilador, el alternador tira más del motor: el voltaje baja y la
+// válvula de ralentí abre para que el motor no se caiga. Si prendes el ventilador y NO
+// pasa nada de eso, es que no está consumiendo: no anda, o le llega mal la corriente.
+// Medido en este Alto el 21-12-2026: voltaje -0,27 V y válvula +43 % con ventilador,
+// luces y desempañador juntos.
+const PV = { paso: 0, m: [], t0: 0, midiendo: false };
+const PV_PASOS = [
+  { t: 'Todo apagado', a: 'Motor caliente, en ralentí, sin tocar nada.' },
+  { t: 'Prende el ventilador al máximo', a: 'Déjalo puesto hasta que termine de medir.' },
+  { t: 'Prende también las luces', a: 'Luces y desempañador, junto con el ventilador.' },
+  { t: 'Apaga todo', a: 'Vuelve a dejarlo como al principio.' }
+];
+const PV_SEG = 8;
+function pvListo(s) { return s && s.ect > 80 && s.v === 0 && s.tps < 3 && s.rpm > 600 && s.rpm < 1600 && s.vecu != null && s.iac != null; }
+function pvAgregar(s) {
+  if (!PV.paso || !PV.midiendo || !pvListo(s)) return;
+  if (s.t - PV.t0 < 1500) return;                      // deja que se asiente después de tocar el interruptor
+  PV.m.push({ t: s.t, v: s.vecu, iac: s.iac, rpm: s.rpm });
+  if (vista === 'salud') pvPintar();
+  if (s.t - PV.t0 >= (PV_SEG + 1.5) * 1000 && PV.m.length >= 8) pvCerrar();
+}
+function pvCerrar() {
+  const pr = k => PV.m.reduce((a, b) => a + b[k], 0) / PV.m.length;
+  PV.res = PV.res || [];
+  PV.res.push({ n: PV_PASOS[PV.paso - 1].t, v: pr('v'), iac: pr('iac'), rpm: pr('rpm'), n_: PV.m.length });
+  vibrar(30);
+  PV.midiendo = false;
+  if (PV.paso >= PV_PASOS.length) { PV.paso = 0; pvPintar(); return; }
+  PV.paso++; PV.m = [];
+  pvPintar();
+}
+function pvIniciar() {
+  if (!conectado && !demo) { toast('Primero conecta el auto'); return; }
+  PV.paso = 1; PV.m = []; PV.res = []; PV.midiendo = false;
+  pvPintar();
+}
+function pvPintar() {
+  const F = [];
+  if (PV.paso) {
+    const p = PV_PASOS[PV.paso - 1];
+    const seg = PV.m.length ? Math.min(PV_SEG, (PV.m[PV.m.length - 1].t - PV.t0 - 1500) / 1000) : 0;
+    F.push('<div class="gran" style="font-size:18px;color:var(--rpm)">' + PV.paso + ' de ' + PV_PASOS.length + ': ' + p.t + '</div>' +
+      '<p style="text-align:center;font-size:13px">' + p.a + '</p>');
+    if (PV.midiendo) F.push('<div class="barra"><i style="width:' + Math.round(clamp(seg / PV_SEG, 0, 1) * 100) + '%"></i></div>' +
+      '<p style="text-align:center;font-size:13px">' + (cur && !pvListo(cur) ? 'Esperando ralentí caliente, sin acelerar…' : 'Midiendo… ' + PV.m.length + ' lecturas') + '</p>');
+    else F.push('<div class="fila" style="margin:8px 0"><button class="btn pri" id="bPvYa" style="flex:1;min-height:56px">Ya está, mide</button></div>');
+  }
+  if (PV.res && PV.res.length) {
+    F.push('<table><tr><th style="text-align:left">Paso</th><th>Voltaje</th><th>Válvula</th><th>RPM</th></tr>' +
+      PV.res.map(r => '<tr><td style="text-align:left">' + r.n + '</td><td>' + r.v.toFixed(2) + ' V</td><td>' + r.iac.toFixed(0) + '</td><td>' + Math.round(r.rpm) + '</td></tr>').join('') + '</table>');
+  }
+  if (PV.res && PV.res.length >= 2 && !PV.paso) {
+    const b = PV.res[0], ven = PV.res[1], luz = PV.res[2], fin = PV.res[3];
+    const juicio = (r, nom) => {
+      if (!r) return '';
+      const dv = r.v - b.v, di = r.iac - b.iac;
+      const anda = dv < -0.08 || di > 3;
+      return '<div class="chk"><b style="color:' + (anda ? 'var(--ok)' : 'var(--bad)') + '">' + (anda ? '✓' : '✗') + '</b> ' + nom + ': ' +
+        (anda ? 'está consumiendo' : 'NO se nota que consuma') +
+        '<br><small style="color:var(--ink3)">voltaje ' + (dv >= 0 ? '+' : '') + dv.toFixed(2) + ' V · válvula de ralentí ' + (di >= 0 ? '+' : '') + di.toFixed(0) +
+        (anda ? '' : '. Si lo prendiste de verdad, puede que no esté andando o que le llegue mal la corriente.') + '</small></div>';
+    };
+    F.push(juicio(ven, 'Ventilador'));
+    F.push(juicio(luz, 'Ventilador + luces'));
+    if (fin) {
+      const vuelve = Math.abs(fin.v - b.v) < 0.1 && Math.abs(fin.iac - b.iac) < 4;
+      F.push('<div class="chk"><b style="color:' + (vuelve ? 'var(--ok)' : 'var(--warn)') + '">' + (vuelve ? '✓' : '!') + '</b> Al apagar vuelve a como estaba' +
+        '<br><small style="color:var(--ink3)">' + (vuelve ? 'Sí.' : 'No del todo: quedó en ' + fin.v.toFixed(2) + ' V y válvula ' + fin.iac.toFixed(0) + '.') + '</small></div>');
+    }
+    F.push('<p style="font-size:13px;color:var(--ink3)">Si el ventilador falla de a ratos, repite esta prueba varias veces: la vez que falle va a salir con cruz.</p>');
+  }
+  $('pvRes').innerHTML = F.join('');
+  $('bPv').textContent = PV.paso ? 'Cancelar' : (PV.res && PV.res.length ? 'Repetir prueba' : 'Empezar prueba');
+}
+$('bPv').onclick = () => { if (PV.paso) { PV.paso = 0; PV.midiendo = false; pvPintar(); } else pvIniciar(); };
+$('pvRes').onclick = e => {
+  if (!e.target.closest('#bPvYa') || !PV.paso || PV.midiendo) return;
+  PV.midiendo = true; PV.m = []; PV.t0 = cur ? cur.t : performance.now(); vibrar(20); pvPintar();
+};
+
 function pintarSalud() {
   pintarRalTemp();
   const C = salud.checks();
@@ -1974,6 +2063,9 @@ const eco = {
     while (V.length && s.t - V[0].t > 8000) V.shift();
     const p = this.prev; this.prev = s;
     if (!p || s.g !== 5 || s.v < 65 || s.v > 107) return;
+    // En lazo abierto (motor frío o a fondo) la ECU enriquece la mezcla a propósito:
+    // lo que gasta ahí no representa el andar normal y ensuciaría lo aprendido.
+    if (s.lazo != null && s.lazo !== 2) { this.descartadas = (this.descartadas || 0) + 1; return; }
     const dt = (s.t - p.t) / 1000; if (dt <= 0 || dt > 2) return;
     if (V.length < 8 || s.t - V[0].t < 6000) return;
     let mn = 999, mx = 0; for (const x of V) { if (x.v < mn) mn = x.v; if (x.v > mx) mx = x.v; }
@@ -1983,6 +2075,7 @@ const eco = {
     if (s.t - this.tGuard > 15000) { this.tGuard = s.t; this.guardar(); }
   },
   guardar() { guardarAj('eco', JSON.stringify(this.datos)); },
+  descartadas: 0,
   // factor que ajusta el modelo a lo medido en este auto (promedio pesado por km)
   factor() {
     let kmT = 0, Lm = 0, Lmod = 0;
@@ -2051,7 +2144,8 @@ function pintarAhorro() {
   let kmT = 0; for (const b in eco.datos) kmT += eco.datos[b].km;
   const f = eco.factor();
   $('ecoProg').textContent = kmT < 0.5 ? 'Todavía no hay datos de tu auto: los números son del modelo.'
-    : 'Medido en crucero: ' + kmT.toFixed(1) + ' km. Tu auto gasta ' + Math.abs(Math.round((f - 1) * 100)) + ' % ' + (f >= 1 ? 'más' : 'menos') + ' que el modelo, y ya está corregido.';
+    : 'Medido en crucero: ' + kmT.toFixed(1) + ' km. Tu auto gasta ' + Math.abs(Math.round((f - 1) * 100)) + ' % ' + (f >= 1 ? 'más' : 'menos') + ' que el modelo, y ya está corregido.' +
+      (eco.descartadas ? ' Se dejaron fuera ' + eco.descartadas + ' lecturas con el motor en lazo abierto, que gastan de más y no sirven para medir.' : '');
   requestAnimationFrame(() => grafEco(T, r));
 }
 function grafEco(T, r) {
