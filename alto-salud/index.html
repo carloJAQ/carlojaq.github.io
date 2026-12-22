@@ -1571,7 +1571,10 @@ function regLin(X, Y) {
 function analizarPrueba(P, t0, modo, refs) {
   if (P.length < 6) return null;
   const pts = P.map(s => ({ t: (s.t - t0) / 1000, rpm: s.rpm, v: s.v, g: s.g, map: s.map, baro: s.baro, adv: s.adv, fondo: s.fondo, llen: s.llen }));
-  const m = aj('peso') || 810, cda = aj('cda') || 0.62, crr = 0.012, gr = 9.81, efi = EFI_TRANS;
+  // La rodadura ya no se supone: si hiciste la prueba de arrastre en Cruce, se usa la medida.
+  // Es la diferencia entre adivinar cuánto cuesta rodar y haberlo cronometrado en el auto.
+  const crrM = crrMedido();
+  const m = aj('peso') || 810, cda = aj('cda') || 0.62, crr = crrM != null ? crrM : CRR_SUPUESTO, gr = 9.81, efi = EFI_TRANS;
   const baros = pts.map(p => p.baro).filter(b => b >= 55 && b <= 108);
   const baro = baros.length ? med(baros) : 101.3;
   const rho = baro * 1000 / (287.05 * T_AIRE);              // densidad real del aire (altura)
@@ -1654,7 +1657,7 @@ function analizarPrueba(P, t0, modo, refs) {
   const tiempoTotal = pts[pts.length - 1].t;
   const r = {
     fecha: Date.now(), modo, tiempoTotal, parciales, curva, pico, picoT, relaciones, resbalones, patina, admFondo, caidas,
-    baro, cf, picoSAE: pico ? pico.hp * cf : null, gTiron: tramos.length ? tramos[0].g : null,
+    baro, cf, crr, crrMedido: crrM != null, picoSAE: pico ? pico.hp * cf : null, gTiron: tramos.length ? tramos[0].g : null,
     advMin: advs.length ? Math.min(...advs) : null, advMax: advs.length ? Math.max(...advs) : null,
     vmax: Math.max(...pts.map(p => p.v)), rpmMax: Math.max(...pts.map(p => p.rpm)), peso: m,
     serie: pts.map(p => [+p.t.toFixed(2), Math.round(p.rpm), p.v, p.map, +p.adv.toFixed(1)])
@@ -1696,6 +1699,9 @@ function mostrarResultado(r) {
   }
   notas.push([r.resbalones ? 'bad' : 'ok', r.resbalones ? 'El embrague parece patinar' : 'Embrague firme',
     r.resbalones ? 'A fondo, las rpm por km/h quedaron sobre lo normal' + ((r.patina || []).length ? ' en ' + r.patina.map(x => x.g + 'ª (+' + x.pct.toFixed(0) + ' %)').join(', ') : '') + '. Repite en 4ª desde 2000 rpm para confirmar.' : 'Las rpm y la velocidad subieron juntas.']);
+  if (r.pico) notas.push([r.crrMedido ? 'ok' : 'info', r.crrMedido ? 'Rodadura medida en tu auto: ' + r.crr.toFixed(4) : 'Rodadura supuesta: ' + r.crr.toFixed(4),
+    r.crrMedido ? 'Este número salió de tu prueba de arrastre en la pestaña Cruce, no de una tabla. Es lo que vuelve creíble la potencia de arriba: el resto de las apps supone cuánto cuesta rodar y se lo descuenta a ojo.'
+                : 'Es un valor de tabla. Haz la prueba de arrastre en la pestaña Cruce y la app medirá cuánto le cuesta rodar a tu auto de verdad, con eso la potencia de acá queda mejor calculada.']);
   if (r.pico && !r.idaVuelta) notas.push(['info', 'Para descartar pendiente', 'Una subida de 1 % le quita ~2–3 HP al resultado. Repite el mismo tirón en sentido contrario antes de 20 min: la app promedia las dos.']);
   if (r.idaVuelta && r.idaVuelta.dif > 0.08) notas.push(['warn', 'Camino con pendiente o viento', 'Ida y vuelta difieren ' + Math.round(r.idaVuelta.dif * 100) + ' %. Usa el promedio.']);
   if (r.admFondo != null) notas.push([r.admFondo >= 0.9 ? 'ok' : r.admFondo >= 0.83 ? 'warn' : 'bad', 'Respiración del motor a fondo',
@@ -4152,7 +4158,16 @@ function crPintarVel() {
 // ---------- 2. Prueba de arrastre (ECU × GPS) ----------
 // Rodando en neutro, lo único que frena al auto es el roce de los neumáticos, el aire y lo
 // que vaya rozando de más. Midiendo cuánto tarda en bajar de 60 a 45 km/h sale esa fuerza.
-const CR_V0 = 60, CR_V1 = 45, CR_CRR = 0.012;
+const CR_V0 = 60, CR_V1 = 45;
+const CRR_SUPUESTO = 0.012;                 // valor de tabla, mientras no se mida
+// Cuánto le cuesta rodar a este auto, medido. De la prueba de arrastre sale la fuerza total que lo
+// frena; descontando lo que cuesta empujar el aire (que sí se calcula bien), lo que queda es la
+// rodadura: neumáticos, rodamientos y lo que vaya rozando. Vale un mes; después conviene repetirla.
+function crrMedido() {
+  let h = []; try { h = JSON.parse(leerAj('arrastre') || '[]'); } catch (e) { return null; }
+  const r = h.find(x => x && x.crr != null && Date.now() - x.fecha < 31 * 86400000);
+  return r && r.crr >= 0.005 && r.crr <= 0.05 ? r.crr : null;
+}
 const arrastre = {
   estado: 'quieto', pts: [], listo: false, t0: 0, al0: null, hd0: null,
   armar() {
@@ -4219,11 +4234,13 @@ function arrAnalizar(P, t0, al0, al1, hd) {
   const rho = baro * 1000 / (287.05 * T_AIRE);
   const vm = (CR_V0 + CR_V1) / 2 / 3.6;                   // velocidad media de la prueba, m/s
   const aero = 0.5 * rho * cda * vm * vm;                 // lo que cuesta empujar el aire
-  const rod = CR_CRR * m * 9.81;                          // lo que cuestan los neumáticos
+  const rod = CRR_SUPUESTO * m * 9.81;                    // lo que costarían según la tabla
   const teo = aero + rod;
   const dal = al0 != null && al1 != null ? al1 - al0 : null;
   const dist = vm * t;
-  return { fecha: Date.now(), t, a, F, aero, rod, teo, baro, peso: m, dal, dist, hd,
+  // Lo que queda despues de descontar el aire es la rodadura de este auto, medida.
+  const crr = (F - aero) / (m * 9.81);
+  return { fecha: Date.now(), t, a, F, aero, rod, teo, baro, peso: m, dal, dist, hd, crr,
            pend: dal != null && dist > 10 ? dal / dist * 100 : null };
 }
 function arrGuardar(r) {
@@ -4249,6 +4266,7 @@ function arrMostrar(r) {
   h += '<tr><td>De eso, el aire</td><td>' + Math.round(r.aero) + ' N</td></tr>';
   h += '<tr><td>De eso, los neumáticos (teórico)</td><td>' + Math.round(r.rod) + ' N</td></tr>';
   h += '<tr><td>Lo esperable en total</td><td>' + Math.round(r.teo) + ' N</td></tr>';
+  if (r.crr != null) h += '<tr><td>Rodadura medida de tu auto</td><td><b>' + r.crr.toFixed(4) + '</b> (de tabla: ' + CRR_SUPUESTO.toFixed(4) + ')</td></tr>';
   if (r.pend != null) h += '<tr><td>Pendiente del tramo (GPS)</td><td>' + (r.pend > 0 ? '+' : '') + r.pend.toFixed(1) + ' %</td></tr>';
   $('crArrT').innerHTML = h;
   const chk = [], exceso = (F - r.teo) / r.teo * 100;
@@ -4270,6 +4288,8 @@ function arrMostrar(r) {
                : dif < -12 ? 'Hoy rodó ' + Math.round(-dif) + ' % más: mejoró, o venías con viento a favor.'
                : 'Prácticamente igual que antes: nada cambió.'));
   }
+  if (r.crr != null && r.crr >= 0.005 && r.crr <= 0.05) chk.push(crChk('ok', 'Esto mejora la potencia que mide la app',
+    'La pestaña Acelerar calcula los caballos a partir de cuánto acelera el auto, y para eso tiene que descontar lo que cuesta rodar. Hasta ahora usaba ' + CRR_SUPUESTO.toFixed(4) + ', un valor de tabla; desde esta prueba usa ' + r.crr.toFixed(4) + ', medido en tu Alto. Vale por un mes.'));
   chk.push(crChk('info', 'Qué mide esto en realidad', 'Rodando en neutro, lo único que frena al auto es el roce de los neumáticos con el suelo, el aire que tiene que empujar, y lo que vaya rozando de más. Por eso encuentra fallas que el escáner no puede ver: a la ECU nunca le llega que una pastilla quedó pegada.'));
   $('crArrChk').innerHTML = chk.join('');
 }

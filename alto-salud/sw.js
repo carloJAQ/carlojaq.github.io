@@ -1,5 +1,5 @@
 // Permite abrir Salud Alto sin señal (en el auto). Con internet, siempre trae la versión nueva.
-const CACHE = 'salud-alto-v39';
+const CACHE = 'salud-alto-v40';
 const ARCHIVOS = ['./', './index.html', './manifest.json', './icono-192.png', './icono-512.png', './portada.webp', './viaje3d.html', './viaje3d-carga.js', './fuentes/montserrat-800.woff2', './fuentes/montserrat-500.woff2'];
 // Voces grabadas (VOICEVOX). Se guardan una por una: si alguna falla, la app igual queda sin señal.
 const VOCES = [].concat(...['zundamon', 'nurse', 'no7'].map(v => ['enc', 'vel', 'apag', 'gps', 'viaje'].map(k => './voces/' + v + '-' + k + '.mp3')));
