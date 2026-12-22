@@ -67,6 +67,7 @@ canvas{display:block;width:100%;background:#0f131a;border-radius:10px}
 .seg button{flex:1;background:none;border:0;border-radius:8px;padding:7px 10px;color:var(--ink2);cursor:pointer;font-size:14px;min-height:40px}
 .seg button.on{background:#2b3442;color:var(--ink);font-weight:600}
 .gran{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;margin:6px 0 2px}
+.granSub{text-align:center;font-size:13px;color:var(--ink2);margin-bottom:6px}
 .aviso{font-size:16px;text-align:center;color:var(--warn);font-weight:600;min-height:22px}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:right}
@@ -589,6 +590,56 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 </section>
 
 <!-- ================= BYTES ================= -->
+<section class="vista" id="v-cruce">
+  <div class="card">
+    <h2>Cruce</h2>
+    <p>Las cuatro medidas de esta pestaña necesitan más de una fuente a la vez, por eso no caben en ninguna otra: el velocímetro se compara contra el GPS, el arrastre necesita saber que el camino va plano, las subidas cruzan la altura del GPS con lo que marcó el medidor de consumo, y los golpes salen del acelerómetro del teléfono.</p>
+  </div>
+
+  <div class="card">
+    <h2>Cuánto miente el velocímetro</h2>
+    <div class="gran" id="crVelG">—</div>
+    <div class="granSub" id="crVelSub">cuando el tablero marca 100</div>
+    <div id="crVelChk"></div>
+    <table id="crVelT" style="margin-top:10px"></table>
+    <div class="nota">Se mide sola mientras andas con el viaje grabando, sobre 40 km/h y con el GPS fino. No hay nada que apretar.</div>
+  </div>
+
+  <div class="card">
+    <h2>Prueba de arrastre</h2>
+    <p>Mide cuánto le cuesta al Alto rodar: frenos que rozan, rodamientos duros o neumáticos con poca presión salen acá y en ningún otro lado, porque ningún escáner los ve.</p>
+    <div class="gran" id="crArrG">—</div>
+    <div class="aviso" id="crArrAviso">Toca «Preparar»</div>
+    <div class="fila" style="justify-content:center;margin-top:8px">
+      <button class="btn pri" id="bArr">Preparar</button>
+      <button class="btn" id="bArrCanc" disabled>Cancelar</button>
+    </div>
+    <div class="nota">Necesitas una recta plana y vacía de unos 400 m. Toma 65 km/h, pon neutro y suelta todo: ni acelerador ni freno. La app cronometra sola de 60 a 45 km/h. Hazla en los dos sentidos para descontar la pendiente y el viento.</div>
+  </div>
+  <div class="card" id="crArrRes" style="display:none">
+    <h2>Resistencia al avance</h2>
+    <table id="crArrT"></table>
+    <div id="crArrChk"></div>
+  </div>
+
+  <div class="card">
+    <h2>Lo que te cuestan las subidas</h2>
+    <div class="gran" id="crSubG">—</div>
+    <div class="granSub" id="crSubSub">de más por las subidas</div>
+    <table id="crSubT"></table>
+    <div id="crSubChk"></div>
+    <div class="nota">Sale de cruzar la altura del GPS con la bencina medida en cada tramo de 25 m del viaje. Si no hay viaje andando, muestra el último guardado.</div>
+  </div>
+
+  <div class="card">
+    <h2>Estado del camino</h2>
+    <div class="gran" id="crCamG">—</div>
+    <div class="granSub">golpes fuertes por kilómetro</div>
+    <div id="crCamChk"></div>
+    <div class="nota">El teléfono tiene que ir firme en el soporte, no suelto ni en el bolsillo, o cuenta tus propios movimientos como baches. Se mide mientras hay un viaje grabando.</div>
+  </div>
+</section>
+
 <section class="vista" id="v-bytes">
   <div class="card">
     <h2>Explorador del bloque 21 00</h2>
@@ -677,6 +728,7 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
   <button data-v="salud"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3l-7.4-7.2a4.7 4.7 0 0 1 6.6-6.7l.8.8.8-.8a4.7 4.7 0 0 1 6.6 6.7z"/><path d="M6.5 12.3h3l1.3-2.3 2 4.2 1.4-1.9h3.3"/></svg></b>Salud</button>
   <button data-v="motor"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.5h8M9 3.5v3M15 3.5v3"/><rect x="7" y="6.5" width="10" height="6" rx="1"/><path d="M12 12.5l-2.5 5"/><circle cx="12" cy="18.5" r="3"/><circle cx="9.5" cy="17.5" r="1.1" class="f"/></svg></b>Motor</button>
   <button data-v="fallas"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.2 2.6 17.6A2 2 0 0 0 4.3 20.6h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5M12 17.2v.1"/></svg></b>Fallas</button>
+  <button data-v="cruce"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h7.5a4 4 0 0 1 4 4V20"/><path d="M4 16.5h7.5a4 4 0 0 0 4-4V4"/><path d="M17.5 17.5 20 20l-2.5 2.5M17.5 1.5 20 4l-2.5 2.5"/></svg></b>Cruce</button>
   <button data-v="bytes"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.5 9.5h5v5h-5zM9 2.8V6M15 2.8V6M9 18v3.2M15 18v3.2M2.8 9H6M2.8 15H6M18 9h3.2M18 15h3.2"/></svg></b>Bytes</button>
   <button data-v="tablero"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21.5V3.5"/><path d="M5.5 4h13.5l-2.5 4.5 2.5 4.5H5.5"/><path class="f" d="M5.5 4h4.5v4.5H5.5zM10 8.5h4.5V13H10zM14.5 4h4.5l-2.5 4.5h-2z"/></svg></b>Tablero</button>
 </nav>
@@ -692,12 +744,12 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
   <div class="campo"><label>Volumen del aviso<small>0 a 100</small></label><input id="tbVol" type="number" inputmode="numeric" value="70"></div>
   <div class="fila" style="margin:4px 0 10px"><button class="btn" id="bProbEco">🔔 Probar económico</button><button class="btn" id="bProbSport">🏁 Probar deportivo</button></div>
   <h4 style="margin:14px 0 4px">🎙️ Voces de eventos</h4>
-  <div class="campo"><label>Voz<small>las dos primeras son grabaciones reales que vienen en la app: suenan igual en cualquier teléfono y no necesitan internet, pero no cambian si editas la frase. Las de abajo usan la voz del teléfono y sí leen lo que escribas; para japonés hace falta tener instalada la voz japonesa (Google TTS). En cualquier modo puedes subir tu propio audio.</small></label><select id="avVoz"><option value="zundamon">ずんだもん (grabada)</option><option value="nurse">Robot enfermera (grabada)</option><option value="ja">Japonés anime (teléfono)</option><option value="anime">Español anime (teléfono)</option><option value="normal">Español normal (teléfono)</option><option value="no">Sin voces</option></select></div>
+  <div class="campo"><label>Voz<small>las dos primeras son grabaciones reales que vienen en la app: suenan igual en cualquier teléfono y no necesitan internet, pero no cambian si editas la frase. Las de abajo usan la voz del teléfono y sí leen lo que escribas; para japonés hace falta tener instalada la voz japonesa (Google TTS). En cualquier modo puedes subir tu propio audio.</small></label><select id="avVoz"><option value="no7">Locutora japonesa (grabada)</option><option value="zundamon">ずんだもん (grabada)</option><option value="nurse">Robot enfermera (grabada)</option><option value="ja">Japonés anime (teléfono)</option><option value="anime">Español anime (teléfono)</option><option value="normal">Español normal (teléfono)</option><option value="no">Sin voces</option></select></div>
   <div class="campo"><label>Aviso de velocidad (km/h)<small>los autos japoneses usaban 100</small></label><input id="avVmax" type="number" inputmode="numeric" value="110"></div>
   <div class="campo"><label>Campanita «kin-kon»<small>suena seguido mientras vas sobre el límite, como los autos japoneses</small></label><select id="avKin"><option value="si">Kin-kon + voz</option><option value="solo">Solo kin-kon</option><option value="no">Solo voz</option></select></div>
   <div class="fila avFila" id="avKinBtns" style="margin:4px 0 10px;border:0"><small class="avArch" id="avA_kin" style="width:100%"></small><button class="btn" id="bProbKin">🔔 Probar</button><button class="btn" data-av="subir" data-k="kin">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="kin">✖ Quitar audio</button></div>
   <div id="avLista"><div class="campo avFila"><label>🔑 Al encender el auto<small>«¡Motor encendido! ¡Vamos!»</small><small class="avArch" id="avA_enc"></small></label><input id="av_enc" type="text" value="エンジン始動！いくぞー！" data-es="¡Motor encendido! Vamos con todo."><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="enc">▶ Probar</button><button class="btn" data-av="subir" data-k="enc">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="enc">✖ Quitar audio</button></div></div><div class="campo avFila"><label>🚨 Al pasar la velocidad<small>«¡Cuidado! ¡Vas demasiado rápido!»</small><small class="avArch" id="avA_vel"></small></label><input id="av_vel" type="text" value="あぶない！スピード出しすぎだよ！" data-es="¡Cuidado! Vas muy rápido."><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="vel">▶ Probar</button><button class="btn" data-av="subir" data-k="vel">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="vel">✖ Quitar audio</button></div></div><div class="campo avFila"><label>🛑 Al apagar el auto<small>«Motor apagado. ¡Buen trabajo!»</small><small class="avArch" id="avA_apag"></small></label><input id="av_apag" type="text" value="エンジン停止。おつかれさまでした！" data-es="Motor apagado. ¡Nos vemos!"><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="apag">▶ Probar</button><button class="btn" data-av="subir" data-k="apag">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="apag">✖ Quitar audio</button></div></div><div class="campo avFila"><label>🛰️ Al activar el GPS<small>«¡GPS activado!»</small><small class="avArch" id="avA_gps"></small></label><input id="av_gps" type="text" value="GPS、起動しました！" data-es="GPS activado."><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="gps">▶ Probar</button><button class="btn" data-av="subir" data-k="gps">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="gps">✖ Quitar audio</button></div></div><div class="campo avFila"><label>🏁 Al comenzar el viaje<small>«¡Bien, partimos!»</small><small class="avArch" id="avA_viaje"></small></label><input id="av_viaje" type="text" value="さあ、出発だ！" data-es="¡Comenzamos el viaje!"><div class="fila" style="margin-top:4px"><button class="btn" data-av="probar" data-k="viaje">▶ Probar</button><button class="btn" data-av="subir" data-k="viaje">📁 Mi audio</button><button class="btn" data-av="quitar" data-k="viaje">✖ Quitar audio</button></div></div></div>
-  <div class="nota" style="margin:2px 0 10px">Voces grabadas hechas con VOICEVOX: ずんだもん y VOICEVOX: ナースロボ＿タイプＴ («Robot enfermera»).</div>
+  <div class="nota" style="margin:2px 0 10px">Voces grabadas hechas con VOICEVOX: ずんだもん, VOICEVOX: ナースロボ＿タイプＴ («Robot enfermera») y VOICEVOX: No.7 («Locutora japonesa», libre para uso personal sin fines de lucro).</div>
   <input type="file" id="avArchivo" accept="audio/*" style="display:none">
   <div class="campo"><label>RPM fluidas en el tablero<small>anima la barra y el número entre lecturas del escáner</small></label><select id="tbFluido"><option value="si">Sí</option><option value="no">No</option></select></div>
   <div class="campo"><label>Desenfoque al llegar al corte<small>efecto suave de movimiento en las rpm altas</small></label><select id="tbBlur"><option value="si">Sí</option><option value="no">No</option></select></div>
@@ -761,6 +813,7 @@ $('nav').onclick = e => {
   if (vista === 'ruta') { pintarViaje(); listarRutas(); listarViajes(); }
   if (vista === 'acel') { pintarHistorial(); if (ultimoRes && $('cardRes').style.display !== 'none') grafRun(ultimoRes); }
   if (vista === 'bytes') armarBytes();
+  if (vista === 'cruce') crPintar();
   if (vista === 'motor') moIniciar();
   if (vista === 'ahorro') simPintar();
   dibujarTodo();
@@ -1264,6 +1317,8 @@ function procesar(d, ahora = performance.now()) {
   viajeAuto(s);
   eventosMotor(s);
   prueba.agregar(s);
+  arrastre.agregar(s);
+  crRefrescar();
   bytesAgregar(d, ahora);
   dsAgregar(s, d);
   pintarVivo();
@@ -2342,6 +2397,7 @@ function alGps(pos) {
   hablarConsejo(viaje.consejo);
   if (!viaje.demo && Date.now() - viaje.tGuard > 60000) { viaje.tGuard = Date.now(); guardarViaje(true); }
   if (vista === 'ruta') pintarViaje();
+  crRefrescar();
   pintarConsejoVivo();
 }
 // Guarda un punto cada 25 m con lo gastado desde el anterior
@@ -3781,7 +3837,7 @@ function odometro(s, prev) {
   const km = (s.v + prev.v) / 2 * dt / 3600; odo.t += km; odo.p += km;
   if (Date.now() - odo.guard > 20000) { odo.guard = Date.now(); guardarAj('odoT', odo.t.toFixed(3)); guardarAj('odoP', odo.p.toFixed(3)); }
 }
-const tb = { r: { v: 0, t: 0, m: 0, d: 0, ecoX: null, ecoCut: false }, abierto: false, pag: 1, rpmMax: 0, tEco: 0, ecoProm: undefined, rec: null, g: { lat: 0, lon: 0, max: 0, up: null, yaw: 0, hist: [], vPrev: null, aLon: 0 }, raf: 0, kml: null };
+const tb = { r: { v: 0, t: 0, m: 0, d: 0, ecoX: null, ecoC: '', ecoCut: false }, abierto: false, pag: 1, rpmMax: 0, tEco: 0, ecoProm: undefined, rec: null, g: { lat: 0, lon: 0, max: 0, up: null, yaw: 0, hist: [], vPrev: null, aLon: 0 }, raf: 0, kml: null };
 function abrirTablero() {
   if (tb.abierto) return;
   tb.abierto = true; $('tablero').classList.add('on'); history.pushState({ tb: 1 }, '');
@@ -3922,6 +3978,11 @@ function alMovimiento(e) {
 // Dónde cae el motor en la barra de arriba: 0,40 a 0,60 es la zona verde (1.800 a 2.500 rpm, que es
 // donde este motor anda más barato). Más a la izquierda va forzado y pide bajar; más a la derecha
 // está girando de más y pide subir de marcha.
+// Color del marcador según lo lejos que esté del centro verde de la barra.
+function ecoColor(x) {
+  const d = Math.abs(x - 0.5);
+  return d <= 0.10 ? '#18d21e' : d <= 0.20 ? '#ffe81c' : d <= 0.30 ? '#ffa114' : '#ff4a10';
+}
 function ecoPos(rpm) {
   const lo = 1800, hi = 2500;
   if (rpm < lo) return clamp(0.40 * (rpm - 900) / (lo - 900), 0, 0.40);
@@ -3950,6 +4011,10 @@ function animarRpm(now) {
   else if (R.ecoX == null || Math.abs(ex - R.ecoX) > 0.004) {
     if (R.ecoX == null) { $('tbEcoMk').style.display = ''; $('tbEcoAhora').classList.remove('apagado'); }
     R.ecoX = ex; $('tbEcoMk').style.left = (ex * 100).toFixed(1) + '%';
+    // El marcador se pinta del color de la zona en que cayó, para leerlo de reojo sin
+    // tener que fijarse en qué parte del degradado quedó: verde óptimo, rojo lejos.
+    const c = ecoColor(ex);
+    if (c !== R.ecoC) { R.ecoC = c; $('tbEcoMk').style.background = c; }
   }
   if (enCorte !== R.ecoCut) { R.ecoCut = enCorte; $('tbEcoAhora').classList.toggle('corte', enCorte); }
   // desenfoque de movimiento cerca del corte (muy tenue)
@@ -4049,6 +4114,292 @@ $('tbModo').addEventListener('change', pintarModo);
 $('bProbEco').onclick = () => sonarCambio('eco');
 $('bProbSport').onclick = () => sonarCambio('sport');
 
+// ================= Cruce: GPS × acelerómetro × escáner =================
+// Cada medida de esta pestaña necesita dos o tres fuentes a la vez, que es justo lo que
+// ninguna otra pestaña hace: el velocímetro de la ECU contra el del GPS, el arrastre con
+// el camino confirmado plano por la altura del GPS, el costo de las subidas cruzando esa
+// altura con la bencina medida tramo a tramo, y los golpes con el acelerómetro del teléfono.
+function crChk(e, t, d) { return '<div class="chk ' + e + '"><div class="dot"></div><div><div class="tt">' + t + '</div><div class="dd">' + d + '</div></div></div>'; }
+
+// ---------- 1. Cuánto miente el velocímetro (GPS × ECU) ----------
+function crPintarVel() {
+  const n = viaje.activo ? viaje.velCmp.length : 0;
+  const viva = n >= 20 ? med(viaje.velCmp) : null;
+  const guardada = +(leerAj('velCorr') || 0) || null;
+  const r = viva || guardada;
+  if (!r || r < 0.7 || r > 1.4) {
+    $('crVelG').textContent = '—';
+    $('crVelSub').textContent = 'todavía sin medir';
+    $('crVelT').innerHTML = '';
+    $('crVelChk').innerHTML = crChk('none', 'Falta andar un rato', 'Arranca un viaje en la pestaña Ruta y anda sobre 40 km/h con el escáner conectado. Con 20 comparaciones ya sale el número.' + (n ? ' Llevas ' + n + '.' : ''));
+    return;
+  }
+  const pct = (r - 1) * 100;
+  $('crVelG').textContent = (100 / r).toFixed(1) + ' km/h';
+  $('crVelSub').textContent = 'cuando el tablero marca 100';
+  let t = '<tr><th>Marca el tablero</th><th>Vas de verdad</th></tr>';
+  [50, 60, 80, 100, 120].forEach(v => t += '<tr><td>' + v + ' km/h</td><td>' + (v / r).toFixed(1) + ' km/h</td></tr>');
+  $('crVelT').innerHTML = t;
+  const chk = [];
+  if (pct >= 0.5) chk.push(crChk('ok', 'Marca ' + pct.toFixed(1) + ' % de más', 'Es lo normal y lo que corresponde: la norma deja que el velocímetro marque de más, nunca de menos. Significa que cuando el tablero dice 100 no te van a multar por 100.'));
+  else if (pct > -0.5) chk.push(crChk('ok', 'Marca prácticamente justo', 'La diferencia es menor al medio por ciento, dentro del error de la medición.'));
+  else chk.push(crChk('bad', 'Marca ' + (-pct).toFixed(1) + ' % de menos', 'Eso no corresponde y es peligroso: vas más rápido de lo que crees. Pasa cuando los neumáticos son más altos que los de fábrica. Revisa que sean la medida original.'));
+  if (Math.abs(pct) > 6) chk.push(crChk('warn', 'La diferencia es grande', 'Un velocímetro de fábrica anda entre 2 y 5 % de más. Si te da mucho más que eso, lo más probable es que los neumáticos no sean la medida original, o que la relación final del diferencial no sea la que la app supone.'));
+  chk.push(crChk('info', 'De dónde sale', (viva ? 'Del viaje de ahora, con ' + n + ' comparaciones.' : 'De lo medido en viajes anteriores.') + ' Cada comparación toma la velocidad que manda la ECU y la que calcula el GPS por satélite en el mismo instante, y se queda con la mediana para que un rebote del GPS no mueva el resultado.'));
+  $('crVelChk').innerHTML = chk.join('');
+}
+
+// ---------- 2. Prueba de arrastre (ECU × GPS) ----------
+// Rodando en neutro, lo único que frena al auto es el roce de los neumáticos, el aire y lo
+// que vaya rozando de más. Midiendo cuánto tarda en bajar de 60 a 45 km/h sale esa fuerza.
+const CR_V0 = 60, CR_V1 = 45, CR_CRR = 0.012;
+const arrastre = {
+  estado: 'quieto', pts: [], listo: false, t0: 0, al0: null, hd0: null,
+  armar() {
+    if (!conectado && !demo) { toast('Primero conecta el escáner (o activa el modo demo en ⚙)'); return; }
+    this.estado = 'armado'; this.pts = []; this.listo = false; this.t0 = 0; this.al0 = null;
+    this.hd0 = viaje.activo ? viaje.hd : null;
+    $('bArr').disabled = true; $('bArrCanc').disabled = false;
+    $('crArrG').textContent = '—';
+    $('crArrAviso').textContent = 'Toma ' + (CR_V0 + 5) + ' km/h, pon neutro y suelta todo';
+    decir('Listo. Toma sesenta y cinco, pon neutro y suelta todo');
+  },
+  cancelar(m) {
+    this.estado = 'quieto';
+    $('bArr').disabled = false; $('bArrCanc').disabled = true;
+    $('crArrAviso').textContent = m || 'Cancelada';
+  },
+  // ¿va rodando libre? En neutro (o con el embrague pisado) el motor se queda en ralentí
+  // mientras el auto sigue andando, así que las vueltas no calzan con ninguna marcha.
+  libre(s) { return s.rpm < 1300 && s.v > CR_V1 - 10; },
+  agregar(s) {
+    if (this.estado === 'quieto') return;
+    if (this.estado === 'armado') {
+      if (s.v < CR_V0) { $('crArrAviso').textContent = 'Acelera hasta ' + (CR_V0 + 5) + ' km/h (vas ' + s.v + ')'; return; }
+      if (!this.libre(s)) { $('crArrAviso').textContent = 'Ahora pon neutro y suelta todo'; return; }
+      this.listo = true; $('crArrAviso').textContent = 'Rodando libre a ' + s.v + ' km/h, esperando ' + CR_V0;
+      if (s.v <= CR_V0 + 1) {
+        this.estado = 'corriendo'; this.t0 = s.t; this.pts = [s];
+        this.al0 = s.al != null ? s.al : null;
+        vibrar(80); $('crArrAviso').textContent = 'Midiendo: no toques nada';
+      }
+      return;
+    }
+    const P = this.pts, prev = P[P.length - 1];
+    P.push(s);
+    const tt = (s.t - this.t0) / 1000;
+    $('crArrG').textContent = tt.toFixed(1) + ' s';
+    if (!this.libre(s)) return this.cancelar('Volviste a meter marcha');
+    if (s.v > CR_V0 + 3) return this.cancelar('Aceleraste, o la bajada es muy fuerte');
+    if (prev && s.t - prev.t > 100) {
+      const a = (prev.v - s.v) / 3.6 / ((s.t - prev.t) / 1000);
+      if (a > 1.5) return this.cancelar('Frenaste');
+    }
+    if (tt > 120) return this.cancelar('Pasó mucho rato: ¿hay subida?');
+    if (s.v <= CR_V1) {
+      this.estado = 'quieto';
+      $('bArr').disabled = false; $('bArrCanc').disabled = true;
+      const r = arrAnalizar(P, this.t0, this.al0, s.al, this.hd0);
+      if (!r) { $('crArrAviso').textContent = 'Muy pocos datos: repite'; return; }
+      $('crArrAviso').textContent = 'Lista';
+      decir('Arrastre medido en ' + r.t.toFixed(1).replace('.', ' coma ') + ' segundos');
+      arrGuardar(r); arrMostrar(r);
+    } else $('crArrAviso').textContent = 'Midiendo: ' + s.v + ' km/h';
+  }
+};
+function arrAnalizar(P, t0, al0, al1, hd) {
+  if (P.length < 5) return null;
+  const t = (P[P.length - 1].t - t0) / 1000;
+  if (t < 2) return null;
+  const m = aj('peso') || 810, cda = aj('cda') || 0.62;
+  const a = (CR_V0 - CR_V1) / 3.6 / t;                    // desaceleración media, m/s²
+  const F = m * a;                                        // fuerza que lo está frenando, N
+  const baros = P.map(p => p.baro).filter(b => b >= 55 && b <= 108);
+  const baro = baros.length ? med(baros) : 101.3;
+  const rho = baro * 1000 / (287.05 * T_AIRE);
+  const vm = (CR_V0 + CR_V1) / 2 / 3.6;                   // velocidad media de la prueba, m/s
+  const aero = 0.5 * rho * cda * vm * vm;                 // lo que cuesta empujar el aire
+  const rod = CR_CRR * m * 9.81;                          // lo que cuestan los neumáticos
+  const teo = aero + rod;
+  const dal = al0 != null && al1 != null ? al1 - al0 : null;
+  const dist = vm * t;
+  return { fecha: Date.now(), t, a, F, aero, rod, teo, baro, peso: m, dal, dist, hd,
+           pend: dal != null && dist > 10 ? dal / dist * 100 : null };
+}
+function arrGuardar(r) {
+  let h = []; try { h = JSON.parse(leerAj('arrastre') || '[]'); } catch (e) {}
+  // dos pruebas seguidas en sentidos opuestos: el promedio descuenta pendiente y viento
+  const ant = h[0];
+  if (ant && r.fecha - ant.fecha < 20 * 60000 && ant.hd != null && r.hd != null) {
+    const d = Math.abs(((r.hd - ant.hd) % 360 + 540) % 360 - 180);
+    if (d < 60) r.idaVuelta = { t: (r.t + ant.t) / 2, F: (r.F + ant.F) / 2, dif: Math.abs(r.F - ant.F) / ((r.F + ant.F) / 2) };
+  }
+  h.unshift(r); h = h.slice(0, 20);
+  if (!guardarAj('arrastre', JSON.stringify(h))) toast('No pude guardar la prueba (memoria del navegador llena)');
+}
+function arrMostrar(r) {
+  $('crArrRes').style.display = 'block';
+  $('crArrG').textContent = r.t.toFixed(1) + ' s';
+  const F = r.idaVuelta ? r.idaVuelta.F : r.F;
+  let h = '<tr><th>Medición</th><th>Valor</th></tr>';
+  h += '<tr><td>De ' + CR_V0 + ' a ' + CR_V1 + ' km/h rodando libre</td><td><b>' + r.t.toFixed(1) + ' s</b></td></tr>';
+  h += '<tr><td>Distancia recorrida</td><td>' + Math.round(r.dist) + ' m</td></tr>';
+  if (r.idaVuelta) h += '<tr><td>Promedio ida y vuelta</td><td><b>' + r.idaVuelta.t.toFixed(1) + ' s</b> (dif. ' + Math.round(r.idaVuelta.dif * 100) + ' %)</td></tr>';
+  h += '<tr><td>Fuerza que lo frena</td><td><b>' + Math.round(F) + ' N</b> a ' + Math.round((CR_V0 + CR_V1) / 2) + ' km/h</td></tr>';
+  h += '<tr><td>De eso, el aire</td><td>' + Math.round(r.aero) + ' N</td></tr>';
+  h += '<tr><td>De eso, los neumáticos (teórico)</td><td>' + Math.round(r.rod) + ' N</td></tr>';
+  h += '<tr><td>Lo esperable en total</td><td>' + Math.round(r.teo) + ' N</td></tr>';
+  if (r.pend != null) h += '<tr><td>Pendiente del tramo (GPS)</td><td>' + (r.pend > 0 ? '+' : '') + r.pend.toFixed(1) + ' %</td></tr>';
+  $('crArrT').innerHTML = h;
+  const chk = [], exceso = (F - r.teo) / r.teo * 100;
+  let hist = []; try { hist = JSON.parse(leerAj('arrastre') || '[]'); } catch (e) {}
+  const prev = hist.filter(x => x.fecha < r.fecha - 60000);
+  if (!r.idaVuelta) chk.push(crChk('info', 'Repítela en sentido contrario', 'Una pendiente de 1 % o un viento de 15 km/h cambian este número más que un freno rozando. Da la vuelta y hazla de nuevo antes de 20 minutos: la app promedia las dos y ahí el resultado sirve.'));
+  if (r.pend != null && Math.abs(r.pend) > 1) chk.push(crChk('warn', 'El tramo tenía pendiente', 'El GPS midió ' + r.pend.toFixed(1) + ' % de ' + (r.pend > 0 ? 'subida' : 'bajada') + '. Busca un tramo más plano, o hazla en los dos sentidos.'));
+  if (r.idaVuelta || (r.pend != null && Math.abs(r.pend) <= 1)) {
+    if (exceso > 45) chk.push(crChk('bad', 'Algo está rozando', 'El auto se frena ' + Math.round(exceso) + ' % más de lo que debería. Revisa, en este orden: presión de los neumáticos (es lo más común y lo más barato), freno de mano mal soltado, pastillas o balatas pegadas, rodamientos de rueda. Si una rueda queda más caliente que las otras después de andar, esa es.'));
+    else if (exceso > 20) chk.push(crChk('warn', 'Se frena algo más de lo esperado', 'Un ' + Math.round(exceso) + ' % de más. Parte por medir la presión de los neumáticos en frío; también entra acá si andas con neumáticos de taco o muy gastados.'));
+    else if (exceso < -25) chk.push(crChk('info', 'Se frena menos de lo esperado', 'Rueda más suelto de lo que dice la cuenta. Puede ser que el peso o el coeficiente del aire en ⚙ no estén bien puestos, o que la prueba haya tenido viento a favor.'));
+    else chk.push(crChk('ok', 'Rueda como corresponde', 'La fuerza medida calza con lo que se espera para un auto de este peso y tamaño. Frenos, rodamientos y presión de neumáticos están bien.'));
+  }
+  if (prev.length) {
+    const mejor = prev.reduce((a, b) => b.t > a.t ? b : a);
+    const dif = (mejor.t - r.t) / mejor.t * 100;
+    chk.push(crChk(dif > 12 ? 'warn' : 'ok', 'Contra tu mejor marca (' + mejor.t.toFixed(1) + ' s)',
+      dif > 12 ? 'Hoy rodó ' + Math.round(dif) + ' % menos: algo se puso más duro desde entonces, o la presión bajó, o hay viento en contra.'
+               : dif < -12 ? 'Hoy rodó ' + Math.round(-dif) + ' % más: mejoró, o venías con viento a favor.'
+               : 'Prácticamente igual que antes: nada cambió.'));
+  }
+  chk.push(crChk('info', 'Qué mide esto en realidad', 'Rodando en neutro, lo único que frena al auto es el roce de los neumáticos con el suelo, el aire que tiene que empujar, y lo que vaya rozando de más. Por eso encuentra fallas que el escáner no puede ver: a la ECU nunca le llega que una pastilla quedó pegada.'));
+  $('crArrChk').innerHTML = chk.join('');
+}
+
+// ---------- 3. Lo que te cuestan las subidas (altura del GPS × consumo de la ECU) ----------
+async function crPintarSubidas() {
+  let pts = viaje.activo && viaje.pts.length > 8 ? viaje.pts : null, deDonde = 'el viaje de ahora';
+  if (!pts) {
+    const vs = (await DB.todos('viajes')).filter(v => v.pts && v.pts.length > 8 && v.L > 0.05);
+    if (vs.length) { const u = vs.reduce((a, b) => b.f > a.f ? b : a); pts = u.pts; deDonde = 'el último viaje guardado'; }
+  }
+  if (!pts) {
+    $('crSubG').textContent = '—'; $('crSubSub').textContent = 'todavía sin datos';
+    $('crSubT').innerHTML = ''; $('crSubChk').innerHTML = crChk('none', 'Falta un viaje con altura', 'Graba un viaje en la pestaña Ruta. Necesita al menos 200 m andados y que el GPS esté dando altura.');
+    return;
+  }
+  // Cada tramo guardado trae cuánta bencina se gastó y cuánto cambió la altura: con eso
+  // se separa lo que cuesta subir de lo que cuesta andar en plano.
+  const B = { baja: { d: 0, L: 0 }, plano: { d: 0, L: 0 }, sube: { d: 0, L: 0 }, subeF: { d: 0, L: 0 } };
+  let subidaM = 0, bajadaM = 0, sinAl = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const p = pts[i], q = pts[i - 1];
+    const d = p.d, L = p.L;
+    if (!(d > 1) || !(L >= 0)) continue;
+    if (p.al == null || q.al == null) { sinAl += d; continue; }
+    const dal = p.al - q.al;
+    if (Math.abs(dal) > d) continue;                       // salto de altura imposible: GPS con rebote
+    const pend = dal / d * 100;
+    if (dal > 0) subidaM += dal; else bajadaM -= dal;
+    const k = pend < -1.5 ? 'baja' : pend <= 1.5 ? 'plano' : pend <= 5 ? 'sube' : 'subeF';
+    B[k].d += d; B[k].L += L;
+  }
+  const dTot = Object.values(B).reduce((a, b) => a + b.d, 0);
+  const LTot = Object.values(B).reduce((a, b) => a + b.L, 0);
+  if (dTot < 200 || LTot <= 0) {
+    $('crSubG').textContent = '—'; $('crSubSub').textContent = 'todavía sin datos';
+    $('crSubT').innerHTML = '';
+    $('crSubChk').innerHTML = crChk('none', 'Falta altura del GPS', sinAl > 200 ? 'El viaje tiene ' + Math.round(sinAl) + ' m sin altura: el teléfono no la está entregando. Suele arreglarse al aire libre, lejos de edificios.' : 'Anda un poco más y vuelve.');
+    return;
+  }
+  const l100 = x => x.d > 30 ? x.L / x.d * 100000 : null;
+  const plano = l100(B.plano);
+  // Lo que cuesta de más: toda la bencina de los tramos en subida, menos lo que habrían
+  // costado esos mismos metros si hubieran sido planos.
+  const dSube = B.sube.d + B.subeF.d, LSube = B.sube.L + B.subeF.L;
+  const extra = plano != null && dSube > 30 ? LSube - plano * dSube / 100000 : null;
+  const pctExtra = extra != null && LTot > 0 ? extra / LTot * 100 : null;
+  $('crSubG').textContent = pctExtra != null ? (pctExtra > 0 ? '+' : '') + pctExtra.toFixed(0) + ' %' : '—';
+  $('crSubSub').textContent = pctExtra != null ? 'de la bencina del viaje se fue en las subidas' : 'sin subidas suficientes';
+  const fila = (n, x) => { const v = l100(x); return '<tr><td>' + n + '</td><td>' + (x.d / 1000).toFixed(1) + ' km</td><td>' + (v != null ? v.toFixed(1) : '—') + '</td></tr>'; };
+  $('crSubT').innerHTML = '<tr><th>Tramo</th><th>Recorrido</th><th>L/100 km</th></tr>'
+    + fila('Bajada (más de 1,5 %)', B.baja) + fila('Plano', B.plano) + fila('Subida (1,5 a 5 %)', B.sube) + fila('Subida fuerte (+5 %)', B.subeF);
+  const chk = [];
+  const sube = l100(B.sube), subeF = l100(B.subeF), baja = l100(B.baja);
+  if (plano != null && sube != null) chk.push(crChk('info', 'Subir te cuesta ' + (sube / plano).toFixed(1) + ' veces lo que el plano',
+    'En plano gastas ' + plano.toFixed(1) + ' L/100 km y en subida ' + sube.toFixed(1) + '. Esto es físico y no se arregla manejando distinto: subir es levantar el peso del auto.'));
+  if (plano != null && baja != null) chk.push(crChk(baja < plano * 0.45 ? 'ok' : 'warn', 'En bajada gastas ' + baja.toFixed(1) + ' L/100 km',
+    baja < plano * 0.45 ? 'Vas aprovechando bien las bajadas: con el pie afuera y una marcha puesta la ECU corta la bencina del todo y bajas gratis.'
+                        : 'Podrías gastar bastante menos. Si bajas en punto muerto el motor igual consume para quedarse andando; con la marcha puesta y el pie afuera, el corte de inyección deja el gasto en cero.'));
+  if (extra != null) chk.push(crChk('info', 'En este viaje las subidas costaron ' + extra.toFixed(2) + ' L de más',
+    'Son ' + (extra * (aj('precio') || 1300)).toFixed(0) + ' pesos, al precio que tienes puesto en ⚙. Subiste ' + Math.round(subidaM) + ' m en total y bajaste ' + Math.round(bajadaM) + ' m.'));
+  if (subeF != null && subidaM > 20) chk.push(crChk('warn', 'Subidas fuertes: ' + subeF.toFixed(1) + ' L/100 km',
+    'Con 796 cc estas subidas se hacen en tercera o segunda. Perseguir la velocidad acá es lo más caro que puedes hacer: deja que el auto pierda velocidad y recupérala en el plano.'));
+  chk.push(crChk('info', 'De dónde sale', 'De ' + deDonde + ': cada 25 m la app guarda cuánta bencina midió la ECU y a qué altura iba el GPS. Cruzando las dos cosas sale cuánto cuesta cada tipo de tramo. ' + (sinAl > 100 ? Math.round(sinAl) + ' m quedaron fuera por falta de altura.' : '')));
+  $('crSubChk').innerHTML = chk.join('');
+}
+
+// ---------- 4. Estado del camino (acelerómetro × GPS) ----------
+// El acelerómetro mide los golpes verticales; el GPS dice dónde y cuántos kilómetros llevas.
+const camino = { grav: null, n: 0, golpes: 0, peor: 0, peorPos: null, suma: 0, d0: null, t: 0 };
+function camMovimiento(e) {
+  if (!viaje.activo) return;
+  const ag = e.accelerationIncludingGravity;
+  if (!ag || ag.x == null) return;
+  const v = [ag.x, ag.y, ag.z];
+  // La gravedad se sigue con un filtro lento: lo que queda encima es el sacudón.
+  camino.grav = camino.grav ? camino.grav.map((g, i) => g + (v[i] - g) * 0.02) : v.slice();
+  const g = camino.grav, n = Math.hypot(g[0], g[1], g[2]);
+  if (!(n > 5)) return;
+  const vert = Math.abs((v[0] * g[0] + v[1] * g[1] + v[2] * g[2]) / n - n) / 9.81;   // en g
+  if (camino.d0 == null || viaje.dist < camino.d0) { camino.d0 = viaje.dist; camino.n = 0; camino.suma = 0; camino.golpes = 0; camino.peor = 0; camino.peorPos = null; }
+  camino.n++; camino.suma += vert * vert;
+  if (vert > 0.35) {
+    if (vert > camino.peor) { camino.peor = vert; camino.peorPos = viaje.ult ? { la: viaje.ult.la, lo: viaje.ult.lo } : null; }
+    const ahora = performance.now();
+    if (ahora - camino.t > 150) { camino.t = ahora; camino.golpes++; }   // un bache es un golpe, no veinte muestras
+  }
+}
+function crPintarCamino() {
+  const km = camino.d0 != null ? (viaje.dist - camino.d0) / 1000 : 0;
+  if (!viaje.activo || camino.n < 100 || km < 0.2) {
+    $('crCamG').textContent = '—';
+    $('crCamChk').innerHTML = crChk('none', 'Falta medir', !viaje.activo ? 'Arranca un viaje en la pestaña Ruta, con el teléfono firme en el soporte, y vuelve acá.' : 'Llevas ' + km.toFixed(2) + ' km medidos. Con 200 m ya aparece el número.');
+    return;
+  }
+  const porKm = camino.golpes / km, rms = Math.sqrt(camino.suma / camino.n);
+  $('crCamG').textContent = porKm.toFixed(1);
+  const chk = [];
+  chk.push(crChk(porKm < 3 ? 'ok' : porKm < 10 ? 'warn' : 'bad',
+    porKm < 3 ? 'Camino bueno' : porKm < 10 ? 'Camino irregular' : 'Camino malo',
+    Math.round(camino.golpes) + ' golpes fuertes en ' + km.toFixed(1) + ' km. Sacudón de fondo ' + rms.toFixed(2) + ' g, el peor ' + camino.peor.toFixed(2) + ' g.'));
+  if (camino.peorPos) chk.push(crChk('info', 'El peor golpe', 'Quedó marcado en ' + camino.peorPos.la.toFixed(5) + ', ' + camino.peorPos.lo.toFixed(5) + '. Si pasas seguido por ahí, ya sabes dónde esquivar.'));
+  chk.push(crChk('info', 'Para qué sirve', 'Repitiendo el mismo camino de siempre, este número te dice si los amortiguadores se están cansando: con el camino igual y el teléfono en el mismo lugar, si los golpes suben es el auto y no la calle. También sirve para comparar antes y después de cambiarlos.'));
+  chk.push(crChk('warn', 'Ojo con el soporte', 'El teléfono tiene que ir firme. Suelto en el asiento o en la mano cuenta tus propios movimientos como baches y el número no vale nada.'));
+  $('crCamChk').innerHTML = chk.join('');
+}
+
+// Mientras la pestaña está abierta se repinta sola: el velocímetro y los golpes cada 2 s,
+// y las subidas cada 15 s, que es lo que tarda en haber tramos nuevos que valga la pena sumar.
+const crT = { r: 0, s: 0 };
+function crRefrescar() {
+  if (vista !== 'cruce') return;
+  const a = performance.now();
+  if (a - crT.r > 2000) { crT.r = a; crPintarVel(); crPintarCamino(); }
+  if (a - crT.s > 15000) { crT.s = a; crPintarSubidas(); }
+}
+function crPintar() {
+  // En iPhone el acelerómetro pide permiso y solo se puede pedir desde un toque del usuario.
+  if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {});
+  crT.r = crT.s = performance.now();
+  crPintarVel(); crPintarSubidas(); crPintarCamino(); crArrUltima();
+}
+function crArrUltima() {
+  let h = []; try { h = JSON.parse(leerAj('arrastre') || '[]'); } catch (e) {}
+  if (h.length && arrastre.estado === 'quieto' && $('crArrRes').style.display === 'none') arrMostrar(h[0]);
+}
+$('bArr').onclick = () => arrastre.armar();
+$('bArrCanc').onclick = () => arrastre.cancelar();
+window.addEventListener('devicemotion', camMovimiento);
+
 // ================= Voces de eventos =================
 const AVM = { on: false, bajo: 0, rpm: 0, vAlta: false, ult: {} };
 function eventoVoz(k, forzar) {
@@ -4060,7 +4411,7 @@ function eventoVoz(k, forzar) {
   if (arch) { try { const a = new Audio(arch); a.volume = vol || 0.7; a.play().catch(() => {}); return; } catch (e) {} }
   // Voces grabadas que vienen con la app: suenan igual en todos los teléfonos y no dependen de que
   // el teléfono tenga voz japonesa instalada. Tu propio audio, si lo subiste, manda por sobre esto.
-  if (modo === 'zundamon' || modo === 'nurse') {
+  if (modo === 'zundamon' || modo === 'nurse' || modo === 'no7') {
     try { const a = new Audio('voces/' + modo + '-' + k + '.mp3'); a.volume = vol || 0.7; a.play().catch(() => {}); return; } catch (e) {}
   }
   const inp = $('av_' + k), ja = modo === 'ja' || (modo === 'no' && /[\u3040-\u30ff\u4e00-\u9fff]/.test(inp.value));
