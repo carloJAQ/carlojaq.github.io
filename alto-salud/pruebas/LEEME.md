@@ -6,6 +6,8 @@ Simulan el Ediag Elite BLE en Chrome (Playwright) para probar la app sin ir al a
 
 - `ediag-simulado.js`: un Ediag/ELM327 falso. Reemplaza `navigator.bluetooth`, contesta los comandos AT, `2100`, `03`, `1800FF00`, `ATRV`, con cabeceras `7E8` y tramas ISO-TP reales (10 LL, 21..2F, 20, relleno 55). Respeta el flow control: con `ATFCSD300600` manda solo 6 tramas de continuación; con `ATFCSD300F00` manda 15 (el bloque completo, porque el block size es 0x0F). Las notificaciones salen en trozos de 20 bytes, con 60–120 ms de latencia (~4 lecturas/s, como el auto). Los bytes salen del motor simulado de la página (`demoSim`).
 - `correr.js`: los escenarios con PASA/FALLA.
+- `navegar.js`: la pantalla Navegar (mapa real, rumbo con giroscopio + GPS, el Alto encima, las tres formas de las vueltas). Levanta su propio servidor: el mapa es un módulo ESM y no carga abriendo el archivo directo.
+- `inicio.js`: la pantalla Inicio (los recuadros, el mapa chico, los códigos guardados, qué se muestra sin escáner).
 - `rendimiento.js`: mide cuánto cuesta cada lectura con la CPU 6 veces más lenta (como un teléfono barato) y la memoria tras 30 min y 4 h.
 
 ## Cómo se usa
@@ -17,6 +19,8 @@ node pruebas/correr.js                 # todo (~40 s)
 node pruebas/correr.js --solo=principal,noData
 node pruebas/correr.js --capturas      # guarda PNG en pruebas/
 node pruebas/correr.js --pagina=/ruta/otra-copia.html
+node pruebas/navegar.js                # la pantalla Navegar
+node pruebas/inicio.js                 # la pantalla Inicio
 node pruebas/rendimiento.js [--cpu=6] [--sin4h] [--pagina=...]
 ```
 

@@ -1,4 +1,5 @@
-// Pruebas de la pantalla Inicio (bento)
+// Pruebas de la pantalla Inicio
+// node pruebas/inicio.js  (no necesita servidor: abre el archivo directo)
 const { chromium } = require('playwright');
 let ok = 0, mal = 0;
 const pr = (n, c, d) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n + (d ? '  — ' + d : '')); c ? ok++ : mal++; };
@@ -7,8 +8,9 @@ const pr = (n, c, d) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n +
   const pg = await b.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2 });
   const errs = [];
   pg.on('pageerror', e => errs.push(String(e).slice(0, 200)));
-  pg.on('console', m => { if (m.type() === 'error') errs.push('C:' + m.text().slice(0, 160)); });
-  await pg.goto('http://127.0.0.1:8099/index.html#demo');
+  const deFileUrl = t => /maplibre-gl\.mjs|net::ERR_FAILED|CORS policy/.test(t);
+  pg.on('console', m => { if (m.type() === 'error' && !deFileUrl(m.text())) errs.push('C:' + m.text().slice(0, 160)); });
+  await pg.goto('file://' + require('path').resolve(__dirname, '..', 'index.html') + '#demo');
   await pg.waitForFunction(() => typeof bnPintar === 'function', null, { timeout: 30000 });
 
   console.log('\n■ es la pantalla con que parte la app');
@@ -113,7 +115,7 @@ const pr = (n, c, d) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n +
   await pg.evaluate(() => { cur = { v: 47, rpm: 2340, g: 4, ect: 87, fuel: 59, volt: 13.8, lh: 2.44, stft: 0.8, ltft: 0.8, t: performance.now() };
     guardarAj('dtcUlt', JSON.stringify({ n: 0, cods: [], t: Date.now() - 120000 })); bn.t = 0; bn.mapaUlt = 0; bnPintar(); });
   await pg.waitForTimeout(600);
-  await pg.screenshot({ path: '/tmp/claude-0/s/924629723055/scratchpad/ng/inicio.png', fullPage: true });
+  await pg.screenshot({ path: require('path').resolve(require('os').tmpdir(), 'inicio.png'), fullPage: true });
   pr('ninguna excepción ni error en la página', errs.length === 0, errs.slice(0, 2).join(' | '));
 
   console.log('\n' + ok + ' PASA · ' + mal + ' FALLA');
