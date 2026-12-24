@@ -78,6 +78,8 @@ ESC.principal = async () => {
     `pantalla ${ui.rpm} rpm ${ui.ect} °C ${ui.volt} V ${ui.vel} km/h · motor ${Math.round(ui.simRpm)} rpm ${ui.simEct.toFixed(1)} °C`);
   let cr = await corruptas(p);
   chk(E, 'ninguna lectura con datos corridos', cr.n === 0, cr.n + ' de ' + cr.total);
+  await p.evaluate(() => document.querySelector('#nav button[data-v="vivo"]').click());
+  await p.waitForTimeout(300);
   const cv = await p.evaluate(() => { const c = document.getElementById('cVivo'); return { css: Math.round(c.getBoundingClientRect().height), px: c.height, dpr: devicePixelRatio, doc: document.documentElement.scrollHeight }; });
   chk(E, 'el gráfico «Últimos 60 s» mantiene su alto (190 px) en pantalla con devicePixelRatio ' + cv.dpr, cv.css === 190 && cv.px <= Math.ceil(190 * cv.dpr), `alto en pantalla ${cv.css} px · lienzo ${cv.px} px · página ${cv.doc} px`);
 

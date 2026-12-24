@@ -318,6 +318,57 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
   #ngBotones{right:9px;bottom:9px;flex-direction:row}
   #ngSalir{left:9px;bottom:9px}
 }
+
+/* ================= Inicio: todo de un vistazo ================= */
+#v-inicio{padding:0}
+.bnGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;max-width:820px;margin:0 auto}
+.bnNota{max-width:820px;margin-left:auto;margin-right:auto}
+.bn{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px 13px;position:relative;
+ cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0}
+.bn:active{background:var(--card2)}
+.bn .lab{font-size:9.5px;letter-spacing:1px;text-transform:uppercase;color:var(--ink3);font-weight:800}
+.bn .n{font-size:34px;font-weight:800;line-height:1;margin-top:5px}
+.bn .n .u{font-size:12px;color:var(--ink3);font-weight:800;margin-left:3px}
+.bn .pie{font-size:12px;color:var(--ink2);margin-top:6px}
+.bn.ancho{grid-column:span 6}
+.bn.mitad{grid-column:span 3}
+.bn.tercio{grid-column:span 2}
+.bn.dosTercios{grid-column:span 4}
+#bnEstado{display:flex;align-items:center;gap:11px;background:rgba(14,37,24,.5);border-color:#1f4a31;padding:11px 14px}
+#bnEstado.mal{background:rgba(46,16,13,.5);border-color:#5e241e}
+#bnEstado.tibio{background:rgba(44,34,10,.5);border-color:#5a4718}
+#bnEstado .luz{width:11px;height:11px;border-radius:50%;background:var(--ok);flex:none;box-shadow:0 0 9px var(--ok)}
+#bnEstado.mal .luz{background:var(--bad);box-shadow:0 0 9px var(--bad)}
+#bnEstado.tibio .luz{background:var(--warn);box-shadow:0 0 9px var(--warn)}
+#bnEstado b{font-size:15px}
+#bnEstado span{font-size:12px;color:var(--ink2);margin-left:auto;text-align:right}
+#bnVel .n{font-size:54px}
+#bnMarcha{position:absolute;right:12px;top:11px;font-weight:800;font-size:13px;background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:3px 8px}
+#bnEco{margin-top:10px;height:11px;border-radius:7px;position:relative;overflow:hidden;
+ background:linear-gradient(90deg,#ff4a10,#ffa114,#ffe81c,#18d21e,#ffe81c,#ffa114,#ff4a10)}
+#bnEco i{position:absolute;top:-2px;width:7px;height:15px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.6);transform:translateX(-50%)}
+#bnRpmBarra{margin-top:12px}
+#bnRpmBarra svg{display:block;width:100%;height:auto}
+.bnViaje .fila{display:flex;align-items:center;gap:11px}
+.bnViaje .anillo{width:52px;height:52px;flex:none}
+.bnViaje table{width:100%;border-collapse:collapse;margin-top:9px;font-size:13.5px}
+.bnViaje td{padding:3px 0}
+.bnViaje td:last-child{text-align:right;font-weight:800}
+#bnMapa{padding:0;overflow:hidden}
+#bnMapa .enc{position:absolute;left:14px;top:12px;z-index:2;text-shadow:0 1px 6px #000}
+#bnMapa canvas{display:block;width:100%;height:168px;border-radius:17px}
+#bnNavegar{position:absolute;right:12px;bottom:12px;z-index:2;background:var(--ink);color:#0a0a0b;border:0;
+ border-radius:12px;padding:9px 14px;font:800 14px/1 TbF,system-ui,sans-serif;cursor:pointer}
+.bnChips{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.bnChips b{font-size:12.5px;font-weight:800;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+.bnChips b.ok{background:rgba(62,207,110,.14);border-color:#1f4a31;color:var(--ok)}
+.bnChips b.mal{background:rgba(255,90,78,.14);border-color:#5e241e;color:var(--bad)}
+.bnNota{text-align:center;font-size:12.5px;color:var(--ink3);margin:12px 0 2px}
+@media (min-width:620px){
+  .bn .n{font-size:38px}
+  #bnVel .n{font-size:62px}
+  #bnMapa canvas{height:230px}
+}
 </style>
 </head>
 <body>
@@ -418,7 +469,91 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 
 <main>
 <!-- ================= EN VIVO ================= -->
-<section class="vista on" id="v-vivo">
+<section class="vista on" id="v-inicio">
+  <div class="bnGrid">
+
+    <div class="bn ancho" id="bnEstado" data-ir="fallas">
+      <div class="luz"></div><b id="bnEstT">Sin revisar</b><span id="bnEstD">Toca para leer los códigos de la ECU</span>
+    </div>
+
+    <div class="bn mitad" id="bnVel" data-ir="vivo">
+      <div id="bnMarcha">–</div>
+      <div class="lab">Velocidad</div>
+      <div class="n"><span id="bnVelN">0</span><span class="u">km/h</span></div>
+      <div id="bnEco"><i id="bnEcoMk" style="left:50%"></i></div>
+      <div class="pie" id="bnVelP">Conecta el escáner para ver el auto en vivo</div>
+    </div>
+
+    <div class="bn mitad" id="bnRpm" data-ir="vivo">
+      <div class="lab">Vueltas</div>
+      <div class="n"><span id="bnRpmN" style="color:var(--rpm)">–</span><span class="u">rpm</span></div>
+      <div id="bnRpmBarra"></div>
+    </div>
+
+    <div class="bn tercio" data-ir="salud">
+      <div class="lab">Agua</div>
+      <div class="n"><span id="bnAgua">–</span><span class="u">°C</span></div>
+      <div class="pie" id="bnAguaP"></div>
+    </div>
+
+    <div class="bn tercio" data-ir="ahorro">
+      <div class="lab">Gasto</div>
+      <div class="n"><span id="bnGasto" style="color:var(--vel)">–</span></div>
+      <div class="pie" id="bnGastoU">L/100 km</div>
+    </div>
+
+    <div class="bn tercio" data-ir="salud">
+      <div class="lab">Batería</div>
+      <div class="n"><span id="bnVolt">–</span><span class="u">V</span></div>
+      <div class="pie" id="bnVoltP"></div>
+    </div>
+
+    <div class="bn ancho bnViaje" data-ir="ruta">
+      <div class="lab">Viaje de ahora</div>
+      <div class="fila" style="margin-top:8px">
+        <svg class="anillo" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="16" fill="none" stroke="#26282d" stroke-width="5"/>
+          <circle id="bnAnillo" cx="20" cy="20" r="16" fill="none" stroke="#3ecf6e" stroke-width="5" stroke-linecap="round"
+            stroke-dasharray="100.5" stroke-dashoffset="100.5" transform="rotate(-90 20 20)"/>
+          <text id="bnPunt" x="20" y="23.5" text-anchor="middle" font-size="12" font-weight="800" fill="#f3f4f6">–</text></svg>
+        <div><div style="font-size:21px;font-weight:800;line-height:1.1"><span id="bnKm">0,0</span> km</div>
+          <div style="font-size:13px;color:var(--ink2)" id="bnPuntT">Sin viaje en curso</div></div>
+      </div>
+      <table><tbody>
+        <tr><td>Rendimiento</td><td id="bnRend">–</td></tr>
+        <tr><td>Costo</td><td id="bnCosto">–</td></tr>
+        <tr><td>Sin gastar</td><td id="bnCut">–</td></tr>
+      </tbody></table>
+    </div>
+
+    <div class="bn dosTercios" data-ir="ahorro">
+      <div class="lab">Bencina</div>
+      <div class="n"><span id="bnFuel">–</span><span class="u">%</span></div>
+      <div class="pie" id="bnFuelP">El escáner da el nivel del estanque</div>
+    </div>
+
+    <div class="bn tercio" data-ir="salud">
+      <div class="lab">Mezcla</div>
+      <div class="n"><span id="bnMez">–</span><span class="u" id="bnMezU" style="display:none">%</span></div>
+      <div class="pie" id="bnMezP"></div>
+    </div>
+
+    <div class="bn ancho" id="bnMapa" data-ir="ruta">
+      <div class="enc"><div class="lab">Dónde vas</div><div style="font-size:13px;color:var(--ink2)" id="bnMapaD">Sin viaje</div></div>
+      <canvas id="bnMapaC" height="168"></canvas>
+      <button id="bnNavegar">Navegar ›</button>
+    </div>
+
+    <div class="bn ancho" data-ir="cruce">
+      <div class="lab">Lo último que midió Cruce</div>
+      <div class="bnChips" id="bnChips"><b>Todavía sin mediciones</b></div>
+    </div>
+
+  </div>
+  <p class="bnNota">Toca cualquier recuadro para ir a su pestaña</p>
+</section>
+
+<section class="vista" id="v-vivo">
   <div class="consejo" id="vivoConsejo" style="display:none"></div>
   <div class="grid">
     <div class="t big" id="tRpm"><div><div class="n">RPM</div><div class="v" id="xRpm">--</div></div>
@@ -858,7 +993,8 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 </div>
 
 <nav id="nav">
-  <button data-v="vivo" class="on"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16.5a8.5 8.5 0 1 1 17 0"/><path d="M12 16.5l4.2-5"/><circle cx="12" cy="16.5" r="1.6" class="f"/><path d="M6.2 12.2l1 .7M12 8v1.2M17.8 12.2l-1 .7"/></svg></b>En vivo</button>
+  <button data-v="inicio" class="on"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/></svg></b>Inicio</button>
+  <button data-v="vivo"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16.5a8.5 8.5 0 1 1 17 0"/><path d="M12 16.5l4.2-5"/><circle cx="12" cy="16.5" r="1.6" class="f"/><path d="M6.2 12.2l1 .7M12 8v1.2M17.8 12.2l-1 .7"/></svg></b>En vivo</button>
   <button data-v="acel"><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M12 2.5v3.5M18.2 6.6l1.4-1.4"/></svg></b>Acelerar</button>
   <button data-v="ahorro"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 21V5.5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2V21M3 21h12M4.5 10.5h9"/><path d="M13.5 8.5h1.8a1.7 1.7 0 0 1 1.7 1.7v5.6a1.5 1.5 0 0 0 3 0V8.6l-2.6-2.6"/></svg></b>Ahorro</button>
   <button data-v="ruta"><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></b>Ruta</button>
@@ -894,6 +1030,7 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
   <div class="campo"><label>Calibración de consumo (%)<small>la misma del Tablero Alto (≈100)</small></label><input id="kcal" type="number" inputmode="numeric" value="100"></div>
   <div class="campo"><label>Avisos con voz<small>en la prueba de aceleración</small></label><select id="voz"><option value="si">Sí</option><option value="no">No</option></select></div>
   <div class="campo"><label>Velocidad de lectura<small>«Rápida» prueba ajustes más veloces y vuelve sola a lo probado si fallan. Se aplica al conectar.</small></label><select id="vel"><option value="normal">Normal (probada)</option><option value="rapida">Rápida (prueba)</option></select></div>
+  <div class="campo"><label>Vueltas del motor en Navegar<small>la barra deja más mapa a la vista; el reloj se lee de reojo pero ocupa una esquina</small></label><select id="ngRpm"><option value="barra">Barra (dentro del velocímetro)</option><option value="arco">Arco a medias</option><option value="reloj">Reloj redondo</option></select></div>
   <div class="campo"><label>Pantalla siempre encendida</label><select id="despierto"><option value="si">Sí</option><option value="no">No</option></select></div>
   <div class="fila" style="margin-top:14px">
     <button class="btn" id="bDemo">Modo demo (sin auto)</button>
@@ -924,7 +1061,7 @@ const fx = (x, d = 0) => x == null || isNaN(x) ? '--' : x.toFixed(d);
 function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => e.style.display = 'none', ms); }
 
 // ---------------- Ajustes ----------------
-const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje', 'pcAuto', 'pcOct', 'pcModo', 'shiftRpm', 'tbFluido', 'tbBlur', 'tbModo', 'ecoRpm', 'tbVol', 'avVoz', 'avVmax', 'avKin', 'av_enc', 'av_vel', 'av_apag', 'av_gps', 'av_viaje'];
+const AJ = ['peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje', 'pcAuto', 'pcOct', 'pcModo', 'shiftRpm', 'tbFluido', 'tbBlur', 'tbModo', 'ecoRpm', 'tbVol', 'avVoz', 'avVmax', 'avKin', 'ngRpm', 'av_enc', 'av_vel', 'av_apag', 'av_gps', 'av_viaje'];
 function leerAj(k) { try { return localStorage.getItem('sa_' + k); } catch (e) { return null; } }
 function guardarAj(k, v) { try { localStorage.setItem('sa_' + k, v); return true; } catch (e) { return false; } }
 AJ.forEach(k => { const v = leerAj(k); if (v != null && v !== '') $(k).value = v; $(k).onchange = () => { if ($(k).value.trim() === '') $(k).value = $(k).defaultValue; guardarAj(k, $(k).value); }; });
@@ -934,7 +1071,7 @@ $('bCerrarAj').onclick = () => $('mAj').classList.remove('on');
 $('mAj').onclick = e => { if (e.target === $('mAj')) $('mAj').classList.remove('on'); };
 
 // ---------------- Navegación ----------------
-let vista = 'vivo';
+let vista = 'inicio';
 let navSinHist = false;
 $('nav').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -951,6 +1088,7 @@ $('nav').onclick = e => {
   if (vista === 'acel') { pintarHistorial(); if (ultimoRes && $('cardRes').style.display !== 'none') grafRun(ultimoRes); }
   if (vista === 'bytes') armarBytes();
   if (vista === 'cruce') crPintar();
+  if (vista === 'inicio') { bn.t = 0; bn.mapaUlt = 0; bnPintar(); }
   if (vista === 'motor') moIniciar();
   if (vista === 'ahorro') simPintar();
   dibujarTodo();
@@ -1456,6 +1594,7 @@ function procesar(d, ahora = performance.now()) {
   prueba.agregar(s);
   arrastre.agregar(s);
   crRefrescar();
+  bnRefrescar();
   bytesAgregar(d, ahora);
   dsAgregar(s, d);
   pintarVivo();
@@ -2541,6 +2680,7 @@ function alGps(pos) {
   if (!viaje.demo && Date.now() - viaje.tGuard > 60000) { viaje.tGuard = Date.now(); guardarViaje(true); }
   if (vista === 'ruta') pintarViaje();
   crRefrescar();
+  bnRefrescar();
   pintarConsejoVivo();
 }
 // Guarda un punto cada 25 m con lo gastado desde el anterior
@@ -3465,7 +3605,9 @@ $('bLeerDtc').onclick = async () => {
   const box = $('dtcRes');
   if (demo) { box.innerHTML = mostrarDtc({ respondio: 'demo', codigos: ['P0171'], log: ['(modo demo)'] }); return; }
   box.innerHTML = '<p>Leyendo…</p>';
-  try { const r = await enCola(pedirFallas); box.innerHTML = mostrarDtc(r); $('dtcRaw').style.display = 'block'; $('dtcRaw').textContent = r.log.join('\n'); }
+  try { const r = await enCola(pedirFallas); box.innerHTML = mostrarDtc(r); $('dtcRaw').style.display = 'block'; $('dtcRaw').textContent = r.log.join('\n');
+    if (r.respondio) guardarAj('dtcUlt', JSON.stringify({ n: r.codigos.length, cods: r.codigos.slice(0, 4), t: Date.now() }));
+    if (vista === 'inicio') bnPintar(); }
   catch (e) { box.innerHTML = '<p>' + e.message + '</p>'; }
 };
 function mostrarDtc(r) {
@@ -4566,7 +4708,7 @@ const NG_SAT = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/defau
 const NG_VISTAS = { noche: 'Noche', dia: 'Día', sat: 'Satélite' };
 const ng = { abierto: false, map: null, ml: null, vista: leerAj('ngVista') || 'noche', raf: 0, listo: false,
   rumbo: 0, rumboOk: false, tUlt: 0, siguiendo: true, rpmUlt: -1, tRuta: 0, tNum: 0, tFlecha: 0, cargando: false, aviso: '',
-  rpmModo: leerAj('ngRpm') || 'reloj' };
+  rpmModo: leerAj('ngRpm') || 'barra' };
 
 function ngDecirEstado(t) { const e = $('ngEstado'); if (!e) return; e.textContent = t || ''; e.style.display = t ? '' : 'none'; }
 
@@ -4715,7 +4857,7 @@ function ngDibujarTacho(rpm) {
 }
 
 // Las mismas vueltas en barra: ocupa un cuarto del alto del reloj y cabe dentro del velocímetro.
-function ngRpmBarraSvg(rpm) {
+function ngRpmBarraSvg(rpm, sola) {
   const W = 182, MAX = 7000, x = v => clamp(v / MAX, 0, 1) * W;
   const barra = (a, b, c, op) => '<rect x="' + x(a).toFixed(1) + '" y="19" width="' + (x(b) - x(a)).toFixed(1) + '" height="12" fill="' + c + '"' + (op ? ' opacity="' + op + '"' : '') + '/>';
   const col = rpm >= 5500 ? '#ff5a4e' : rpm >= 2000 && rpm <= 3000 ? '#3ecf6e' : '#ffc233';
@@ -4730,8 +4872,10 @@ function ngRpmBarraSvg(rpm) {
   for (let k = 1000; k < MAX; k += 1000) v += '<rect x="' + (x(k) - 0.5).toFixed(1) + '" y="19" width="1" height="12" fill="#0a0a0b" opacity=".55"/>';
   v += '</g>';
   v += '<rect x="' + (x(rpm) - 2).toFixed(1) + '" y="16" width="4" height="18" rx="2" fill="#fff" stroke="#0a0a0b" stroke-width="1"/>';
-  v += '<text x="0" y="12" font-size="9.5" font-weight="800" fill="#7a7f89" letter-spacing=".9">RPM</text>';
-  v += '<text x="182" y="13" text-anchor="end" font-size="17" font-weight="800" fill="' + col + '">' + Math.round(rpm).toLocaleString('es-CL') + '</text>';
+  if (!sola) {
+    v += '<text x="0" y="12" font-size="9.5" font-weight="800" fill="#7a7f89" letter-spacing=".9">RPM</text>';
+    v += '<text x="182" y="13" text-anchor="end" font-size="17" font-weight="800" fill="' + col + '">' + Math.round(rpm).toLocaleString('es-CL') + '</text>';
+  }
   return v + '</svg>';
 }
 // A medias: el mismo reloj pero solo la mitad de arriba, que es donde está la información.
@@ -4904,7 +5048,7 @@ function abrirNaveg() {
   $('naveg').classList.add('on');
   $('naveg').classList.toggle('dia', ng.vista === 'dia');
   $('ngVista').textContent = NG_VISTAS[ng.vista];
-  ngPonerModoRpm(ng.rpmModo);
+  ngPonerModoRpm($('ngRpm') && $('ngRpm').value ? $('ngRpm').value : ng.rpmModo);
   history.pushState({ ng: 1 }, '');
   const el = document.documentElement;
   try { if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) {}
@@ -4933,6 +5077,149 @@ $('ngVista').onclick = ngCambiarVista;
 $('ngCentrar').onclick = () => { ng.siguiendo = true; ngCamara(); };
 $('ngAuto').onload = ngPonerAuto;
 $('bNavegar').onclick = () => abrirNaveg();
+$('ngRpm').onchange = () => { guardarAj('ngRpm', $('ngRpm').value); if (ng.abierto) { ngPonerModoRpm($('ngRpm').value); ngNumeros(); } };
+
+
+// ================= Inicio: todo de un vistazo =================
+// Una pantalla que no hay que leer: recuadros grandes con lo que importa ahora.
+// Cada uno lleva a su pestaña.
+const bn = { t: 0, rpmUlt: -1, mapaUlt: 0 };
+const BN_TANQUE = 35;              // litros del estanque del Alto 800
+
+function bnDtc() { try { return JSON.parse(leerAj('dtcUlt') || 'null'); } catch (e) { return null; } }
+function bnHace(ms) {
+  const m = Math.round(ms / 60000);
+  if (m < 1) return 'recién';
+  if (m < 60) return 'hace ' + m + ' min';
+  const h = Math.round(m / 60);
+  return h < 48 ? 'hace ' + h + ' h' : 'hace ' + Math.round(h / 24) + ' días';
+}
+function bnEstadoFallas() {
+  const d = bnDtc(), e = $('bnEstado');
+  e.classList.remove('mal', 'tibio');
+  if (!d) { e.classList.add('tibio'); $('bnEstT').textContent = 'Sin revisar'; $('bnEstD').textContent = 'Toca para leer los códigos de la ECU'; return; }
+  if (d.n > 0) { e.classList.add('mal'); $('bnEstT').textContent = d.n === 1 ? '1 código guardado' : d.n + ' códigos guardados';
+    $('bnEstD').textContent = (d.cods || []).join(' · ') + ' · leído ' + bnHace(Date.now() - d.t); return; }
+  $('bnEstT').textContent = 'Todo bien';
+  $('bnEstD').textContent = 'Sin códigos guardados · revisado ' + bnHace(Date.now() - d.t);
+}
+// El mapa chico: el recorrido pintado por lo que gastaste, igual que en Navegar.
+function bnMapa() {
+  const c = $('bnMapaC'), P = (viaje.pts || []).filter(p => p.la != null);
+  const w = c.clientWidth, h = c.clientHeight || 168, dpr = Math.min(2, devicePixelRatio || 1);
+  if (!w) return;                      // pestaña escondida: se dibuja al abrirla
+  bn.mapaUlt = performance.now();
+  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const x = c.getContext('2d');
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.fillStyle = '#12151a'; x.fillRect(0, 0, w, h);
+  if (P.length < 2) {
+    x.fillStyle = '#7a7f89'; x.font = '600 13px TbF, system-ui, sans-serif'; x.textAlign = 'center';
+    x.fillText('Inicia un viaje y acá se dibuja el camino', w / 2, h / 2 + 4);
+    return;
+  }
+  const la = P.map(p => p.la), lo = P.map(p => p.lo);
+  const la0 = Math.min(...la), la1 = Math.max(...la), lo0 = Math.min(...lo), lo1 = Math.max(...lo);
+  const kx = Math.cos((la0 + la1) / 2 * Math.PI / 180);
+  const anc = Math.max(1e-6, (lo1 - lo0) * kx), alt = Math.max(1e-6, la1 - la0);
+  const m = 22, e = Math.min((w - m * 2) / anc, (h - m * 2) / alt);
+  const px = p => [(w - anc * e) / 2 + (p.lo - lo0) * kx * e, (h + alt * e) / 2 - (p.la - la0) * e];
+  x.lineCap = x.lineJoin = 'round';
+  x.strokeStyle = '#07080a'; x.lineWidth = 9;
+  x.beginPath(); P.forEach((p, i) => { const [a, b] = px(p); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke();
+  x.lineWidth = 5;
+  for (let i = 1; i < P.length; i++) {
+    const p = P[i], [a0, b0] = px(P[i - 1]), [a1, b1] = px(p);
+    x.strokeStyle = ngColorGasto(p.d > 1 && p.L > 0 ? p.L / (p.d / 1000) * 100 : null);
+    x.beginPath(); x.moveTo(a0, b0); x.lineTo(a1, b1); x.stroke();
+  }
+  const [ax, ay] = px(P[P.length - 1]);
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(ax, ay, 6, 0, 7); x.fill();
+  x.strokeStyle = '#0a0a0b'; x.lineWidth = 2; x.stroke();
+}
+// Lo que midió la pestaña Cruce, en fichitas
+function bnChips() {
+  const out = [];
+  const vc = +leerAj('velCorr');
+  if (vc && isFinite(vc) && Math.abs(vc - 1) > 0.001) {
+    const d = (vc - 1) * 100;
+    out.push(['Velocímetro ' + (d > 0 ? '+' : '') + d.toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' %', Math.abs(d) < 8 ? 'ok' : 'mal']);
+  }
+  const crr = crrMedido();
+  if (crr != null) out.push(['Rueda ' + (crr <= 0.016 ? 'bien' : 'dura') + ' · ' + crr.toLocaleString('es-CL', { minimumFractionDigits: 4, maximumFractionDigits: 4 }), crr <= 0.016 ? 'ok' : 'mal']);
+  if (ultimoRes && ultimoRes.pico) out.push([Math.round(ultimoRes.picoSAE || ultimoRes.pico.hp) + ' HP a ' + Math.round(ultimoRes.pico.rpm).toLocaleString('es-CL'), '']);
+  if (camino && camino.n > 20) {
+    const km = Math.max(0.1, (viaje.dist - (camino.d0 || 0)) / 1000);
+    out.push(['Camino ' + (camino.golpes / km).toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' golpes/km', camino.golpes / km < 3 ? 'ok' : 'mal']);
+  }
+  $('bnChips').innerHTML = out.length ? out.map(([t, c]) => '<b class="' + c + '">' + t + '</b>').join('')
+    : '<b>Todavía sin mediciones</b>';
+}
+function bnPintar() {
+  const s = cur && performance.now() - cur.t < 2500 ? cur : null;
+  bnEstadoFallas();
+  $('bnVelN').textContent = s ? Math.round(s.v) : (viaje.ult && viaje.ult.vg != null ? Math.round(viaje.ult.vg) : 0);
+  $('bnMarcha').textContent = s && s.g ? s.g + 'ª' : (s ? 'N' : '–');
+  if (s) {
+    const ex = ecoPos(s.rpm);
+    $('bnEcoMk').style.left = (ex * 100).toFixed(1) + '%';
+    $('bnEcoMk').style.background = ecoColor(ex);
+    $('bnVelP').textContent = Math.abs(ex - 0.5) <= 0.10 ? 'Vas en el punto justo'
+      : ex < 0.4 ? (s.g <= 1 ? 'Motor forzado: dale más vueltas' : 'Motor forzado: baja una marcha')
+      : ex > 0.6 ? (s.g >= 5 ? 'Ya vas en quinta: a esta velocidad gasta harto' : 'Gira de más: sube una marcha')
+      : 'Casi en el punto justo';
+    const rpm = Math.round(s.rpm / 20) * 20;
+    if (rpm !== bn.rpmUlt) { bn.rpmUlt = rpm; $('bnRpmN').textContent = Math.round(s.rpm).toLocaleString('es-CL'); $('bnRpmBarra').innerHTML = ngRpmBarraSvg(s.rpm, true); $('bnRpmN').style.color = s.rpm >= 5500 ? 'var(--bad)' : s.rpm >= 2000 && s.rpm <= 3000 ? 'var(--ok)' : 'var(--rpm)'; }
+    $('bnAgua').textContent = s.ect != null ? Math.round(s.ect) : '–';
+    $('bnAgua').style.color = s.ect == null ? 'var(--ink)' : s.ect > 105 ? 'var(--bad)' : s.ect > 98 ? 'var(--warn)' : 'var(--ok)';
+    $('bnAguaP').textContent = s.ect == null ? '' : s.ect < 70 ? 'Frío: gasta más hasta los 80 °C' : s.ect > 105 ? 'Muy caliente: para y revisa' : 'En temperatura';
+    const and = s.v > 4 && s.lh > 0;
+    $('bnGasto').textContent = and ? (s.lh / s.v * 100).toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : (s.lh > 0 ? s.lh.toLocaleString('es-CL', { maximumFractionDigits: 2 }) : '–');
+    $('bnGastoU').textContent = and ? 'L/100 km' : s.lh > 0 ? 'L/h detenido' : 'L/100 km';
+    $('bnVolt').textContent = s.volt != null ? s.volt.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '–';
+    $('bnVoltP').textContent = s.volt == null ? '' : s.rpm > 400 ? (s.volt < 13 ? 'El alternador carga poco' : s.volt > 15 ? 'Carga de más: revisa el regulador' : 'Carga bien')
+      : s.volt < 12.2 ? 'Baja: puede ser la batería' : 'Batería sana';
+    $('bnFuel').textContent = s.fuel != null ? Math.round(s.fuel) : '–';
+    const r0 = resumenViaje();
+    const kml = r0.kml || (s.v > 4 && s.lh > 0 ? s.v / s.lh : null);
+    $('bnFuelP').textContent = s.fuel != null && kml ? 'Alcanza para unos ' + Math.round(s.fuel / 100 * BN_TANQUE * kml / 10) * 10 + ' km'
+      : s.fuel != null ? 'Del estanque de ' + BN_TANQUE + ' L' : 'El escáner da el nivel del estanque';
+    const mez = (s.stft != null ? s.stft : 0) + (s.ltft != null ? s.ltft : 0);
+    const mezOk = (s.stft != null || s.ltft != null) && Math.abs(mez) <= 60;   // fuera de eso la ECU no está dando los ajustes
+    $('bnMez').textContent = mezOk ? (mez > 0 ? '+' : '') + mez.toLocaleString('es-CL', { maximumFractionDigits: 1 }) : '–';
+    $('bnMezU').style.display = mezOk ? '' : 'none';
+    $('bnMez').style.color = !mezOk ? 'var(--ink)' : Math.abs(mez) <= 8 ? 'var(--ok)' : Math.abs(mez) <= 15 ? 'var(--warn)' : 'var(--bad)';
+    $('bnMezP').textContent = !mezOk ? 'Sin dato de la ECU' : Math.abs(mez) <= 8 ? 'Normal' : mez > 0 ? 'Agrega bencina: posible entrada de aire' : 'Quita bencina';
+  } else {
+    $('bnVelP').textContent = conectado ? 'Esperando datos del auto' : 'Conecta el escáner para ver el auto en vivo';
+    if (bn.rpmUlt !== -2) { bn.rpmUlt = -2; $('bnRpmN').textContent = '–'; $('bnRpmBarra').innerHTML = ngRpmBarraSvg(0, true); }
+    ['bnAgua', 'bnGasto', 'bnVolt', 'bnFuel', 'bnMez'].forEach(id => $(id).textContent = '–');
+    ['bnAguaP', 'bnVoltP', 'bnMezP'].forEach(id => $(id).textContent = '');
+    $('bnMarcha').textContent = '–';
+    $('bnFuelP').textContent = 'El escáner da el nivel del estanque';
+    $('bnEcoMk').style.left = '50%'; $('bnEcoMk').style.background = '#fff';
+  }
+  const r = resumenViaje();
+  $('bnKm').textContent = r.km.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  $('bnRend').textContent = r.kml ? r.kml.toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' km/L' : '–';
+  $('bnCosto').textContent = r.costo > 1 ? '$' + Math.round(r.costo).toLocaleString('es-CL') : '–';
+  $('bnCut').textContent = r.cut != null ? Math.round(r.cut) + ' %' : '–';
+  const pt = r.pts;
+  $('bnPunt').textContent = pt != null ? pt : '–';
+  $('bnAnillo').setAttribute('stroke-dashoffset', pt != null ? (100.5 * (1 - pt / 100)).toFixed(1) : 100.5);
+  $('bnAnillo').setAttribute('stroke', pt == null ? '#26282d' : pt >= 70 ? '#3ecf6e' : pt >= 45 ? '#ffc233' : '#ff5a4e');
+  $('bnPuntT').textContent = !viaje.activo ? 'Sin viaje en curso' : pt == null ? 'Midiendo…' : pt >= 70 ? 'manejando bien' : pt >= 45 ? 'se puede mejorar' : 'manejando caro';
+  const R = viaje.ruta;
+  $('bnMapaD').textContent = !viaje.activo ? 'Sin viaje' : R ? R.nombre + ' · ruta conocida (' + R.pasadas + ' pasadas)' : 'Ruta nueva';
+  bnChips();
+  const ahora = performance.now();
+  if (!bn.mapaUlt || ahora - bn.mapaUlt > 4000) bnMapa();
+}
+function bnRefrescar() { if (vista !== 'inicio') return; const a = performance.now(); if (a - bn.t < 450) return; bn.t = a; bnPintar(); }
+$('bnNavegar').onclick = e => { e.stopPropagation(); abrirNaveg(); };
+document.querySelectorAll('#v-inicio .bn').forEach(el => {
+  el.onclick = () => { const b = document.querySelector('#nav button[data-v="' + el.dataset.ir + '"]'); if (b) b.click(); };
+});
 
 // ================= Voces de eventos =================
 const AVM = { on: false, bajo: 0, rpm: 0, vAlta: false, ult: {} };
