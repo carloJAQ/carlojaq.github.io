@@ -235,6 +235,89 @@ header h1{cursor:pointer}
 #tbBtns button{background:rgba(30,30,30,.85);border:1px solid #444;color:#ddd;border-radius:1.4cqh;font-size:5cqh;width:9cqh;height:9cqh;cursor:pointer;line-height:1}
 .rango{width:150px;accent-color:var(--acc,#ffcc33)}
 nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
+
+/* ================= Navegar: mapa real a pantalla completa ================= */
+#naveg{position:fixed;inset:0;z-index:70;background:#0a0a0b;display:none}
+#naveg.on{display:block}
+#ngMapa{position:absolute;inset:0}
+#naveg .maplibregl-ctrl-bottom-left,#naveg .maplibregl-ctrl-bottom-right{display:none}
+/* velo oscuro para que los números se lean sobre el mapa; con el mapa de día estorba */
+#ngVelo{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,8,11,.92) 0%,rgba(6,8,11,.3) 24%,rgba(6,8,11,0) 40%,rgba(6,8,11,0) 62%,rgba(6,8,11,.55) 84%,rgba(6,8,11,.95) 100%)}
+#naveg.dia #ngVelo{display:none}
+#naveg .pan{background:rgba(10,10,11,.70);border:1px solid var(--line);border-radius:16px;
+ backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+#ngAuto{position:absolute;z-index:4;transform-origin:50% 58%;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.6))}
+#ngFlecha{position:absolute;z-index:5;transform-origin:50% 50%;pointer-events:none;display:none}
+#ngAviso{position:absolute;left:10px;right:10px;top:10px;z-index:6;display:none;align-items:center;gap:10px;padding:9px 13px;
+ background:rgba(14,37,24,.70);border:1px solid #1f4a31;border-radius:16px;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+#ngAviso.on{display:flex}
+#ngAviso.warn{background:rgba(44,34,10,.72);border-color:#5a4718}
+#ngAviso.bad{background:rgba(46,16,13,.74);border-color:#5e241e}
+#ngAviso .tt{font-weight:800;font-size:15px}
+#ngAviso .dd{font-size:11.5px;color:var(--ink2);margin-top:1px}
+#ngVbox{position:absolute;left:10px;top:84px;z-index:6;padding:9px 14px 12px;width:182px}
+#ngVbox .lab,#naveg .f .lab,#ngPie .lab{font-size:9.5px;letter-spacing:.9px;text-transform:uppercase;color:var(--ink3);font-weight:800}
+#ngVbox .n{font-size:54px;font-weight:800;line-height:.9}
+#ngVbox .u{font-size:12px;color:var(--ink3);font-weight:800;margin-left:3px}
+#ngMar{position:absolute;right:11px;top:9px;font-weight:800;font-size:13px;background:#1e2024;border:1px solid var(--line);border-radius:9px;padding:3px 8px}
+#ngBarra{margin-top:9px;height:11px;border-radius:7px;position:relative;overflow:hidden;
+ background:linear-gradient(90deg,#ff4a10,#ffa114,#ffe81c,#18d21e,#ffe81c,#ffa114,#ff4a10)}
+#ngBarra i{position:absolute;top:-2px;width:7px;height:15px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.6);transform:translateX(-50%)}
+#ngTacho{position:absolute;right:10px;top:84px;z-index:6;width:104px;height:104px;border-radius:50%}
+/* Tres formas de mostrar las vueltas: reloj redondo, arco a medias o barra dentro del velocímetro */
+#ngRpmBarra{display:none;margin-top:10px}
+#ngRpmBarra svg{display:block;width:100%;height:auto}
+#naveg.rpm-barra #ngTacho{display:none}
+#naveg.rpm-barra #ngRpmBarra{display:block}
+#naveg.rpm-barra #ngFichas{top:84px}
+#naveg.rpm-arco #ngTacho{height:64px;border-radius:16px}
+#naveg.rpm-arco #ngFichas{top:158px}
+#ngTacho svg{display:block;width:100%;height:100%}
+#ngFichas{position:absolute;right:10px;top:198px;z-index:6;display:flex;flex-direction:column;gap:7px;width:104px}
+#naveg .f{padding:7px 10px 8px}
+#naveg .f .n{font-size:21px;font-weight:800;line-height:1;margin-top:2px}
+#naveg .f .u{font-size:10px;color:var(--ink3);font-weight:800;margin-left:2px}
+#ngPie{position:absolute;left:10px;right:10px;bottom:10px;z-index:6;padding:11px 14px}
+#ngPie .fila{display:flex;align-items:flex-end;gap:14px}
+#ngPie .it{flex:1;min-width:0}
+#ngPie .it .n{font-size:20px;font-weight:800;line-height:1;margin-top:3px}
+#ngPie .it .n small{font-size:11px;color:var(--ink3);font-weight:800;margin-left:2px}
+#ngPie .anillo{width:52px;height:52px;flex:none}
+#ngEsc{position:absolute;left:12px;bottom:142px;z-index:6;font-size:10px;color:#9aa3af;text-shadow:0 1px 4px #000}
+#ngEsc i{display:block;height:4px;border-left:2px solid #9aa3af;border-right:2px solid #9aa3af;border-bottom:2px solid #9aa3af;margin-bottom:2px}
+#ngBotones{position:absolute;right:10px;bottom:84px;z-index:7;display:flex;flex-direction:column;gap:7px}
+#ngBotones button{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:rgba(10,10,11,.74);
+ color:var(--ink);font:800 11px/1.1 TbF,system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+#ngBotones button:active{background:#1e2024}
+#ngSalir{position:absolute;left:10px;bottom:84px;z-index:7;width:46px;height:46px;border-radius:14px;border:1px solid var(--line);
+ background:rgba(10,10,11,.74);color:var(--ink);font:800 18px/1 TbF,system-ui,sans-serif;cursor:pointer}
+#ngEstado{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:8;max-width:280px;text-align:center;
+ font-size:14px;color:var(--ink2);padding:16px 18px;background:rgba(10,10,11,.88);border:1px solid var(--line);border-radius:16px}
+/* ---- Apaisado: el teléfono atravesado, como un navegador ---- */
+@media (orientation:landscape){
+  #ngVelo{background:linear-gradient(90deg,rgba(6,8,11,.94) 0%,rgba(6,8,11,.42) 19%,rgba(6,8,11,0) 32%,
+   rgba(6,8,11,0) 62%,rgba(6,8,11,.45) 81%,rgba(6,8,11,.94) 100%)}
+  #ngAviso{left:206px;right:216px;top:8px;padding:7px 12px}
+  #ngAviso .tt{font-size:13.5px}
+  #ngAviso .dd{font-size:10.5px}
+  #ngVbox{left:9px;top:9px;width:186px;padding:8px 12px 10px}
+  #ngVbox .n{font-size:48px}
+  #ngTacho{right:auto;left:9px;top:148px;width:94px;height:94px}
+  #ngFichas{left:111px;right:auto;top:148px;width:84px}
+  #naveg .f{padding:5px 9px 6px}
+  #naveg .f .n{font-size:18px}
+  #ngPie{left:auto;right:9px;top:58px;bottom:auto;width:200px;padding:10px 12px}
+  #ngPie .fila{flex-wrap:wrap;gap:8px}
+  #ngPie .it{flex:0 0 45%}
+  #ngPie .it .n{font-size:17px}
+  #ngPie .anillo{width:44px;height:44px;margin-left:auto}
+  #ngEsc{left:66px;bottom:9px}
+  #naveg.rpm-barra #ngFichas{left:9px;top:148px;width:186px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  #naveg.rpm-arco #ngTacho{height:58px;border-radius:14px}
+  #naveg.rpm-arco #ngFichas{top:148px}
+  #ngBotones{right:9px;bottom:9px;flex-direction:row}
+  #ngSalir{left:9px;bottom:9px}
+}
 </style>
 </head>
 <body>
@@ -530,7 +613,7 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 <section class="vista" id="v-ruta">
   <div class="card">
     <h2>Viaje con GPS</h2>
-    <div class="fila"><button class="btn pri" id="bViaje">Iniciar viaje</button><span id="gpsEst" style="font-size:13px;color:var(--ink2);flex:1;min-width:0">GPS apagado</span></div>
+    <div class="fila"><button class="btn pri" id="bViaje">Iniciar viaje</button><button class="btn" id="bNavegar">Navegar</button><span id="gpsEst" style="font-size:13px;color:var(--ink2);flex:1;min-width:0">GPS apagado</span></div>
     <div class="consejo" id="rutaConsejo" style="margin-top:10px">Inicia un viaje: la app guarda el recorrido junto con lo que gasta el auto en cada tramo.</div>
     <div class="resumen r6" id="viajeRes"></div>
     <p id="rutaInfo" style="font-size:13px;margin:4px 0"></p>
@@ -719,6 +802,60 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
   </div>
 </section>
 </main>
+
+
+<!-- ================= Navegar: mapa real a pantalla completa ================= -->
+<div id="naveg">
+  <div id="ngMapa"></div>
+  <div id="ngVelo"></div>
+
+  <img id="ngAuto" src="modelos/alto-mapa.webp" alt="" width="64">
+  <svg id="ngFlecha" width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><g opacity=".96">
+    <path d="M28 6 L41 30 L28 24 L15 30 Z" fill="#fff" stroke="#0a1a10" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M28 26 L38 44 L28 39 L18 44 Z" fill="#fff" opacity=".42"/></g></svg>
+
+  <div id="ngAviso"><div id="ngAvIc" style="font-size:22px;line-height:1">⛰️</div>
+    <div style="flex:1;min-width:0"><div class="tt" id="ngAvT"></div><div class="dd" id="ngAvD"></div></div>
+    <div id="ngAvM" style="font-weight:800;font-size:17px;color:var(--ok)"></div></div>
+
+  <div id="ngVbox" class="pan">
+    <div id="ngMar">–</div>
+    <div class="lab">Velocidad</div>
+    <div class="n"><span id="ngVel">0</span><span class="u">km/h</span></div>
+    <div id="ngBarra"><i id="ngBarraMk" style="left:50%"></i></div>
+    <div id="ngRpmBarra"></div>
+  </div>
+
+  <div id="ngTacho" class="pan"></div>
+
+  <div id="ngFichas">
+    <div class="f pan"><div class="lab">Gasto</div><div class="n" style="color:var(--vel)"><span id="ngGasto">–</span><span class="u">L/100</span></div></div>
+    <div class="f pan"><div class="lab">Agua</div><div class="n" id="ngAgua" style="color:var(--ok)">–</div></div>
+    <div class="f pan"><div class="lab">Bencina</div><div class="n"><span id="ngFuel">–</span><span class="u">%</span></div></div>
+  </div>
+
+  <div id="ngEsc"><i id="ngEscI" style="width:54px"></i><span id="ngEscT">100 m</span></div>
+
+  <div id="ngPie" class="pan">
+    <div class="fila">
+      <div class="it"><div class="lab">Recorrido</div><div class="n"><span id="ngKm">0,0</span><small>km</small></div></div>
+      <div class="it"><div class="lab">Rendimiento</div><div class="n"><span id="ngRend">–</span><small>km/L</small></div></div>
+      <div class="it"><div class="lab">Costo</div><div class="n" id="ngCosto">–</div></div>
+      <svg class="anillo" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="16" fill="none" stroke="#26282d" stroke-width="5"/>
+        <circle id="ngAnillo" cx="20" cy="20" r="16" fill="none" stroke="#3ecf6e" stroke-width="5" stroke-linecap="round"
+          stroke-dasharray="100.5" stroke-dashoffset="100.5" transform="rotate(-90 20 20)"/>
+        <text id="ngPunt" x="20" y="23.5" text-anchor="middle" font-size="12" font-weight="800" fill="#f3f4f6">–</text></svg>
+    </div>
+  </div>
+
+  <button id="ngSalir" title="Salir">✕</button>
+  <div id="ngBotones">
+    <button id="ngVista" title="Cambiar vista del mapa">Día</button>
+    <button id="ngCentrar" title="Volver a centrar en el auto">◎</button>
+  </div>
+  <div id="ngEstado">Abriendo el mapa…</div>
+</div>
 
 <nav id="nav">
   <button data-v="vivo" class="on"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16.5a8.5 8.5 0 1 1 17 0"/><path d="M12 16.5l4.2-5"/><circle cx="12" cy="16.5" r="1.6" class="f"/><path d="M6.2 12.2l1 .7M12 8v1.2M17.8 12.2l-1 .7"/></svg></b>En vivo</button>
@@ -4420,6 +4557,383 @@ $('bArr').onclick = () => arrastre.armar();
 $('bArrCanc').onclick = () => arrastre.cancelar();
 window.addEventListener('devicemotion', camMovimiento);
 
+
+// ================= Navegar: mapa real a pantalla completa =================
+// Mapa de verdad (MapLibre + OpenFreeMap), con el Alto encima, el rumbo sacado del
+// giroscopio corregido con el GPS, y la ruta pintada según lo que gastaste en cada tramo.
+const NG_ESTILO = 'https://tiles.openfreemap.org/styles/liberty';
+const NG_SAT = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg';
+const NG_VISTAS = { noche: 'Noche', dia: 'Día', sat: 'Satélite' };
+const ng = { abierto: false, map: null, ml: null, vista: leerAj('ngVista') || 'noche', raf: 0, listo: false,
+  rumbo: 0, rumboOk: false, tUlt: 0, siguiendo: true, rpmUlt: -1, tRuta: 0, tNum: 0, tFlecha: 0, cargando: false, aviso: '',
+  rpmModo: leerAj('ngRpm') || 'reloj' };
+
+function ngDecirEstado(t) { const e = $('ngEstado'); if (!e) return; e.textContent = t || ''; e.style.display = t ? '' : 'none'; }
+
+// ---- Rumbo: el giroscopio manda al instante, el GPS corrige la deriva de a poco ----
+// El GPS llega una vez por segundo y bajo 8 km/h entrega basura; el giroscopio responde
+// al tiro pero se va corriendo. Juntos: mapa que gira apenas mueves el volante y no se va.
+function ngVelocidad() {
+  if (cur && performance.now() - cur.t < 2500) return cur.v;
+  return viaje.ult && viaje.ult.vg != null ? viaje.ult.vg : 0;
+}
+function ngRumboPaso(dt) {
+  const v = ngVelocidad();
+  if (v > 3) {
+    const G = tb.g;
+    if (G && G.yaw) ng.rumbo += G.yaw * dt * 180 / Math.PI;      // + = giro a la derecha
+  }
+  const hd = viaje.hd, p = viaje.ult;
+  if (hd != null && v > 8 && p && (p.acc == null || p.acc < 25)) {
+    if (!ng.rumboOk) { ng.rumbo = hd; ng.rumboOk = true; }
+    else { const d = ((hd - ng.rumbo + 540) % 360) - 180; ng.rumbo += d * 0.04; }
+  }
+  ng.rumbo = (ng.rumbo % 360 + 360) % 360;
+}
+
+// ---- Estilos del mapa ----
+function ngOscurecer(st) {
+  const C = { fondo: '#0d1117', agua: '#0d2436', verde: '#101b14', calle: '#242a33', grande: '#333b47',
+    edificio: '#191d24', texto: '#8d96a3', borde: '#0a0d12' };
+  for (const c of st.layers) {
+    const id = c.id || '', p = c.paint = c.paint || {};
+    if (c.type === 'symbol') { p['text-color'] = C.texto; p['text-halo-color'] = C.borde; p['text-halo-width'] = 1.4; continue; }
+    if (/water|river|lake|ocean/i.test(id)) { if (c.type === 'fill') p['fill-color'] = C.agua; if (c.type === 'line') p['line-color'] = C.agua; continue; }
+    if (/park|wood|forest|grass|green|pitch|golf|cemetery/i.test(id)) { if (c.type === 'fill') p['fill-color'] = C.verde; continue; }
+    if (/building/i.test(id)) {
+      if (c.type === 'fill-extrusion') { p['fill-extrusion-color'] = C.edificio; p['fill-extrusion-opacity'] = 0.9; }
+      else if (c.type === 'fill') { p['fill-color'] = C.edificio; p['fill-outline-color'] = C.borde; }
+      c.minzoom = 13; continue;
+    }
+    if (c.type === 'line') { p['line-color'] = /motorway|trunk|primary/i.test(id) ? C.grande : C.calle; continue; }
+    if (c.type === 'fill') p['fill-color'] = C.fondo;
+    if (c.type === 'fill-extrusion') p['fill-extrusion-color'] = C.edificio;
+    if (c.type === 'background') p['background-color'] = C.fondo;
+  }
+  return st;
+}
+function ngRealzar(st) {
+  for (const c of st.layers) {
+    const p = c.paint = c.paint || {};
+    if (/building/i.test(c.id || '')) { c.minzoom = 13; }
+    if (c.type === 'symbol') { p['text-halo-width'] = 1.6; }
+  }
+  return st;
+}
+// Satélite: la foto abajo y solo los nombres encima. Las calles quedan dibujadas pero
+// invisibles, porque de ahí sale la geometría que usa la flecha.
+function ngSatelital(st) {
+  st.sources.fotoSat = { type: 'raster', tiles: [NG_SAT], tileSize: 256, maxzoom: 15, attribution: 'Sentinel-2 cloudless · EOX' };
+  const rot = st.layers.filter(c => c.type === 'symbol');
+  rot.forEach(c => { const p = c.paint = c.paint || {}; p['text-color'] = '#fff'; p['text-halo-color'] = '#000'; p['text-halo-width'] = 1.6; });
+  const calles = st.layers.filter(c => c['source-layer'] === 'transportation' && c.type === 'line');
+  calles.forEach(c => { (c.paint = c.paint || {})['line-opacity'] = 0.01; });
+  st.layers = [{ id: 'fotoSat', type: 'raster', source: 'fotoSat' }].concat(calles).concat(rot);
+  return st;
+}
+async function ngEstilo(v) {
+  const st = await (await fetch(NG_ESTILO)).json();
+  return v === 'noche' ? ngOscurecer(st) : v === 'sat' ? ngSatelital(st) : ngRealzar(st);
+}
+
+// ---- La ruta pintada por lo que gastas ----
+function ngColorGasto(l100) {
+  if (l100 == null || !isFinite(l100)) return '#8d96a3';
+  return l100 <= 5.5 ? '#3ecf6e' : l100 <= 7.5 ? '#ffc233' : '#ff5a4e';
+}
+function ngTrozos(pares) {    // [[lo,la,color], ...] → tramos del mismo color
+  const f = []; let a = null;
+  for (const [lo, la, c] of pares) {
+    if (a && a.properties.c === c) a.geometry.coordinates.push([lo, la]);
+    else { if (a) a.geometry.coordinates.push([lo, la]); a = { type: 'Feature', properties: { c }, geometry: { type: 'LineString', coordinates: [[lo, la]] } }; f.push(a); }
+  }
+  return { type: 'FeatureCollection', features: f.filter(x => x.geometry.coordinates.length > 1) };
+}
+function ngGeoAtras() {
+  const P = viaje.pts || [], des = Math.max(0, P.length - 80), pares = [];
+  for (let i = des; i < P.length; i++) {
+    const p = P[i];
+    pares.push([p.lo, p.la, ngColorGasto(p.d > 1 && p.L > 0 ? p.L / (p.d / 1000) * 100 : null)]);
+  }
+  if (viaje.ult) pares.push([viaje.ult.lo, viaje.ult.la, pares.length ? pares[pares.length - 1][2] : '#8d96a3']);
+  return ngTrozos(pares);
+}
+function ngGeoAdelante() {
+  const R = viaje.ruta;
+  if (!R || viaje.idx < 0) return { type: 'FeatureCollection', features: [] };
+  const S = R.segs, pares = [];
+  for (let i = viaje.idx; i < S.length && i < viaje.idx + 60; i++) {
+    const sg = S[i];
+    pares.push([sg.lo, sg.la, ngColorGasto(sg.km > 0.01 ? sg.L / sg.km * 100 : null)]);
+  }
+  return ngTrozos(pares);
+}
+function ngPonerCapas() {
+  const m = ng.map; if (!m) return;
+  const capas = [['ngAdelante', ngGeoAdelante()], ['ngAtras', ngGeoAtras()]];
+  for (const [id, data] of capas) {
+    if (m.getSource(id)) { m.getSource(id).setData(data); continue; }
+    m.addSource(id, { type: 'geojson', data });
+    m.addLayer({ id: id + 'Borde', type: 'line', source: id,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#07080a', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 7, 18, 17], 'line-opacity': 0.85 } });
+    m.addLayer({ id, type: 'line', source: id,
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 4, 18, 11],
+        'line-opacity': id === 'ngAtras' ? 0.72 : 1 } });
+  }
+}
+
+// ---- Tacómetro analógico ----
+// Un número no se lee de reojo; una aguja sí. Verde entre 2.000 y 3.000, que es donde
+// este motor gasta menos, y rojo sobre 5.500.
+function ngDibujarTacho(rpm) {
+  const R = 50, CX = 55, CY = 55, A0 = 150, A1 = 390, MAX = 7000;
+  const ang = v => (A0 + (A1 - A0) * clamp(v / MAX, 0, 1)) * Math.PI / 180;
+  const pt = (v, r) => [CX + r * Math.cos(ang(v)), CY + r * Math.sin(ang(v))];
+  const arco = (a, b, r, w, col) => {
+    const [x0, y0] = pt(a, r), [x1, y1] = pt(b, r);
+    const g = ((b - a) / MAX) * (A1 - A0) > 180 ? 1 : 0;
+    return '<path d="M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + ' A' + r + ' ' + r + ' 0 ' + g + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2) + '" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round"/>';
+  };
+  let sv = '<svg viewBox="0 0 110 110" aria-hidden="true">';
+  sv += arco(0, MAX, R - 7, 5, '#2a2d33');
+  sv += arco(2000, 3000, R - 7, 5, '#3ecf6e');
+  sv += arco(5500, MAX, R - 7, 5, '#ff5a4e');
+  if (rpm > 60) sv += arco(0, Math.min(rpm, MAX), R - 7, 5, rpm >= 5500 ? '#ff5a4e' : rpm >= 2000 && rpm <= 3000 ? '#3ecf6e' : '#ffc233');
+  for (let v = 0; v <= MAX; v += 1000) {
+    const [ax, ay] = pt(v, R - 13), [bx, by] = pt(v, R - 17.5), [tx, ty] = pt(v, R - 26);
+    sv += '<line x1="' + ax.toFixed(1) + '" y1="' + ay.toFixed(1) + '" x2="' + bx.toFixed(1) + '" y2="' + by.toFixed(1) + '" stroke="#7a7f89" stroke-width="1.6"/>';
+    sv += '<text x="' + tx.toFixed(1) + '" y="' + (ty + 3).toFixed(1) + '" text-anchor="middle" font-size="8.5" font-weight="800" fill="#8c929c">' + (v / 1000) + '</text>';
+  }
+  const [nx, nyy] = pt(rpm, R - 15), [qx, qy] = pt(rpm, -9);
+  sv += '<line x1="' + qx.toFixed(1) + '" y1="' + qy.toFixed(1) + '" x2="' + nx.toFixed(1) + '" y2="' + nyy.toFixed(1) + '" stroke="#ff4a4a" stroke-width="2.6" stroke-linecap="round"/>';
+  sv += '<circle cx="' + CX + '" cy="' + CY + '" r="4.6" fill="#141517" stroke="#ff4a4a" stroke-width="1.6"/>';
+  sv += '<text x="' + CX + '" y="' + (CY + 33) + '" text-anchor="middle" font-size="15" font-weight="800" fill="#f3f4f6">' + Math.round(rpm).toLocaleString('es-CL') + '</text>';
+  sv += '<text x="' + CX + '" y="' + (CY + 41) + '" text-anchor="middle" font-size="6.5" font-weight="800" fill="#7a7f89" letter-spacing=".8">RPM</text>';
+  return sv + '</svg>';
+}
+
+// Las mismas vueltas en barra: ocupa un cuarto del alto del reloj y cabe dentro del velocímetro.
+function ngRpmBarraSvg(rpm) {
+  const W = 182, MAX = 7000, x = v => clamp(v / MAX, 0, 1) * W;
+  const barra = (a, b, c, op) => '<rect x="' + x(a).toFixed(1) + '" y="19" width="' + (x(b) - x(a)).toFixed(1) + '" height="12" fill="' + c + '"' + (op ? ' opacity="' + op + '"' : '') + '/>';
+  const col = rpm >= 5500 ? '#ff5a4e' : rpm >= 2000 && rpm <= 3000 ? '#3ecf6e' : '#ffc233';
+  let v = '<svg viewBox="0 0 182 33" aria-hidden="true">';
+  v += '<defs><clipPath id="ngRecorte"><rect x="0" y="19" width="182" height="12" rx="6"/></clipPath></defs>';
+  v += '<g clip-path="url(#ngRecorte)">';
+  // las zonas van encima del avance: si el relleno las tapara, dejarías de ver dónde conviene estar
+  v += barra(0, MAX, '#2a2d33');
+  v += barra(2000, 3000, '#3ecf6e');           // donde este motor gasta menos
+  v += barra(5500, MAX, '#ff5a4e');            // no lo estires
+  if (rpm > 60) v += barra(0, rpm, '#ffffff', 0.2);
+  for (let k = 1000; k < MAX; k += 1000) v += '<rect x="' + (x(k) - 0.5).toFixed(1) + '" y="19" width="1" height="12" fill="#0a0a0b" opacity=".55"/>';
+  v += '</g>';
+  v += '<rect x="' + (x(rpm) - 2).toFixed(1) + '" y="16" width="4" height="18" rx="2" fill="#fff" stroke="#0a0a0b" stroke-width="1"/>';
+  v += '<text x="0" y="12" font-size="9.5" font-weight="800" fill="#7a7f89" letter-spacing=".9">RPM</text>';
+  v += '<text x="182" y="13" text-anchor="end" font-size="17" font-weight="800" fill="' + col + '">' + Math.round(rpm).toLocaleString('es-CL') + '</text>';
+  return v + '</svg>';
+}
+// A medias: el mismo reloj pero solo la mitad de arriba, que es donde está la información.
+function ngRpmArcoSvg(rpm) {
+  const CX = 55, CY = 48, R = 42, MAX = 7000;
+  const ang = v => (180 + 180 * clamp(v / MAX, 0, 1)) * Math.PI / 180;
+  const pt = (v, r) => [CX + r * Math.cos(ang(v)), CY + r * Math.sin(ang(v))];
+  const arco = (a, b, r, w, c) => { const [x0, y0] = pt(a, r), [x1, y1] = pt(b, r);
+    return '<path d="M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + ' A' + r + ' ' + r + ' 0 0 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2) + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"/>'; };
+  let v = '<svg viewBox="0 0 110 62" aria-hidden="true">';
+  v += arco(0, MAX, R - 6, 6, '#2a2d33');
+  v += arco(2000, 3000, R - 6, 6, '#3ecf6e');
+  v += arco(5500, MAX, R - 6, 6, '#ff5a4e');
+  if (rpm > 60) v += arco(0, Math.min(rpm, MAX), R - 6, 6, rpm >= 5500 ? '#ff5a4e' : rpm >= 2000 && rpm <= 3000 ? '#3ecf6e' : '#ffc233');
+  for (let k = 0; k <= MAX; k += 1000) { const [ax, ay] = pt(k, R - 12), [bx, by] = pt(k, R - 15.5);
+    v += '<line x1="' + ax.toFixed(1) + '" y1="' + ay.toFixed(1) + '" x2="' + bx.toFixed(1) + '" y2="' + by.toFixed(1) + '" stroke="#7a7f89" stroke-width="1.4"/>'; }
+  const [nx, ny] = pt(rpm, R - 13), [qx, qy] = pt(rpm, -7);
+  v += '<line x1="' + qx.toFixed(1) + '" y1="' + qy.toFixed(1) + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="#ff4a4a" stroke-width="2.4" stroke-linecap="round"/>';
+  v += '<circle cx="' + CX + '" cy="' + CY + '" r="4" fill="#141517" stroke="#ff4a4a" stroke-width="1.5"/>';
+  v += '<text x="' + CX + '" y="' + (CY + 13) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#f3f4f6">' + Math.round(rpm).toLocaleString('es-CL') + '</text>';
+  return v + '</svg>';
+}
+function ngPintarRpm(rpm) {
+  if (ng.rpmModo === 'barra') { $('ngRpmBarra').innerHTML = ngRpmBarraSvg(rpm); return; }
+  $('ngTacho').innerHTML = ng.rpmModo === 'arco' ? ngRpmArcoSvg(rpm) : ngDibujarTacho(rpm);
+}
+function ngPonerModoRpm(m) {
+  ng.rpmModo = m; guardarAj('ngRpm', m);
+  $('naveg').classList.remove('rpm-reloj', 'rpm-barra', 'rpm-arco');
+  $('naveg').classList.add('rpm-' + m);
+  ng.rpmUlt = -1;
+}
+
+// ---- Dónde va el Alto en la pantalla ----
+function ngFoco() {
+  const W = innerWidth, H = innerHeight, h = W > H;
+  return { W, H, h, fx: h ? 0.52 : 0.5, fy: h ? 0.80 : 0.74 };
+}
+function ngRelleno() {
+  const { W, H, fx, fy } = ngFoco();
+  return { top: Math.max(0, (2 * fy - 1) * H), bottom: Math.max(0, (1 - 2 * fy) * H),
+    left: Math.max(0, (2 * fx - 1) * W), right: Math.max(0, (1 - 2 * fx) * W) };
+}
+function ngPonerAuto() {
+  const { W, H, fx, fy, h } = ngFoco(), im = $('ngAuto');
+  const ancho = h ? 54 : 64;
+  im.style.width = ancho + 'px';
+  const alto = im.naturalWidth ? im.naturalHeight / im.naturalWidth * ancho : ancho * 1.5;
+  im.style.left = (W * fx - ancho / 2) + 'px';
+  im.style.top = (H * fy - alto * 0.58) + 'px';
+}
+function ngCamara() {
+  const p = viaje.ult; if (!p || !ng.map || !ng.listo) return;
+  const { h } = ngFoco();
+  ng.map.jumpTo({ center: [p.lo, p.la], zoom: h ? 16.45 : 16.15, pitch: h ? 52 : 47, bearing: ng.rumbo, padding: ngRelleno() });
+}
+// La flecha va adelante en la ruta, no encima del auto
+function ngPonerFlecha() {
+  const fl = $('ngFlecha'), R = viaje.ruta;
+  if (!R || viaje.idx < 0 || !ng.map || !ng.listo) { fl.style.display = 'none'; return; }
+  const S = R.segs, d0 = S[viaje.idx].d;
+  let i = viaje.idx;
+  while (i + 1 < S.length && S[i].d - d0 < 150) i++;
+  if (i <= viaje.idx) { fl.style.display = 'none'; return; }
+  const a = ng.map.project([S[i].lo, S[i].la]), j = Math.min(S.length - 1, i + 2);
+  const b = ng.map.project([S[j].lo, S[j].la]);
+  const ang = Math.atan2(b.x - a.x, -(b.y - a.y)) * 180 / Math.PI;
+  fl.style.display = '';
+  fl.style.left = (a.x - 28) + 'px'; fl.style.top = (a.y - 28) + 'px';
+  fl.style.transform = 'rotate(' + ang.toFixed(1) + 'deg)';
+}
+
+// ---- Los números de encima ----
+function ngNumeros() {
+  const s = cur && performance.now() - cur.t < 2500 ? cur : null;
+  const v = s ? s.v : (viaje.ult && viaje.ult.vg != null ? Math.round(viaje.ult.vg) : 0);
+  $('ngVel').textContent = Math.round(v);
+  $('ngMar').textContent = s && s.g ? s.g + 'ª' : (s ? 'N' : '–');
+  if (s) {
+    const x = ecoPos(s.rpm);
+    $('ngBarraMk').style.left = (x * 100).toFixed(1) + '%';
+    $('ngBarraMk').style.background = ecoColor(x);
+    const rpm = Math.round(s.rpm / 10) * 10;
+    if (rpm !== ng.rpmUlt) { ng.rpmUlt = rpm; ngPintarRpm(s.rpm); }
+    $('ngGasto').textContent = s.v > 4 && s.lh > 0 ? (s.lh / s.v * 100).toLocaleString('es-CL', { maximumFractionDigits: 1 }) : '–';
+    $('ngAgua').innerHTML = s.ect != null ? Math.round(s.ect) + '<span class="u">°C</span>' : '–';
+    $('ngAgua').style.color = s.ect == null ? 'var(--ink)' : s.ect > 105 ? 'var(--bad)' : s.ect > 98 ? 'var(--warn)' : 'var(--ok)';
+    $('ngFuel').textContent = s.fuel != null ? Math.round(s.fuel) : '–';
+  } else if (ng.rpmUlt !== -2) { ng.rpmUlt = -2; ngPintarRpm(0); }
+  const r = resumenViaje();
+  $('ngKm').textContent = r.km.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  $('ngRend').textContent = r.kml ? r.kml.toLocaleString('es-CL', { maximumFractionDigits: 1 }) : '–';
+  $('ngCosto').textContent = r.costo > 1 ? '$' + Math.round(r.costo).toLocaleString('es-CL') : '–';
+  const pt = r.pts;
+  $('ngPunt').textContent = pt != null ? pt : '–';
+  $('ngAnillo').setAttribute('stroke-dashoffset', pt != null ? (100.5 * (1 - pt / 100)).toFixed(1) : 100.5);
+  $('ngAnillo').setAttribute('stroke', pt == null ? '#26282d' : pt >= 70 ? '#3ecf6e' : pt >= 45 ? '#ffc233' : '#ff5a4e');
+  // el consejo de siempre, arriba
+  const c = viaje.consejo;
+  const av = $('ngAviso');
+  if (c && c.clave !== 'quieto') {
+    if (c.txt !== ng.aviso) {
+      ng.aviso = c.txt;
+      $('ngAvT').textContent = c.txt;
+      $('ngAvD').textContent = (c.sub || '').split('.')[0];
+      $('ngAvIc').textContent = /bajada/i.test(c.txt) ? '⛰️' : /subida/i.test(c.txt) ? '⛰️' : /curva/i.test(c.txt) ? '↩️' : '💡';
+      av.className = c.nivel === 'bad' ? 'bad on' : c.nivel === 'warn' ? 'warn on' : 'on';
+    }
+  } else { av.className = ''; ng.aviso = ''; }
+  // escala
+  if (ng.map && ng.listo) {
+    const c0 = ng.map.getCenter(), m = 100;
+    const dLo = m / (111320 * Math.cos(c0.lat * Math.PI / 180));
+    const px = Math.abs(ng.map.project([c0.lng + dLo, c0.lat]).x - ng.map.project([c0.lng, c0.lat]).x);
+    if (px > 8 && px < 200) { $('ngEscI').style.width = px.toFixed(0) + 'px'; $('ngEscT').textContent = '100 m'; }
+  }
+}
+
+// ---- Bucle ----
+function ngBucle() {
+  if (!ng.abierto) return;
+  const ahora = performance.now(), dt = ng.tUlt ? Math.min(0.4, (ahora - ng.tUlt) / 1000) : 0;
+  ng.tUlt = ahora;
+  ngRumboPaso(dt);
+  if (ng.siguiendo) ngCamara();
+  if (ahora - ng.tNum > 200) { ng.tNum = ahora; ngNumeros(); }
+  if (ahora - ng.tFlecha > 400) { ng.tFlecha = ahora; ngPonerFlecha(); }
+  if (ahora - ng.tRuta > 3000) { ng.tRuta = ahora; if (ng.listo) ngPonerCapas(); }
+  ng.raf = requestAnimationFrame(ngBucle);
+}
+
+// ---- Abrir y cerrar ----
+async function ngArmarMapa() {
+  if (ng.map || ng.cargando) return;
+  ng.cargando = true;
+  try {
+    ngDecirEstado('Bajando el mapa…');
+    if (!ng.ml) {
+      if (!$('ngCss')) { const l = document.createElement('link'); l.id = 'ngCss'; l.rel = 'stylesheet'; l.href = 'mapa/maplibre-gl.css'; document.head.appendChild(l); }
+      ng.ml = await import('./mapa/maplibre-gl.mjs');
+    }
+    const st = await ngEstilo(ng.vista);
+    const p = viaje.ult;
+    ng.map = new ng.ml.Map({ container: 'ngMapa', style: st, attributionControl: false, fadeDuration: 0,
+      center: p ? [p.lo, p.la] : [-70.6693, -33.4489], zoom: 16.15, pitch: 47, bearing: ng.rumbo,
+      interactive: true, dragRotate: false, pitchWithRotate: false, touchZoomRotate: true, keyboard: false });
+    ng.map.on('load', () => { ng.listo = true; ngPonerCapas(); ngDecirEstado(''); });
+    ng.map.on('styledata', () => { if (ng.listo) ngPonerCapas(); });
+    ng.map.on('dragstart', () => { ng.siguiendo = false; });
+    ng.map.on('error', e => { const m = e && e.error && e.error.message; if (m && !ng.listo) ngDecirEstado('No pude bajar el mapa: ' + m); });
+  } catch (e) {
+    ngDecirEstado('No se pudo abrir el mapa (¿sin internet?). El mapa dibujado de la pestaña Ruta funciona sin datos.');
+  }
+  ng.cargando = false;
+}
+async function ngCambiarVista() {
+  const ks = Object.keys(NG_VISTAS), i = ks.indexOf(ng.vista);
+  ng.vista = ks[(i + 1) % ks.length];
+  guardarAj('ngVista', ng.vista);
+  $('ngVista').textContent = NG_VISTAS[ng.vista];
+  $('naveg').classList.toggle('dia', ng.vista === 'dia');
+  if (ng.vista === 'sat') toast('El satélite gratis llega a 10 m por pixel: de cerca se ve borroso');
+  if (!ng.map) return;
+  try { ng.listo = false; ng.map.setStyle(await ngEstilo(ng.vista)); ng.map.once('idle', () => { ng.listo = true; ngPonerCapas(); }); }
+  catch (e) { toast('No pude cambiar la vista del mapa'); }
+}
+function abrirNaveg() {
+  if (ng.abierto) return;
+  ng.abierto = true;
+  $('naveg').classList.add('on');
+  $('naveg').classList.toggle('dia', ng.vista === 'dia');
+  $('ngVista').textContent = NG_VISTAS[ng.vista];
+  ngPonerModoRpm(ng.rpmModo);
+  history.pushState({ ng: 1 }, '');
+  const el = document.documentElement;
+  try { if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch (e) {}
+  if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {});
+  window.addEventListener('devicemotion', alMovimiento);
+  window.addEventListener('resize', ngPonerAuto);
+  despertar();
+  ngPonerAuto(); ngNumeros();
+  if (!viaje.activo) ngDecirEstado('Inicia un viaje en la pestaña Ruta para que el mapa te siga.');
+  ngArmarMapa();
+  ng.tUlt = 0;
+  ng.raf = requestAnimationFrame(ngBucle);
+}
+function cerrarNaveg(desdeAtras) {
+  if (!ng.abierto) return;
+  ng.abierto = false;
+  $('naveg').classList.remove('on');
+  cancelAnimationFrame(ng.raf);
+  window.removeEventListener('devicemotion', alMovimiento);
+  window.removeEventListener('resize', ngPonerAuto);
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  if (!desdeAtras) history.back();
+}
+$('ngSalir').onclick = () => cerrarNaveg(false);
+$('ngVista').onclick = ngCambiarVista;
+$('ngCentrar').onclick = () => { ng.siguiendo = true; ngCamara(); };
+$('ngAuto').onload = ngPonerAuto;
+$('bNavegar').onclick = () => abrirNaveg();
+
 // ================= Voces de eventos =================
 const AVM = { on: false, bajo: 0, rpm: 0, vAlta: false, ult: {} };
 function eventoVoz(k, forzar) {
@@ -4540,6 +5054,7 @@ document.querySelector('header h1').onclick = () => portada.abrir(true);
 history.replaceState({ inicio: 1 }, '');
 window.addEventListener('popstate', e => {
   if (tb.abierto) { cerrarTablero(true); return; }
+  if (ng.abierto) { cerrarNaveg(true); return; }
   if ($('mAj').classList.contains('on')) { $('mAj').classList.remove('on'); return; }
   if ($('mBt') && $('mBt').classList.contains('on')) { $('mBt').classList.remove('on'); return; }
   const st = e.state || {};

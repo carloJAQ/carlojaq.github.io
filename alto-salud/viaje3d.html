@@ -175,6 +175,7 @@ table.t{border-collapse:collapse;width:100%;font-size:15px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
 <script src="viaje3d-carga.js"></script>
 <script>
@@ -959,12 +960,53 @@ function hacerAuto(color, op, nombre, colEtq) {
   armarGeoAuto().forEach((geo, k) => { if (geo) g.add(new THREE.Mesh(geo, mats[k])); });
   // sombra de contacto
   const sc = document.createElement('canvas'); sc.width = sc.height = 64; const sx2 = sc.getContext('2d'), rg = sx2.createRadialGradient(32, 32, 6, 32, 32, 32); rg.addColorStop(0, 'rgba(0,0,0,.6)'); rg.addColorStop(1, 'rgba(0,0,0,0)'); sx2.fillStyle = rg; sx2.fillRect(0, 0, 64, 64);
-  const sombra = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 4.0), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false, opacity: tr ? 0.4 : 1 })); sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.015; g.add(sombra);
-  const et = etiqueta(nombre, colEtq); et.position.y = 2.1; g.add(et);
+  const sombra = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 4.0), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false, opacity: tr ? 0.4 : 1 })); sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.015; sombra.userData.fijo = true; g.add(sombra);
+  const et = etiqueta(nombre, colEtq); et.position.y = 2.1; et.userData.fijo = true; g.add(et);
   g.scale.setScalar(ESCA); esc.add(g); return g;
 }
 const autoTu = hacerAuto(0x9198a0, 1, 'Tú', '#e8302a'), autoPl = hacerAuto(0x7fe0a0, 0.45, 'Plan', '#25a85a');
 autoTu.traverse(o => { if (o.isMesh && o.material.depthWrite !== false) o.castShadow = true; });   // el auto proyecta sombra (el fantasma no)
+
+// ---- Modelo real del Alto 800 GL2 2011 (modelado por Carlos Jaque) ----
+// Llega aparte porque pesa: mientras no esté, se ve el auto hecho con superficies.
+// Si no carga (sin internet, archivo movido), no pasa nada: se queda el de siempre.
+function ponerAltoReal() {
+  if (typeof THREE.GLTFLoader !== 'function') return;
+  new THREE.GLTFLoader().load('modelos/alto-gl2.glb', gl => {
+    try {
+      const base = gl.scene;
+      base.rotation.y = -Math.PI / 2;            // el modelo mira a +x; acá adelante es +z
+      const caja = new THREE.Box3().setFromObject(base);
+      base.position.x -= (caja.min.x + caja.max.x) / 2;   // centrado a lo ancho
+      base.position.z -= (caja.min.z + caja.max.z) / 2;   // y a lo largo
+      base.position.y -= caja.min.y;                      // apoyado en el suelo
+      // sin mapa de entorno la pintura metálica sale negra: se le pone el mismo del visor
+      base.traverse(o => {
+        if (!o.isMesh || !o.material) return;
+        (Array.isArray(o.material) ? o.material : [o.material]).forEach(x => {
+          if (!('envMap' in x)) return;
+          x.envMap = ENV; x.envMapIntensity = 0.85; x.needsUpdate = true;
+        });
+      });
+      for (const [grupo, op] of [[autoTu, 1], [autoPl, 0.45]]) {
+        const m = base.clone(true);
+        if (op < 1) m.traverse(o => {                     // el fantasma: verde y transparente
+          if (!o.isMesh) return;
+          o.material = (Array.isArray(o.material) ? o.material : [o.material]).map(x => {
+            const y = x.clone(); y.transparent = true; y.opacity = op; y.depthWrite = false;
+            if (y.color) y.color.setHex(0x7fe0a0);
+            return y;
+          });
+          if (o.material.length === 1) o.material = o.material[0];
+        });
+        grupo.children.slice().forEach(h => { if (!h.userData.fijo) grupo.remove(h); });
+        grupo.add(m);
+      }
+      autoTu.traverse(o => { if (o.isMesh && o.material && o.material.depthWrite !== false) o.castShadow = true; });
+    } catch (e) {}
+  }, undefined, () => {});
+}
+ponerAltoReal();
 
 // ================= Reproducción =================
 let t = 0, juega = false, seguir = true, ultimo = performance.now();
