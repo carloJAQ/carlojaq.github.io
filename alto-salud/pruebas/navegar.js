@@ -19,10 +19,17 @@ const pr = (n, c, det) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n
   const PUERTO = srv.address().port;
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
   const pg = await b.newPage({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2 });
-  const errs = [];
+  const errs = [], pedidos = [];
+  // buscador y ruta simulados: una vuelta de 1 km al norte y 500 m al este
+  await pg.route(/photon\.komoot\.io/, q => { pedidos.push(q.request().url()); q.fulfill({ json: { features: [
+    { properties: { name: 'Plaza de prueba', city: 'Santiago', state: 'Región Metropolitana', countrycode: 'CL' }, geometry: { coordinates: [-70.6546, -33.416] } },
+    { properties: { name: 'Otro país', countrycode: 'AR' }, geometry: { coordinates: [-68, -33] } }] } }); });
+  await pg.route(/router\.project-osrm\.org/, q => { pedidos.push(q.request().url()); q.fulfill({ json: { code: 'Ok', routes: [{ distance: 1500, duration: 150,
+    geometry: { coordinates: [[-70.66, -33.425], [-70.66, -33.42], [-70.66, -33.416], [-70.6546, -33.416]] },
+    legs: [{ steps: [{ distance: 1000, name: 'Uno', maneuver: { type: 'depart' } }, { distance: 500, name: 'Calle Dos', maneuver: { type: 'turn', modifier: 'right' } }, { distance: 0, name: '', maneuver: { type: 'arrive' } }] }] }] } }); });
   pg.on('pageerror', e => errs.push((String(e) + ' @@ ' + String(e.stack || '')).slice(0, 420)));
-  pg.on('console', m => { if (m.type() === 'error') errs.push('C:' + m.text().slice(0, 200)); });
-  pg.on('requestfailed', r => { if (!/openfreemap|eox\.at/.test(r.url())) errs.push('REQ ' + r.failure().errorText + ' ' + r.url().slice(0, 100)); });
+  pg.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('C:' + m.text().slice(0, 200)); });
+  pg.on('requestfailed', r => { if (!/openfreemap|eox\.at|elevation-tiles|openstreetmap\.org/.test(r.url())) errs.push('REQ ' + r.failure().errorText + ' ' + r.url().slice(0, 100)); });
   await pg.goto('http://127.0.0.1:' + PUERTO + '/index.html#demo');
   await pg.waitForFunction(() => typeof ng === 'object' && typeof abrirNaveg === 'function', null, { timeout: 30000 });
 
@@ -94,7 +101,7 @@ const pr = (n, c, det) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n
   console.log('\n■ abrir el mapa de verdad');
   await pg.evaluate(() => {
     // el viaje arranca como lo deja iniciarViaje(), sin pedirle el GPS al navegador
-    Object.assign(viaje, { activo: true, id: Date.now(), dist: 500, distDet: 0, L: 0.03, cutT: 0, enrT: 0, movT: 60,
+    viaje.altBuf = viaje.altBuf || []; Object.assign(viaje, { activo: true, id: Date.now(), dist: 500, distDet: 0, L: 0.03, cutT: 0, enrT: 0, movT: 60,
       pend: { L: 0, cut: 0, t: 0, d: 0 }, prevAuto: null, conAuto: true, bruscas: 0, frenadas: 0, paradas: 0, ralT: 0, ralL: 0, fixes: 5 });
     abrirNaveg();
   });
@@ -113,7 +120,7 @@ const pr = (n, c, det) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n
     ng.siguiendo = true; ngCamara(); ngPonerAuto();
     const im = $('ngAuto'), r = im.getBoundingClientRect();
     const q = ng.map.project([viaje.ult.lo, viaje.ult.la]);
-    return { cx: r.left + r.width / 2, w: r.width, foco: { x: innerWidth * 0.5, y: innerHeight * 0.74 },
+    return { cx: r.left + r.width / 2, w: r.width, foco: { x: ngFoco().W * 0.5, y: ngFoco().H * 0.6 },
       mapa: { x: q.x, y: q.y }, src: im.getAttribute('src'), nat: im.naturalWidth };
   });
   pr('el Alto está centrado a lo ancho', Math.abs(vert.cx - vert.foco.x) < 2, vert.cx.toFixed(1) + ' vs ' + vert.foco.x);
@@ -130,32 +137,63 @@ const pr = (n, c, det) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n
     ngCamara(); ngPonerAuto();
     const r = $('ngAuto').getBoundingClientRect(), q = ng.map.project([viaje.ult.lo, viaje.ult.la]);
     const t = $('ngTacho').getBoundingClientRect(), v = $('ngVbox').getBoundingClientRect(), p = $('ngPie').getBoundingClientRect();
-    return { cx: r.left + r.width / 2, w: r.width, esperado: innerWidth * 0.52, mapaX: q.x, mapaY: q.y, focoY: innerHeight * 0.80,
-      tachoIzq: t.left < innerWidth / 2, veloIzq: v.left < 60, pieDer: p.right > innerWidth - 60, pitch: ng.map.getPitch() };
+    return { cx: r.left + r.width / 2, w: r.width, esperado: innerWidth * 0.52, mapaX: q.x, mapaY: q.y, focoY: innerHeight * 0.72,
+      tachoIzq: $('ngFichas').getBoundingClientRect().left < innerWidth / 2, veloIzq: v.left < 60, pieDer: p.right > innerWidth - 60, pitch: ng.map.getPitch() };
   });
   pr('el Alto se corre a la izquierda del centro', Math.abs(apa.cx - apa.esperado) < 3, apa.cx.toFixed(0) + ' vs ' + apa.esperado.toFixed(0));
   pr('y el mapa lo sigue en apaisado', Math.abs(apa.mapaX - apa.esperado) < 3 && Math.abs(apa.mapaY - apa.focoY) < 3,
     '(' + apa.mapaX.toFixed(0) + ',' + apa.mapaY.toFixed(0) + ')');
   pr('el Alto se achica (54 px en vez de 64)', Math.abs(apa.w - 54) < 1.5, apa.w.toFixed(0) + ' px');
-  pr('velocímetro y tacómetro a la izquierda, resumen a la derecha', apa.veloIzq && apa.tachoIzq && apa.pieDer);
+  pr('velocidad y fichas a la izquierda, resumen a la derecha', apa.veloIzq && apa.tachoIzq && apa.pieDer);
   pr('se inclina más la cámara en apaisado (52°)', Math.abs(apa.pitch - 52) < 0.5, apa.pitch.toFixed(0) + '°');
   await pg.screenshot({ path: require('path').resolve(require('os').tmpdir(), 'app-apaisado.png') });
 
-  console.log('\n■ las tres vistas del mapa');
-  const v1 = await pg.evaluate(() => ng.vista);
-  await pg.evaluate(() => ngCambiarVista());
-  await pg.waitForTimeout(2500);
-  const v2 = await pg.evaluate(() => ({ v: ng.vista, guardado: leerAj('ngVista'), boton: $('ngVista').textContent }));
-  pr('cambia de vista y la deja guardada', v2.v !== v1 && v2.guardado === v2.v, v1 + ' → ' + v2.v + ' (botón: ' + v2.boton + ')');
-  await pg.evaluate(async () => { while (ng.vista !== 'dia') { await ngCambiarVista(); await new Promise(r => setTimeout(r, 1200)); } });
-  await pg.waitForFunction(() => ng.listo === true, null, { timeout: 60000 }).catch(() => {});
-  await pg.waitForTimeout(1500);
-  const dia = await pg.evaluate(() => ({ clase: $('naveg').classList.contains('dia'),
-    veloOculto: getComputedStyle($('ngVelo')).display === 'none',
-    capas: !!ng.map.getLayer('ngAtras') }));
-  pr('en vista de día saca el velo oscuro', dia.clase && dia.veloOculto);
-  pr('y la ruta sigue dibujada después de cambiar de estilo', dia.capas);
-  await pg.screenshot({ path: path.resolve(require('os').tmpdir(), 'app-dia.png') });
+  console.log('\n■ día, noche, satélite y relieve');
+  const listo = () => pg.waitForFunction(() => ng.listo && ng.map.getLayer('ngAtras'), null, { timeout: 60000 });
+  const inicial = await pg.evaluate(() => ({ v: ng.vista, rel: !!ng.map.getLayer('ngSombra') }));
+  pr('parte de día y con el relieve de los cerros', inicial.v === 'dia' && inicial.rel);
+  for (const [b, v] of [['ngVista', 'noche'], ['ngCapas', 'sat'], ['ngCapas', 'dia']]) {
+    await pg.evaluate(b => $(b).click(), b); await pg.waitForTimeout(1500); await listo();
+    const e = await pg.evaluate(() => ({ v: ng.vista, g: leerAj('ngMapa'), ruta: !!ng.map.getLayer('ngAtras') }));
+    pr('cambia a ' + v + ', lo guarda y la ruta sigue dibujada', e.v === v && e.g === v && e.ruta);
+  }
+  const borde = await pg.evaluate(() => ({ velo: getComputedStyle($('ngVelo')).display !== 'none' && +getComputedStyle($('ngVelo')).zIndex,
+    cajas: ['ngIzq', 'ngPie', 'ngBusca', 'ngBotones'].map(k => +getComputedStyle($(k)).zIndex) }));
+  pr('los bordes se funden a negro por debajo de las cajas', borde.velo > 0 && borde.cajas.every(z => z > borde.velo), borde.velo + ' < ' + borde.cajas);
+
+  console.log('\n■ ¿a dónde vas?');
+  pr('sin buscar nada no sale tu ubicación a ningún lado', pedidos.length === 0);
+  await pg.setViewportSize({ width: 412, height: 915 }); await pg.waitForTimeout(400);
+  await pg.evaluate(() => { viaje.hd = 0; ng.rumbo = 0; viaje.ult = { la: -33.425, lo: -70.66, acc: 8, vg: 40, t: 1 }; });
+  await pg.fill('#ngQ', 'plaza'); await pg.press('#ngQ', 'Enter');
+  await pg.waitForSelector('#ngRes button');
+  pr('muestra solo lugares de Chile', await pg.evaluate(() => document.querySelectorAll('#ngRes button').length) === 1);
+  pr('al buscar manda la ubicación solo aproximada', /lat=-33\.4&lon=-70\.7$/.test(pedidos[0]), pedidos[0].split('?')[1]);
+  await pg.click('#ngRes button'); await pg.waitForFunction(() => ng.dest, null, { timeout: 8000 });
+  const giro = await pg.evaluate(() => [$('ngGiT').textContent, $('ngGiD').textContent, ngGeoDestino().features.length]);
+  pr('traza la ruta y avisa el primer giro', /En 1(,0)? km: Dobla a la derecha en Calle Dos/.test(giro[0]) && giro[2] === 1, giro[0] + ' · ' + giro[1]);
+  const av = await pg.evaluate(() => { viaje.ult = { la: -33.4175, lo: -70.66, acc: 8, vg: 40, t: 2 }; ngSeguirDestino(); const a = $('ngGiT').textContent;
+    viaje.ult = { la: -33.416, lo: -70.657, acc: 8, vg: 40, t: 3 }; ngSeguirDestino(); const b = $('ngGiT').textContent;
+    viaje.ult = { la: -33.416, lo: -70.6547, acc: 8, vg: 40, t: 4 }; ngSeguirDestino(); return [a, b, !!ng.dest, $('ngBusca').style.display]; });
+  pr('la distancia al giro baja al avanzar', /En 1[67]0 m/.test(av[0]), av[0]);
+  pr('después del giro anuncia la llegada', /Llegas a tu destino/.test(av[1]), av[1]);
+  pr('al llegar cierra la ruta y vuelve el buscador', av[2] === false && av[3] === '');
+
+  console.log('\n■ mover el mapa y las cajas');
+  const mov = await pg.evaluate(() => { cur = { v: 40, rpm: 2300, g: 4, fuel: 50, ect: 88, lh: 2, t: performance.now() }; ng.siguiendo = false; ng.map.panBy([60, 40], { duration: 0 }); ngPonerAuto(); ngNumeros();
+    const q = ng.map.project([viaje.ult.lo, viaje.ult.la]), r = $('ngAuto').getBoundingClientRect(), a = $('ngPildora').classList.contains('on'), dx = Math.abs(r.left + r.width / 2 - q.x);
+    $('ngPildora').click(); return { dx, a, b: $('ngPildora').classList.contains('on'), sig: ng.siguiendo, fuel: document.querySelector('#ngPie [data-ng=fuel]').textContent }; });
+  pr('si mueves el mapa el Alto queda en su calle y aparece Centrar', mov.a && mov.dx < 40, mov.dx.toFixed(0) + ' px');
+  pr('Centrar vuelve a seguirte', mov.sig && !mov.b);
+  pr('la bencina sale en litros (50 % de 35 L)', /^1[78]$/.test(mov.fuel), mov.fuel + ' L');
+  for (const [w, h] of [[412, 915], [360, 640], [915, 412], [740, 360]]) {
+    await pg.setViewportSize({ width: w, height: h }); await pg.waitForTimeout(400);
+    const c = await pg.evaluate(() => { const k = ['ngBusca', 'ngVbox', 'ngFichas', 'ngPie', 'ngBotones', 'ngSalir', 'ngEsc', 'ngAtr'].map(i => [i, (i === 'ngAtr' ? document.querySelector('.maplibregl-ctrl-attrib') : $(i)).getBoundingClientRect()]).filter(x => x[1].width), mal = [], L = $('naveg').getBoundingClientRect();
+      k.forEach(([a, r], i) => { if (r.left < -1 || r.right > L.right + 1 || r.top < -1 || r.bottom > L.bottom + 1) mal.push(a + ' fuera'); k.slice(i + 1).forEach(([b, q]) => { if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) mal.push(a + '+' + b); }); });
+      document.querySelectorAll('#ngPie .n,#ngFichas .n,#ngVbox .n').forEach(e => { if (e.offsetWidth && e.scrollWidth > e.offsetWidth + 1) mal.push('corta ' + e.textContent); });
+      return { mal, nav: innerWidth > innerHeight || $('nav').getBoundingClientRect().top >= L.bottom - 1 }; });
+    pr('nada se tapa en ' + w + '×' + h, !c.mal.length && c.nav, c.mal.join(', '));
+  }
 
   console.log('\n■ las vueltas en barra (lo elegido)');
   const bar = await pg.evaluate(() => {
@@ -182,6 +220,8 @@ const pr = (n, c, det) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n
   pr('la barra es la opción por defecto en Ajustes', bar.porDefecto === 'barra', bar.porDefecto);
 
   console.log('\n■ volver atrás');
+  const sub = await pg.evaluate(() => { irA('ruta'); const a = [ng.abierto, vista]; document.querySelector('#nav [data-g=viaje]').click(); return a.concat(ng.abierto, document.querySelector('#nav .on').dataset.g); });
+  pr('desde el mapa se pasa a Rutas y viajes, y Viaje vuelve al mapa', sub[0] === false && sub[1] === 'ruta' && sub[2] === true && sub[3] === 'viaje', sub.join(' '));
   await pg.setViewportSize({ width: 412, height: 915 });
   await pg.evaluate(() => cerrarNaveg(false));
   await pg.waitForTimeout(400);

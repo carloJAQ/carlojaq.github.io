@@ -18,7 +18,7 @@ const pr = (n, c, d) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n +
     botonOn: document.querySelector('#nav button.on').dataset.g,
     primero: document.querySelector('#nav button').dataset.g, nBotones: document.querySelectorAll('#nav button').length }));
   pr('abre en Inicio', ini.vista === 'inicio' && ini.visible && ini.botonOn === 'manejar');
-  pr('es el primer botón de la barra', ini.primero === 'manejar' && ini.nBotones === 4, ini.nBotones + ' pestañas');
+  pr('es el primer botón de la barra', ini.primero === 'manejar' && ini.nBotones === 3, ini.nBotones + ' pestañas');
 
   console.log('\n■ cada recuadro lleva a su pestaña');
   const r = await pg.evaluate(async () => {
@@ -33,7 +33,7 @@ const pr = (n, c, d) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n +
   });
   r.forEach(([q, v]) => pr('el recuadro abre «' + q + '»', q === v, 'llegó a ' + v));
 
-  console.log('\n■ las cuatro pestañas');
+  console.log('\n■ las tres pestañas');
   const gr = await pg.evaluate(() => { const todas = [...document.querySelectorAll('.vista')].map(x => x.id.slice(2)), sin = todas.filter(v => !grupoDe(v)), malas = [];
     for (const v of todas) { irA(v); const on = [...document.querySelectorAll('.vista.on')].map(x => x.id); if (on.length !== 1 || on[0] !== 'v-' + v) malas.push(v); }
     irA('fallas'); irA('inicio'); document.querySelector('#nav [data-g=motor]').click(); const recuerda = vista; document.querySelector('#nav [data-g=motor]').click(); const vuelve = vista; irA('inicio');
@@ -51,11 +51,12 @@ const pr = (n, c, d) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n +
     return { vel: t('bnVelN'), marcha: document.querySelector('#mnMar .on').textContent, rpm: t('bnRpmN'), agua: t('bnAgua'), volt: t('bnVolt'),
       fuel: t('bnFuel'), fuelP: t('bnFuelP'), mez: t('bnMez'), mezP: t('bnMezP'), gasto: t('bnGasto'),
       km: t('bnKm'), rend: t('bnRend'), costo: t('bnCosto'), cut: t('bnCut'), velP: t('bnVelP'),
-      barra: +$('mnUso').getAttribute('stroke-dasharray').split(' ')[0],
+      barras: document.querySelectorAll('#mnBar .on').length, cambio: MN.cam[0].map(x => +x.classList.contains('on')).join(''), dig: MN.vel.map(d => d.map(x => +x.classList.contains('on')).join('')).join(' '),
       gastoU: t('bnGastoU') };
   });
   pr('velocidad y marcha', vivo.vel === '47' && vivo.marcha === '4', vivo.vel + ' km/h · ' + vivo.marcha);
-  pr('vueltas en el arco', vivo.rpm === '2.340' && Math.abs(vivo.barra / (Math.PI * 168) - 2340 / 6000) < 0.002, vivo.rpm + ' rpm');
+  pr('vueltas en la barra', vivo.rpm === '2.340' && vivo.barras === 12, vivo.rpm + ' rpm');
+  pr('los dígitos de los 90 marcan 47 en cuarta', vivo.dig === '0000000 0110011 1110000' && vivo.cambio === '0110011', vivo.dig);
   pr('dice si vas en el punto justo', vivo.velP === 'Vas en el punto justo', vivo.velP);
   pr('agua, batería y mezcla', vivo.agua === '87' && vivo.volt === '13,8' && vivo.mez === '+1,6', vivo.agua + ' °C · ' + vivo.volt + ' V · ' + vivo.mez + ' % (' + vivo.mezP + ')');
   pr('rendimiento instantáneo en km/L', vivo.gasto === '19,3' && vivo.gastoU === 'km/L', vivo.gasto + ' ' + vivo.gastoU + ' (2,44 L/h a 47 km/h)');
@@ -96,30 +97,29 @@ const pr = (n, c, d) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n +
   pr('sin códigos: «Todo bien» en verde', !/mal|tibio/.test(dtc.bien.cls) && dtc.bien.t === 'Todo bien', dtc.bien.d);
   pr('con códigos: rojo y los nombra', /mal/.test(dtc.malo.cls) && dtc.malo.t === '2 códigos guardados' && dtc.malo.d.includes('P0171'), dtc.malo.d);
 
-  console.log('\n■ el mapa chico');
-  const mp = await pg.evaluate(() => {
-    viaje.pts = [];
-    for (let i = 0; i < 40; i++) viaje.pts.push({ la: -33.44 + i * 0.0003, lo: -70.65 + i * 0.0002, d: 26,
-      L: i < 14 ? 0.0025 : i < 27 ? 0.0018 : 0.0012, t: Date.now() });
-    bn.mapaUlt = 0; bn.t = 0; bnPintar();
-    const c = $('bnMapaC'), x = c.getContext('2d');
-    const d = x.getImageData(0, 0, c.width, c.height).data;
-    const col = new Set();
-    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) col.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]);
-    return { alto: Math.round(c.getBoundingClientRect().height), colores: col.size,
-      verde: col.has('62,207,110'), amarillo: col.has('255,194,51'), rojo: col.has('255,90,78'),
-      titulo: $('bnMapaD').textContent };
-  });
-  pr('el mapa se dibuja y mantiene su alto', mp.alto === 168, mp.alto + ' px');
-  pr('pinta el camino por lo que gastaste', mp.verde && mp.amarillo && mp.rojo, mp.colores + ' colores distintos');
-
-  console.log('\n■ el botón Navegar no se traga el toque del recuadro');
-  const nv = await pg.evaluate(() => { $('bnNavegar').click(); const r = { abierto: ng.abierto, vista }; cerrarNaveg(true); return r; });
-  pr('abre Navegar sin irse a la pestaña Ruta', nv.abierto === true && nv.vista === 'inicio');
+  console.log('\n■ graba apenas se conecta');
+  const g = await pg.evaluate(async () => {
+    pararDemo(); viaje.activo = false; viaje.noSolo = false; clearInterval(gpsDemoT);
+    const reloj = Date.now, base = reloj(); let k = 0; Date.now = () => base + k * 1000;
+    const s = { v: 36, rpm: 2000, g: 3, ect: 80, map: 40, baro: 100, purga: 0, adv: 10, load: 30, pw: 3, volt: 13.8, fuel: 50, lh: 2, t: 0 };
+    for (k = 0; k < 40; k++) grabarLectura({ ...s, t: k * 1000 }, new Uint8Array([1, 2]));
+    const rec = $('mnRec').textContent; await grabarBajar();
+    const f = (await DB.op('lecturas', 'readonly', o => o.getAll(grRango(GR.id)))).flatMap(x => x.filas).length, ses = (await DB.todos('sesiones')).find(x => x.id === GR.id);
+    irA('ruta'); await grabarListar(); const filas = document.querySelectorAll('#grLista [data-gr]').length; irA('inicio');
+    // el viaje: parte con el motor andando y no vuelve a partir si lo terminas tú
+    let w = 0; const gp = navigator.geolocation, orig = gp.watchPosition; gp.watchPosition = () => ++w;
+    viajeAuto({ ...s, rpm: 0, v: 0 }); const apagado = viaje.activo; viajeAuto(s); const parte = viaje.activo && viaje.solo;
+    errorGps({ code: 1, message: 'x' }); const sinPermiso = !viaje.activo && !$('mBt').classList.contains('on'); viajeAuto(s); const insiste = viaje.activo;
+    gp.watchPosition = orig; Date.now = reloj; const id = GR.id; GR.id = 0; await grabarBorrar(id); const quedan = (await DB.todos('sesiones')).length;
+    return { rec, f, km: ses.km, filas, apagado, parte, sinPermiso, insiste, porDefecto: $('autoViaje').value, quedan }; });
+  pr('guarda en el teléfono una lectura por segundo', g.f === 40 && g.rec === 'REC 0:39' && Math.abs(g.km - 0.39) < 0.02, g.f + ' lecturas · ' + g.rec + ' · ' + g.km.toFixed(2) + ' km');
+  pr('sale en Rutas y viajes y se puede borrar', g.filas === 1 && g.quedan === 0);
+  pr('el viaje parte solo con el motor andando', g.porDefecto === 'si' && !g.apagado && g.parte);
+  pr('sin permiso de ubicación no interrumpe ni insiste', g.sinPermiso && !g.insiste);
 
   console.log('\n■ global');
   await pg.evaluate(() => { cur = { v: 47, rpm: 2340, g: 4, ect: 87, fuel: 59, volt: 13.8, lh: 2.44, stft: 0.8, ltft: 0.8, t: performance.now() };
-    guardarAj('dtcUlt', JSON.stringify({ n: 0, cods: [], t: Date.now() - 120000 })); bn.t = 0; bn.mapaUlt = 0; bnPintar(); });
+    guardarAj('dtcUlt', JSON.stringify({ n: 0, cods: [], t: Date.now() - 120000 })); bn.t = 0; bnPintar(); });
   await pg.waitForTimeout(600);
   await pg.screenshot({ path: require('path').resolve(require('os').tmpdir(), 'inicio.png'), fullPage: true });
   pr('ninguna excepción ni error en la página', errs.length === 0, errs.slice(0, 2).join(' | '));
