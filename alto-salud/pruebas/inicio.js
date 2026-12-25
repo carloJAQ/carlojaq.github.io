@@ -51,12 +51,12 @@ const pr = (n, c, d) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n +
     return { vel: t('bnVelN'), marcha: document.querySelector('#mnMar .on').textContent, rpm: t('bnRpmN'), agua: t('bnAgua'), volt: t('bnVolt'),
       fuel: t('bnFuel'), fuelP: t('bnFuelP'), mez: t('bnMez'), mezP: t('bnMezP'), gasto: t('bnGasto'),
       km: t('bnKm'), rend: t('bnRend'), costo: t('bnCosto'), cut: t('bnCut'), velP: t('bnVelP'),
-      barras: document.querySelectorAll('#mnBar .on').length, cambio: MN.cam[0].map(x => +x.classList.contains('on')).join(''), dig: MN.vel.map(d => d.map(x => +x.classList.contains('on')).join('')).join(' '),
+      agV: parseFloat($('mnAgV').style.transform.slice(7)), agR: parseFloat($('mnAgR').style.transform.slice(7)), dig: MN.vel.map(d => d.map(x => +x.classList.contains('on')).join('')).join(' '),
       gastoU: t('bnGastoU') };
   });
   pr('velocidad y marcha', vivo.vel === '47' && vivo.marcha === '4', vivo.vel + ' km/h · ' + vivo.marcha);
-  pr('vueltas en la barra', vivo.rpm === '2.340' && vivo.barras === 12, vivo.rpm + ' rpm');
-  pr('los dígitos de los 90 marcan 47 en cuarta', vivo.dig === '0000000 0110011 1110000' && vivo.cambio === '0110011', vivo.dig);
+  pr('la aguja de las vueltas', vivo.rpm === '2.340' && Math.abs(vivo.agR - 2340 / 7000 * 270) < 0.1, vivo.rpm + ' rpm');
+  pr('la aguja y la pantallita marcan 47', Math.abs(vivo.agV - 47 / 160 * 270) < 0.1 && vivo.dig === '0000000 0110011 1110000', vivo.agV + '°');
   pr('dice si vas en el punto justo', vivo.velP === 'Vas en el punto justo', vivo.velP);
   pr('agua, batería y mezcla', vivo.agua === '87' && vivo.volt === '13,8' && vivo.mez === '+1,6', vivo.agua + ' °C · ' + vivo.volt + ' V · ' + vivo.mez + ' % (' + vivo.mezP + ')');
   pr('rendimiento instantáneo en km/L', vivo.gasto === '19,3' && vivo.gastoU === 'km/L', vivo.gasto + ' ' + vivo.gastoU + ' (2,44 L/h a 47 km/h)');

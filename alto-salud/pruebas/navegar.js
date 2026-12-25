@@ -101,7 +101,7 @@ const pr = (n, c, det) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n
   console.log('\n■ abrir el mapa de verdad');
   await pg.evaluate(() => {
     // el viaje arranca como lo deja iniciarViaje(), sin pedirle el GPS al navegador
-    viaje.altBuf = viaje.altBuf || []; Object.assign(viaje, { activo: true, id: Date.now(), dist: 500, distDet: 0, L: 0.03, cutT: 0, enrT: 0, movT: 60,
+    Object.assign(viaje, nuevoViaje(true), { pts: viaje.pts, ult: viaje.ult, activo: true, id: Date.now(), dist: 500, distDet: 0, L: 0.03, cutT: 0, enrT: 0, movT: 60,
       pend: { L: 0, cut: 0, t: 0, d: 0 }, prevAuto: null, conAuto: true, bruscas: 0, frenadas: 0, paradas: 0, ralT: 0, ralL: 0, fixes: 5 });
     abrirNaveg();
   });

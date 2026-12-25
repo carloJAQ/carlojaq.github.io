@@ -316,18 +316,17 @@ body.claro .btn.pri{background:#182024;border-color:#182024;box-shadow:none;colo
 body.claro nav{background:var(--card);border-color:var(--line)}
 body.claro nav button.on{color:var(--ink);text-shadow:none}body.claro nav button.on b{color:var(--sel);background:none;border-color:transparent;box-shadow:none;filter:none}body.claro nav button.on svg{filter:none}body.claro nav button.on::before{background:var(--sel);box-shadow:none}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
-/* Tablero digital de los 90: panel ahumado, dígitos fluorescentes y luces de cambio */
-#mnArco{position:relative;max-width:440px;margin:0 auto;border-radius:16px 16px 26px 26px;background:linear-gradient(180deg,#1b1e20,#050708 16%,#07100f 78%,#111416);border:2px solid #34393b;box-shadow:inset 0 0 0 3px #0a0c0d,inset 0 0 26px rgba(40,210,190,.10),0 4px 12px rgba(0,0,0,.28);padding:8px 10px 11px}
+/* Tablero de los 90: relojes de aguja y pantallitas LCD, con los colores del fondo de día y de noche */
+#mnArco{--cara:#101113;--aro:#3a3d42;--lcd:#2a2d32;--agu:#ff5a4e;position:relative;max-width:440px;margin:0 auto;padding:4px 6px 6px}
+body.claro #mnArco{--cara:#f5f8f5;--aro:#b9c2bc;--lcd:#cdd6cd;--agu:#b3382f}
 #mnArco svg{display:block;width:100%}
-#mnSvg .s{fill:#123634}#mnSvg .s.on{fill:#6ff7e4}#mnSvg .c .s{fill:#3a2609}#mnSvg .c .s.on{fill:#ffb02e}
-#mnSvg .r{fill:#123634}#mnSvg .r.v{fill:#153d1c}#mnSvg .r.x{fill:#451510}#mnSvg .r.on{fill:#6ff7e4}#mnSvg .r.v.on{fill:#7dff5c}#mnSvg .r.x.on{fill:#ff4632}
-#mnSvg .g{filter:drop-shadow(0 0 3px rgba(90,240,220,.45))}#mnSvg .c{filter:drop-shadow(0 0 3px rgba(255,170,40,.5))}
-#mnSvg text{font-family:TbF,system-ui,sans-serif;font-weight:700;fill:#9fc9c3}
-#mnMar{display:flex;justify-content:space-between;gap:6px;margin:7px 6px 0}
-#mnMar b{flex:1;height:32px;line-height:32px;text-align:center;border-radius:5px;font:italic 800 18px/32px TbF,system-ui,sans-serif;background:#17130b;color:#8d7a55;border:1px solid #2b2415}
-#mnMar b.on{background:#ffb02e;color:#1a1000;border-color:#ffd58a;box-shadow:0 0 12px rgba(255,170,40,.65)}
-#mnRec{position:absolute;right:20px;top:14px;font:700 12.5px/1 system-ui,Roboto,sans-serif;color:#ff7a6b;font-variant-numeric:tabular-nums}
-#mnRec.on::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff4632;margin-right:6px;box-shadow:0 0 7px #ff4632}
+#mnSvg text{font-family:TbF,system-ui,sans-serif;font-weight:700;fill:var(--ink)}#mnSvg .t2{fill:var(--ink2)}
+#mnSvg .cara{fill:var(--cara);stroke:var(--aro);stroke-width:2.5}#mnSvg .mk{stroke:var(--ink)}#mnSvg .lcd{fill:var(--lcd);stroke:var(--aro);stroke-width:1.5}
+#mnSvg .s{fill:var(--ink);opacity:.06}#mnSvg .s.on{opacity:1}
+#mnSvg .ag{transition:transform .4s linear}#mnSvg .ag path{stroke:var(--agu)}#mnSvg .eje{fill:var(--ink);stroke:var(--aro);stroke-width:1.5}#mnSvg .pal{stroke:var(--aro);stroke-width:3;stroke-linecap:round}
+#mnMar circle{fill:var(--cara);stroke:var(--aro);stroke-width:1.5}#mnSvg #mnMar text{fill:var(--ink2)}#mnMar .on circle{fill:var(--sel);stroke:var(--sel)}#mnSvg #mnMar .on text{fill:#fff}
+#mnRec{position:absolute;right:16px;top:11px;font:700 12.5px/1 system-ui,Roboto,sans-serif;color:var(--bad);font-variant-numeric:tabular-nums}
+#mnRec.on::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-right:6px}
 #bnVelP{max-width:520px;margin:8px auto 4px;min-height:25px;text-align:center;font-size:18px;font-weight:700;line-height:1.3}
 #mnEsc{position:relative;height:270px;max-width:820px;margin:0 auto}
 #mnEsc.sin3d{height:120px}
@@ -345,7 +344,7 @@ body.claro nav button.on{color:var(--ink);text-shadow:none}body.claro nav button
 #mnSeg{margin:8px auto 9px;max-width:820px}
 @media (orientation:landscape) and (max-height:560px){
   #v-inicio.on{columns:auto!important;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:14px;align-items:start}
-  #mnArco{grid-area:1/1/3/2;width:100%;max-width:340px;padding:5px 8px 8px}#mnMar b{height:26px;line-height:26px}#mnMar{margin-top:4px}#bnVelP{grid-area:3/1;font-size:16px}
+  #mnArco{grid-area:1/1/3/2;width:100%;max-width:340px;padding:0}#bnVelP{grid-area:3/1;font-size:16px}
   #mnEsc{grid-area:1/2/3/3;height:100%;min-height:200px;width:100%}#mnSeg{grid-area:3/2;width:100%;margin:6px 0}
   #v-inicio .bnGrid,#v-inicio .bnNota{grid-column:1/3;width:100%;max-width:none}
 }
@@ -491,9 +490,8 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
 <!-- ================= EN VIVO ================= -->
 <section class="vista on" id="v-inicio">
   <div id="mnArco">
-    <svg viewBox="0 0 400 236" aria-hidden="true" id="mnSvg"></svg>
+    <svg viewBox="0 0 400 262" aria-hidden="true" id="mnSvg"></svg>
     <div id="mnRec"></div>
-    <div id="mnMar"><b>N</b><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b></div>
     <p class="oculto"><b id="bnVelN">0</b> km/h, <b id="bnRpmN">–</b> rpm</p>
   </div>
   <div id="bnVelP">Conecta el escáner para ver el auto en vivo</div>
@@ -5379,33 +5377,43 @@ function bnPintar() {
   $('bnPuntT').textContent = !viaje.activo ? 'Sin viaje en curso' : pt == null ? 'Midiendo…' : pt >= 70 ? 'manejando bien' : pt >= 45 ? 'se puede mejorar' : 'manejando caro';
   bnChips();
 }
-// ---- Alto: tablero digital de los 90, marchas, el auto en la ruta y el clima
-const MN = { max: 6000, barras: [], vel: [], cam: [], rpm: [] };
+// ---- Alto: relojes de los 90, palanca de cambios, el auto en la ruta y el clima
+const MN = { max: 7000, vmax: 160, vel: [], rpm: [] };
 { // dígito de siete segmentos: a arriba, b c derecha, d abajo, e f izquierda, g al medio
   const dig = (x, y, w, h, t, lista) => { const g = t * .08, m = h / 2, H = (px, py) => 'M' + (px + g + t / 2) + ',' + py + 'l' + t / 2 + ',' + -t / 2 + 'H' + (px + w - g - t) + 'l' + t / 2 + ',' + t / 2 + 'l' + -t / 2 + ',' + t / 2 + 'H' + (px + g + t) + 'z',
       V = (px, py, l) => 'M' + px + ',' + (py + g) + 'l' + t / 2 + ',' + t / 2 + 'V' + (py + l - g - t / 2) + 'l' + -t / 2 + ',' + t / 2 + 'l' + -t / 2 + ',' + -t / 2 + 'V' + (py + g + t / 2) + 'z', z = t / 2;
     lista.push(lista.length); return '<g transform="translate(' + x + ',' + y + ') skewX(-7)">' + [H(0, z), V(w - z, z, m - z), V(w - z, m, m - z), H(0, h - z), V(z, m, m - z), V(z, z, m - z), H(0, m)].map(d => '<path class="s" d="' + d + '"/>').join('') + '</g>'; };
-  let h = '', b = '', z0 = 0, z1 = 0;
+  let z0 = 0, z1 = 0;
   for (let x = 1000; x < 5000; x += 20) if (Math.abs(ecoPos(x) - 0.5) <= 0.10) { z0 = z0 || x; z1 = x; }   // la misma zona verde del tablero
-  for (let i = 0; i < 30; i++) { const rp = i * 200 + 100, u = i / 29, y = 78 - 46 * Math.pow(u, .62), al = 13 + 13 * u;
-    b += '<path class="r' + (rp >= 5500 ? ' x' : rp >= z0 && rp <= z1 ? ' v' : '') + '" d="M' + (14 + i * 12.4).toFixed(1) + ',' + y.toFixed(1) + 'h9.600l-1.500,' + al.toFixed(1) + 'h-9.600z"/>'; }
-  for (let k = 0; k <= 6; k++) { const u = Math.min(1, k * 5 / 29); h += '<text x="' + (14 + k * 62 + (k === 6 ? -3 : 4)).toFixed(0) + '" y="' + (78 - 46 * Math.pow(u, .62) + 13 + 13 * u + 14).toFixed(0) + '" font-size="12" text-anchor="middle">' + k + '</text>'; }
-  h += '<text x="14" y="18" font-size="12">RPM ×1000</text><g class="g" id="mnBar">' + b + '</g>';
-  h += '<g class="c">' + dig(34, 128, 44, 82, 11, MN.cam) + '</g><text x="20" y="231" font-size="13">CAMBIO</text>';
-  h += '<g class="g" id="mnVel">' + [0, 1, 2].map(i => dig(134 + i * 66, 108, 54, 104, 14, MN.vel)).join('') + '</g><text x="330" y="211" font-size="17" font-style="italic">km/h</text>';
-  h += '<g class="g" id="mnRpm">' + [0, 1, 2, 3].map(i => dig(327 + i * 15, 128, 11, 21, 3, MN.rpm)).join('') + '</g><text x="330" y="165" font-size="12">rpm</text>';
-  h += '<g transform="translate(128,224)"><path d="M0,0h190l-3,3h-190z" fill="#1aa7a0"/><path d="M-4,4.500h190l-3,3h-190z" fill="#d6337c"/><path d="M-8,9h190l-3,3h-190z" fill="#f2b705"/></g>';
+  const P = (cx, cy, r, u) => { const a = (135 + 270 * u) * Math.PI / 180; return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1); };
+  const arco = (cx, cy, r, a, b, c, w) => '<path d="M' + P(cx, cy, r, a) + 'A' + r + ',' + r + ' 0 ' + (b - a > 2 / 3 ? 1 : 0) + ' 1 ' + P(cx, cy, r, b) + '" fill="none" stroke="' + c + '" stroke-width="' + w + '"/>';
+  // esfera con n marcas; cada «paso» marcas lleva una larga y su número
+  const esfera = (cx, cy, r, n, paso, num, fs, extra) => { let t = '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" class="cara"/>' + extra;
+    for (let i = 0; i <= n; i++) { const g = i % paso === 0, u = i / n; t += '<path d="M' + P(cx, cy, r - 7, u) + 'L' + P(cx, cy, r - (g ? 20 : 13), u) + '" class="mk" stroke-width="' + (g ? 2.8 : 1.3) + '"/>';
+      if (g) { const [x, y] = P(cx, cy, r - 20 - fs * .85, u).split(','); t += '<text x="' + x + '" y="' + (+y + fs * .36).toFixed(1) + '" font-size="' + fs + '" text-anchor="middle">' + num(i) + '</text>'; } }
+    return t; };
+  // la aguja se dibuja apuntando al cero y gira hasta 270°
+  const aguja = (id, cx, cy, l, w) => { const p = P(0, 0, l, 0), q = P(0, 0, -l * .2, 0); return '<g transform="translate(' + cx + ',' + cy + ')"><g class="ag" id="' + id + '"><path d="M' + q + 'L' + p + '" stroke-width="' + w + '" stroke-linecap="round"/></g><circle r="' + w * 2.9 + '" class="eje"/></g>'; };
+  const lcd = (x, y, w, h) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="3" class="lcd"/>';
+  const T = [84, 106, 76], V = [276, 142, 115];
+  let h = '<text x="12" y="17" font-size="14" font-style="italic">Alto 800</text><g transform="translate(92,8)"><path d="M0,0h26l-3,3h-26z" fill="var(--sel)"/><path d="M-4,4.500h26l-3,3h-26z" fill="var(--mnV)"/><path d="M-8,9h26l-3,3h-26z" fill="var(--mnX)"/></g>';
+  h += esfera(...T, 14, 2, i => i / 2, 15, arco(T[0], T[1], 66, z0 / 7000, z1 / 7000, 'var(--mnV)', 6) + arco(T[0], T[1], 66, 5500 / 7000, 1, 'var(--mnX)', 6)) + '<text x="84" y="88" font-size="8.500" text-anchor="middle" class="t2">RPM ×1000</text>';
+  h += esfera(...V, 32, 4, i => i * 5, 18, '') + '<text x="276" y="108" font-size="13" text-anchor="middle" font-style="italic" class="t2">km/h</text>';
+  h += lcd(61, 145, 46, 18) + '<g id="mnRpm">' + [0, 1, 2, 3].map(i => dig(66 + i * 10, 148, 7.5, 12, 1.9, MN.rpm)).join('') + '</g>';
+  h += lcd(238, 192, 76, 42) + '<g id="mnVel">' + [0, 1, 2].map(i => dig(247 + i * 22, 197, 17, 32, 4.2, MN.vel)).join('') + '</g>';
+  h += aguja('mnAgR', T[0], T[1], 56, 3) + aguja('mnAgV', V[0], V[1], 94, 4);
+  // los cambios como van en la perilla de la palanca
+  h += '<path d="M42,201V247M84,201V247M126,201V238M42,224H126" class="pal"/><g id="mnMar">' + [['N', 84, 224], [1, 42, 201], [2, 42, 247], [3, 84, 201], [4, 84, 247], [5, 126, 201]].map(([t, x, y]) => '<g><circle cx="' + x + '" cy="' + y + '" r="' + (t === 'N' ? 9.500 : 11.500) + '"/><text x="' + x + '" y="' + (y + (t === 'N' ? 4 : 5)) + '" font-size="' + (t === 'N' ? 11 : 14) + '" text-anchor="middle">' + t + '</text></g>').join('') + '</g><text x="126" y="252" font-size="12" text-anchor="middle" class="t2">R</text>';
   $('mnSvg').innerHTML = h;
-  MN.barras = [...$('mnBar').children]; const G = q => [...$('mnSvg').querySelectorAll(q)].map(g => [...g.children]);
-  MN.cam = G('.c>g'); MN.vel = G('#mnVel>g'); MN.rpm = G('#mnRpm>g'); }
+  const G = q => [...$('mnSvg').querySelectorAll(q)].map(g => [...g.children]); MN.vel = G('#mnVel>g'); MN.rpm = G('#mnRpm>g'); }
 const MN_SEG = { 0: 63, 1: 6, 2: 91, 3: 79, 4: 102, 5: 109, 6: 125, 7: 7, 8: 127, 9: 111, N: 84, '-': 64, ' ': 0 };
 function mnDigitos(l, t) { t = String(t).padStart(l.length).slice(-l.length); l.forEach((d, i) => d.forEach((p, k) => p.classList.toggle('on', !!(MN_SEG[t[i]] >> k & 1)))); }
 function mnPintar(s) {
-  const n = s ? Math.round(Math.min(MN.max, s.rpm) / 200) : 0, vg = viaje.ult && viaje.ult.vg != null ? viaje.ult.vg : null;
-  MN.barras.forEach((b, i) => b.classList.toggle('on', i < n));
-  mnDigitos(MN.vel, s ? Math.round(s.v) : vg != null ? Math.round(vg) : '--'); mnDigitos(MN.cam, s ? s.g || 'N' : '-'); mnDigitos(MN.rpm, s ? Math.round(s.rpm / 10) * 10 : '----');
-  $('mnMar').querySelectorAll('b').forEach((b, i) => b.classList.toggle('on', !!s && i === (s.g || 0)));
-  if (window.escena3d) escena3d.v = s ? s.v : vg || 0;
+  const vg = viaje.ult && viaje.ult.vg != null ? viaje.ult.vg : null, v = s ? s.v : vg, gira = (id, u) => { $(id).style.transform = 'rotate(' + (270 * clamp(u, 0, 1)).toFixed(1) + 'deg)'; };
+  gira('mnAgV', (v || 0) / MN.vmax); gira('mnAgR', s ? s.rpm / MN.max : 0);
+  mnDigitos(MN.vel, v != null ? Math.round(v) : '--'); mnDigitos(MN.rpm, s ? Math.round(s.rpm / 10) * 10 : '----');
+  [...$('mnMar').children].forEach((b, i) => b.classList.toggle('on', !!s && i === (s.g || 0)));
+  if (window.escena3d) escena3d.v = v || 0;
 }
 const CLIMAS = c => c <= 1 ? ['despejado', 'Despejado'] : c <= 3 ? ['nublado', c === 2 ? 'Parcial' : 'Nublado'] : c <= 48 ? ['niebla', 'Niebla'] : c <= 57 ? ['llovizna', 'Llovizna'] :
   c <= 67 || (c >= 80 && c <= 82) ? ['lluvia', 'Lluvia'] : c <= 77 || c === 85 || c === 86 ? ['nieve', 'Nieve'] : ['lluvia', 'Tormenta'];
