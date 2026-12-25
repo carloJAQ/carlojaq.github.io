@@ -24,7 +24,8 @@ async function pagina(nombre, { sim = true, hash = '' } = {}) {
   const ctx = await browser.newContext(TELEFONO);
   const p = await ctx.newPage();
   p.on('pageerror', e => erroresPagina.push(nombre + ': ' + e.message));
-  p.on('console', m => { if (m.type() === 'error') erroresPagina.push(nombre + ' (console): ' + m.text()); });
+  // abriendo el archivo directo, Chrome no deja leer el modelo 3D: en la web sí carga (ver manejar.js)
+  p.on('console', m => { if (m.type() === 'error' && !/alto-gl2\.glb|net::ERR_FAILED/.test(m.text())) erroresPagina.push(nombre + ' (console): ' + m.text()); });
   if (sim) await p.addInitScript({ content: SIM });
   await p.goto(PAGINA + hash);
   p._ctx = ctx;
@@ -78,7 +79,7 @@ ESC.principal = async () => {
     `pantalla ${ui.rpm} rpm ${ui.ect} °C ${ui.volt} V ${ui.vel} km/h · motor ${Math.round(ui.simRpm)} rpm ${ui.simEct.toFixed(1)} °C`);
   let cr = await corruptas(p);
   chk(E, 'ninguna lectura con datos corridos', cr.n === 0, cr.n + ' de ' + cr.total);
-  await p.evaluate(() => document.querySelector('#nav button[data-v="vivo"]').click());
+  await p.evaluate(() => irA('vivo'));
   await p.waitForTimeout(300);
   const cv = await p.evaluate(() => { const c = document.getElementById('cVivo'); return { css: Math.round(c.getBoundingClientRect().height), px: c.height, dpr: devicePixelRatio, doc: document.documentElement.scrollHeight }; });
   chk(E, 'el gráfico «Últimos 60 s» mantiene su alto (190 px) en pantalla con devicePixelRatio ' + cv.dpr, cv.css === 190 && cv.px <= Math.ceil(190 * cv.dpr), `alto en pantalla ${cv.css} px · lienzo ${cv.px} px · página ${cv.doc} px`);
@@ -96,7 +97,7 @@ ESC.principal = async () => {
 
   // 4. códigos de falla
   E = 'códigos de falla';
-  await p.click('#nav button[data-v=fallas]');
+  await p.evaluate(() => irA('fallas'));
   const nd = await lect(p), td = Date.now();
   await p.click('#bLeerDtc');
   const okD = await esperar(p, () => /P0171/.test(document.getElementById('dtcRes').textContent), null, 10000);
@@ -110,7 +111,7 @@ ESC.principal = async () => {
 
   // 5. prueba 0-100
   E = '0 a 100';
-  await p.click('#nav button[data-v=acel]');
+  await p.evaluate(() => irA('acel'));
   await p.click('#segModo button[data-m="0100"]');
   await p.evaluate(() => { // registro "verdadero" del motor simulado para comparar
     window.__verdad = []; setInterval(() => __ediag.sim && __verdad.push([performance.now(), __ediag.sim.v]), 10);
@@ -136,12 +137,12 @@ ESC.principal = async () => {
 
   // 6. Salud y Bytes
   E = 'pestañas';
-  await p.click('#nav button[data-v=salud]');
+  await p.evaluate(() => irA('salud'));
   await p.waitForTimeout(300);
   const nChk = await p.evaluate(() => document.querySelectorAll('#checks .chk').length);
   chk(E, 'Salud muestra el chequeo', nChk >= 8, nChk + ' ítems');
   await cap(p, 'salud');
-  await p.click('#nav button[data-v=bytes]');
+  await p.evaluate(() => irA('bytes'));
   await p.waitForTimeout(300);
   await p.click('.b[data-i="42"]');
   const cuentas = new Set();
@@ -316,7 +317,7 @@ ESC.demo = async () => {
   await p.waitForTimeout(3000);
   const n1 = await lect(p);
   chk(E, 'corre sin escáner (~4 lecturas/s)', /demo/i.test(await est(p)) && (n1 - n0) / 3 >= 3, `${((n1 - n0) / 3).toFixed(1)} lecturas/s · ${await est(p)} · ${await p.textContent('#xRpm')} rpm`);
-  await p.click('#nav button[data-v=fallas]'); await p.click('#bLeerDtc');
+  await p.evaluate(() => irA('fallas')); await p.click('#bLeerDtc');
   chk(E, 'códigos de ejemplo', /P0171/.test(await p.textContent('#dtcRes')));
   await p.click('#bAj'); await p.click('#bDemo');
   const n2 = await lect(p); await p.waitForTimeout(600);

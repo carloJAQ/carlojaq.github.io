@@ -15,23 +15,31 @@ const pr = (n, c, d) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n +
 
   console.log('\n■ es la pantalla con que parte la app');
   const ini = await pg.evaluate(() => ({ vista, visible: $('v-inicio').classList.contains('on'),
-    botonOn: document.querySelector('#nav button.on').dataset.v,
-    primero: document.querySelector('#nav button').dataset.v, nBotones: document.querySelectorAll('#nav button').length }));
-  pr('abre en Inicio', ini.vista === 'inicio' && ini.visible && ini.botonOn === 'inicio');
-  pr('es el primer botón de la barra', ini.primero === 'inicio', ini.nBotones + ' pestañas');
+    botonOn: document.querySelector('#nav button.on').dataset.g,
+    primero: document.querySelector('#nav button').dataset.g, nBotones: document.querySelectorAll('#nav button').length }));
+  pr('abre en Inicio', ini.vista === 'inicio' && ini.visible && ini.botonOn === 'manejar');
+  pr('es el primer botón de la barra', ini.primero === 'manejar' && ini.nBotones === 4, ini.nBotones + ' pestañas');
 
   console.log('\n■ cada recuadro lleva a su pestaña');
   const r = await pg.evaluate(async () => {
     const out = [];
-    for (const [sel, destino] of [['#bnEstado', 'fallas'], ['#bnVel', 'vivo'], ['.bnViaje', 'ruta']]) {
-      document.querySelector('#nav button[data-v="inicio"]').click();
+    for (const [sel, destino] of [['#bnEstado', 'fallas'], ['#mnSeg [data-v=vivo]', 'vivo'], ['.bnViaje', 'ruta']]) {
+      irA('inicio');
       document.querySelector(sel).click();
       out.push([destino, vista]);
     }
-    document.querySelector('#nav button[data-v="inicio"]').click();
+    irA('inicio');
     return out;
   });
   r.forEach(([q, v]) => pr('el recuadro abre «' + q + '»', q === v, 'llegó a ' + v));
+
+  console.log('\n■ las cuatro pestañas');
+  const gr = await pg.evaluate(() => { const todas = [...document.querySelectorAll('.vista')].map(x => x.id.slice(2)), sin = todas.filter(v => !grupoDe(v)), malas = [];
+    for (const v of todas) { irA(v); const on = [...document.querySelectorAll('.vista.on')].map(x => x.id); if (on.length !== 1 || on[0] !== 'v-' + v) malas.push(v); }
+    irA('fallas'); irA('inicio'); document.querySelector('#nav [data-g=motor]').click(); const recuerda = vista; document.querySelector('#nav [data-g=motor]').click(); const vuelve = vista; irA('inicio');
+    return { sin, malas, recuerda, vuelve, n: todas.length }; });
+  pr('todas las pantallas siguen a mano', !gr.sin.length && !gr.malas.length, gr.n + ' pantallas');
+  pr('vuelve a la última de cada grupo, y otro toque va a la primera', gr.recuerda === 'fallas' && gr.vuelve === 'salud');
 
   console.log('\n■ con el auto conectado');
   const vivo = await pg.evaluate(() => {
@@ -40,19 +48,17 @@ const pr = (n, c, d) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n +
       pend: { L: 0, cut: 0, t: 0, d: 0 }, conAuto: true, bruscas: 1, frenadas: 2, paradas: 3, ralT: 20, ralL: 0.01 });
     bn.t = 0; bnPintar();
     const t = id => $(id).textContent;
-    return { vel: t('bnVelN'), marcha: t('bnMarcha'), rpm: t('bnRpmN'), agua: t('bnAgua'), volt: t('bnVolt'),
+    return { vel: t('bnVelN'), marcha: document.querySelector('#mnMar .on').textContent, rpm: t('bnRpmN'), agua: t('bnAgua'), volt: t('bnVolt'),
       fuel: t('bnFuel'), fuelP: t('bnFuelP'), mez: t('bnMez'), mezP: t('bnMezP'), gasto: t('bnGasto'),
       km: t('bnKm'), rend: t('bnRend'), costo: t('bnCosto'), cut: t('bnCut'), velP: t('bnVelP'),
-      barra: $('bnRpmBarra').innerHTML.includes('<svg'),
-      barraSinNumero: !/font-size="17"/.test($('bnRpmBarra').innerHTML),
+      barra: +$('mnUso').getAttribute('stroke-dasharray').split(' ')[0],
       gastoU: t('bnGastoU') };
   });
-  pr('velocidad y marcha', vivo.vel === '47' && vivo.marcha === '4ª', vivo.vel + ' km/h · ' + vivo.marcha);
-  pr('vueltas en barra, igual que en Navegar', vivo.rpm === '2.340' && vivo.barra, vivo.rpm + ' rpm');
+  pr('velocidad y marcha', vivo.vel === '47' && vivo.marcha === '4', vivo.vel + ' km/h · ' + vivo.marcha);
+  pr('vueltas en el arco', vivo.rpm === '2.340' && Math.abs(vivo.barra / (Math.PI * 168) - 2340 / 6000) < 0.002, vivo.rpm + ' rpm');
   pr('dice si vas en el punto justo', vivo.velP === 'Vas en el punto justo', vivo.velP);
   pr('agua, batería y mezcla', vivo.agua === '87' && vivo.volt === '13,8' && vivo.mez === '+1,6', vivo.agua + ' °C · ' + vivo.volt + ' V · ' + vivo.mez + ' % (' + vivo.mezP + ')');
-  pr('gasto instantáneo en L/100', vivo.gasto === '5,2' && vivo.gastoU === 'L/100 km', vivo.gasto + ' ' + vivo.gastoU + ' (2,44 L/h a 47 km/h)');
-  pr('la barra no repite el número que ya va grande arriba', vivo.barraSinNumero);
+  pr('rendimiento instantáneo en km/L', vivo.gasto === '19,3' && vivo.gastoU === 'km/L', vivo.gasto + ' ' + vivo.gastoU + ' (2,44 L/h a 47 km/h)');
   pr('bencina con cuánto alcanza', vivo.fuel === '59' && /Alcanza para unos \d+ km/.test(vivo.fuelP), vivo.fuel + ' % · ' + vivo.fuelP);
   pr('resumen del viaje', vivo.km === '12,4' && /km\/L/.test(vivo.rend) && vivo.costo.startsWith('$') && vivo.cut !== '–',
     vivo.km + ' km · ' + vivo.rend + ' · ' + vivo.costo + ' · sin gastar ' + vivo.cut);

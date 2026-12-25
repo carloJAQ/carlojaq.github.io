@@ -59,7 +59,7 @@ const FUN = ['procesar', 'pintarVivo', 'dibujarTodo', 'grafVivo', 'pintarBytes',
   const met = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(m => [m.name, m.value]));
   const res = {};
   for (const v of ['vivo', 'bytes', 'salud']) {
-    await p.click(`#nav button[data-v=${v}]`);
+    await p.evaluate(x => irA(x), v);
     if (v === 'bytes') { await p.click('.b[data-i="52"]'); }
     await p.waitForTimeout(300);
     await reset();
@@ -75,7 +75,7 @@ const FUN = ['procesar', 'pintarVivo', 'dibujarTodo', 'grafVivo', 'pintarBytes',
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 
   // ---- 3) hasta el tope del registro (60000 lecturas ≈ 4 h 10 min) ----
-  await p.click('#nav button[data-v=vivo]');
+  await p.evaluate(() => irA('vivo'));
   if (!SIN4H) await p.evaluate(async () => { for (let i = 0; i < 52800; i++) { const [d, t] = __gen(); procesar(d, t); if (i % 1000 === 0) await new Promise(r => setTimeout(r)); } });
   const h4 = await heap();
   await b.close();

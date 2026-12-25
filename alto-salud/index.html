@@ -321,6 +321,48 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 
 /* ================= Inicio: todo de un vistazo ================= */
 #v-inicio{padding:0}
+:root{--mnR:#26292f;--mnU:#8d949f;--mnV:#3ecf6e;--mnX:#e0463c;--sel:#e32626}
+body.claro{--bg:#e0e5e1;--card:#f5f8f5;--card2:#e8ede9;--line:#cfd6d1;--ink:#182024;--ink2:#4d585c;--ink3:#6b7579;--ok:#2f7d4c;--warn:#8f6400;--bad:#b3382f;--info:#2f6f95;--rpm:#182024;
+ --mnR:#c5ccc8;--mnU:#7d8a8c;--mnV:#76997f;--mnX:#b06a64;--sel:#3d87a9;background:var(--bg)}
+body.claro header{background:var(--bg);border-color:transparent;box-shadow:none}
+body.claro header h1,body.claro header h1 span{background:none;color:var(--ink)}
+body.claro .btn.pri{background:#182024;border-color:#182024;box-shadow:none;color:#fff}
+body.claro nav{background:var(--card);border-color:var(--line)}
+body.claro nav button.on{color:var(--ink);text-shadow:none}body.claro nav button.on b{color:var(--sel);background:none;border-color:transparent;box-shadow:none;filter:none}body.claro nav button.on svg{filter:none}body.claro nav button.on::before{background:var(--sel);box-shadow:none}
+#mnArco{position:relative;max-width:400px;margin:0 auto}
+#mnArco svg{display:block;width:100%}
+#mnCen{position:absolute;left:0;right:0;bottom:2%;text-align:center;color:var(--ink2);font-size:16px;line-height:1.25;pointer-events:none}
+#mnCen b{display:block;font-size:76px;line-height:.95;color:var(--ink);font-weight:800;letter-spacing:-2px}
+#mnCen em{display:block;font-style:normal}#mnCen i{font-style:normal;font-weight:800;color:var(--ink)}
+#mnMar{display:flex;justify-content:space-around;max-width:400px;margin:4px auto 0}
+#mnMar b{width:40px;height:34px;line-height:34px;text-align:center;border-radius:10px;font-size:19px;color:var(--ink3)}
+#mnMar b.on{background:var(--sel);color:#fff}
+#bnVelP{max-width:520px;margin:8px auto 4px;min-height:25px;text-align:center;font-size:18px;font-weight:700;line-height:1.3}
+#mnEsc{position:relative;height:270px;max-width:820px;margin:0 auto}
+#mnEsc.sin3d{height:120px}
+#mnEsc canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .6s;
+ -webkit-mask:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent),linear-gradient(transparent,#000 14%,#000 86%,transparent);-webkit-mask-composite:source-in;
+ mask:linear-gradient(90deg,transparent,#000 11%,#000 89%,transparent),linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-composite:intersect}
+#mnEsc.listo canvas{opacity:1}
+.mnF{position:absolute;top:0;z-index:1;background:var(--card);border-radius:12px;padding:6px 12px 7px;max-width:42%;pointer-events:none}
+.mnF small{display:block;font-size:13px;color:var(--ink2)}.mnF b{font-size:19px;line-height:1.1}.mnF u{text-decoration:none;font-size:13px;margin-left:3px;color:var(--ink2)}
+.mnF p{margin:2px 0 0;font-size:12px;line-height:1.2;color:var(--ink2)}.mnF p:empty,.mnF p.bien{display:none}
+.mnB{position:absolute;bottom:0;z-index:1;min-height:46px;padding:0 14px;border:0;border-radius:12px;background:var(--card);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer}
+.seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:0 auto 10px;max-width:880px}
+.seg button{flex:1;min-width:0;min-height:44px;border:0;border-radius:10px;background:none;color:var(--ink2);font-size:14.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--sel);color:#fff}
+#mnSeg{margin:8px auto 9px;max-width:820px}
+@media (orientation:landscape) and (max-height:560px){
+  #v-inicio.on{columns:auto!important;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:14px;align-items:start}
+  #mnArco{grid-area:1/1;width:100%;max-width:320px}#mnMar{grid-area:2/1;width:100%;max-width:320px}#bnVelP{grid-area:3/1;font-size:16px}
+  #mnEsc{grid-area:1/2/3/3;height:100%;min-height:200px;width:100%}#mnSeg{grid-area:3/2;width:100%;margin:6px 0}
+  #v-inicio .bnGrid,#v-inicio .bnNota{grid-column:1/3;width:100%;max-width:none}
+  #mnCen b{font-size:60px}
+}
+.bn.tercio .n{font-size:28px}
+.bnViaje .anillo circle:first-child{stroke:var(--line)}#bnPunt{fill:var(--ink)}
+body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstado.mal{background:#f3dfdc;border-color:#deb9b4}body.claro #bnEstado.tibio{background:#f2ead4;border-color:#ddcfa4}
+body.claro #bnMapa .lab,body.claro #bnMapaD{color:#dfe3e8!important}body.claro #bnNavegar{background:#f5f8f5;color:#182024}
 .bnGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:9px;max-width:820px;margin:0 auto}
 .bnNota{max-width:820px;margin-left:auto;margin-right:auto}
 .bn{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px 13px;position:relative;
@@ -342,13 +384,6 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 #bnEstado.tibio .luz{background:var(--warn);box-shadow:0 0 9px var(--warn)}
 #bnEstado b{font-size:15px}
 #bnEstado span{font-size:12px;color:var(--ink2);margin-left:auto;text-align:right}
-#bnVel .n{font-size:54px}
-#bnMarcha{position:absolute;right:12px;top:11px;font-weight:800;font-size:13px;background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:3px 8px}
-#bnEco{margin-top:10px;height:11px;border-radius:7px;position:relative;overflow:hidden;
- background:linear-gradient(90deg,#ff4a10,#ffa114,#ffe81c,#18d21e,#ffe81c,#ffa114,#ff4a10)}
-#bnEco i{position:absolute;top:-2px;width:7px;height:15px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.6);transform:translateX(-50%)}
-#bnRpmBarra{margin-top:12px}
-#bnRpmBarra svg{display:block;width:100%;height:auto}
 .bnViaje .fila{display:flex;align-items:center;gap:11px}
 .bnViaje .anillo{width:52px;height:52px;flex:none}
 .bnViaje table{width:100%;border-collapse:collapse;margin-top:9px;font-size:13.5px}
@@ -468,44 +503,30 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 </header>
 
 <main>
+<div class="seg" id="sub"></div>
 <!-- ================= EN VIVO ================= -->
 <section class="vista on" id="v-inicio">
+  <div id="mnArco">
+    <svg viewBox="0 0 400 214" aria-hidden="true" id="mnSvg"></svg>
+    <div id="mnCen"><b id="bnVelN">0</b><span>km/h</span><em><i id="bnRpmN">–</i> rpm</em></div>
+  </div>
+  <div id="mnMar"><b>N</b><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b></div>
+  <div id="bnVelP">Conecta el escáner para ver el auto en vivo</div>
+  <div id="mnEsc">
+    <div class="mnF" style="left:5%"><small>Motor</small><b><span id="bnAgua">–</span><u>°C</u></b><p id="bnAguaP"></p></div>
+    <div class="mnF" style="right:5%"><small>Batería</small><b><span id="bnVolt">–</span><u>V</u></b><p id="bnVoltP"></p></div>
+    <button class="mnB" id="mnClima" style="left:0">Ver el clima</button>
+    <button class="mnB" id="mnDentro" style="right:0">Por dentro</button>
+  </div>
+  <div class="seg" id="mnSeg"><button data-v="vivo">En vivo</button><button data-v="tablero">Tablero</button><button data-v="navegar">Navegar</button></div>
   <div class="bnGrid">
+
+    <div class="bn tercio" data-ir="ahorro"><div class="pie">Ahora</div><div class="n"><span id="bnGasto">–</span></div><div class="pie" id="bnGastoU">km/L</div></div>
+    <div class="bn tercio" data-ir="ruta"><div class="pie">Viaje</div><div class="n"><span id="mnViaje">–</span></div><div class="pie">km/L</div></div>
+    <div class="bn tercio" data-ir="ahorro"><div class="pie">Alcanza para</div><div class="n"><span id="mnAlc">–</span></div><div class="pie">km</div></div>
 
     <div class="bn ancho" id="bnEstado" data-ir="fallas">
       <div class="luz"></div><b id="bnEstT">Sin revisar</b><span id="bnEstD">Toca para leer los códigos de la ECU</span>
-    </div>
-
-    <div class="bn mitad" id="bnVel" data-ir="vivo">
-      <div id="bnMarcha">–</div>
-      <div class="lab">Velocidad</div>
-      <div class="n"><span id="bnVelN">0</span><span class="u">km/h</span></div>
-      <div id="bnEco"><i id="bnEcoMk" style="left:50%"></i></div>
-      <div class="pie" id="bnVelP">Conecta el escáner para ver el auto en vivo</div>
-    </div>
-
-    <div class="bn mitad" id="bnRpm" data-ir="vivo">
-      <div class="lab">Vueltas</div>
-      <div class="n"><span id="bnRpmN" style="color:var(--rpm)">–</span><span class="u">rpm</span></div>
-      <div id="bnRpmBarra"></div>
-    </div>
-
-    <div class="bn tercio" data-ir="salud">
-      <div class="lab">Agua</div>
-      <div class="n"><span id="bnAgua">–</span><span class="u">°C</span></div>
-      <div class="pie" id="bnAguaP"></div>
-    </div>
-
-    <div class="bn tercio" data-ir="ahorro">
-      <div class="lab">Gasto</div>
-      <div class="n"><span id="bnGasto" style="color:var(--vel)">–</span></div>
-      <div class="pie" id="bnGastoU">L/100 km</div>
-    </div>
-
-    <div class="bn tercio" data-ir="salud">
-      <div class="lab">Batería</div>
-      <div class="n"><span id="bnVolt">–</span><span class="u">V</span></div>
-      <div class="pie" id="bnVoltP"></div>
     </div>
 
     <div class="bn ancho bnViaje" data-ir="ruta">
@@ -993,17 +1014,10 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 </div>
 
 <nav id="nav">
-  <button data-v="inicio" class="on"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/></svg></b>Inicio</button>
-  <button data-v="vivo"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16.5a8.5 8.5 0 1 1 17 0"/><path d="M12 16.5l4.2-5"/><circle cx="12" cy="16.5" r="1.6" class="f"/><path d="M6.2 12.2l1 .7M12 8v1.2M17.8 12.2l-1 .7"/></svg></b>En vivo</button>
-  <button data-v="acel"><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M12 2.5v3.5M18.2 6.6l1.4-1.4"/></svg></b>Acelerar</button>
-  <button data-v="ahorro"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 21V5.5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2V21M3 21h12M4.5 10.5h9"/><path d="M13.5 8.5h1.8a1.7 1.7 0 0 1 1.7 1.7v5.6a1.5 1.5 0 0 0 3 0V8.6l-2.6-2.6"/></svg></b>Ahorro</button>
-  <button data-v="ruta"><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></b>Ruta</button>
-  <button data-v="salud"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3l-7.4-7.2a4.7 4.7 0 0 1 6.6-6.7l.8.8.8-.8a4.7 4.7 0 0 1 6.6 6.7z"/><path d="M6.5 12.3h3l1.3-2.3 2 4.2 1.4-1.9h3.3"/></svg></b>Salud</button>
-  <button data-v="motor"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.5h8M9 3.5v3M15 3.5v3"/><rect x="7" y="6.5" width="10" height="6" rx="1"/><path d="M12 12.5l-2.5 5"/><circle cx="12" cy="18.5" r="3"/><circle cx="9.5" cy="17.5" r="1.1" class="f"/></svg></b>Motor</button>
-  <button data-v="fallas"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.2 2.6 17.6A2 2 0 0 0 4.3 20.6h15.4a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4.5M12 17.2v.1"/></svg></b>Fallas</button>
-  <button data-v="cruce"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h7.5a4 4 0 0 1 4 4V20"/><path d="M4 16.5h7.5a4 4 0 0 0 4-4V4"/><path d="M17.5 17.5 20 20l-2.5 2.5M17.5 1.5 20 4l-2.5 2.5"/></svg></b>Cruce</button>
-  <button data-v="bytes"><b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.5 9.5h5v5h-5zM9 2.8V6M15 2.8V6M9 18v3.2M15 18v3.2M2.8 9H6M2.8 15H6M18 9h3.2M18 15h3.2"/></svg></b>Bytes</button>
-  <button data-v="tablero"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 21.5V3.5"/><path d="M5.5 4h13.5l-2.5 4.5 2.5 4.5H5.5"/><path class="f" d="M5.5 4h4.5v4.5H5.5zM10 8.5h4.5V13H10zM14.5 4h4.5l-2.5 4.5h-2z"/></svg></b>Tablero</button>
+  <button data-g="manejar" class="on"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 16.5a8.5 8.5 0 1 1 17 0"/><path d="M12 16.5l4.2-5"/><circle cx="12" cy="16.5" r="1.6" class="f"/><path d="M6.2 12.2l1 .7M12 8v1.2M17.8 12.2l-1 .7"/></svg></b>Manejar</button>
+  <button data-g="viaje"><b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.8"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></b>Viaje</button>
+  <button data-g="motor"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.5h8M9 3.5v3M15 3.5v3"/><rect x="7" y="6.5" width="10" height="6" rx="1"/><path d="M12 12.5l-2.5 5"/><circle cx="12" cy="18.5" r="3"/><circle cx="9.5" cy="17.5" r="1.1" class="f"/></svg></b>Motor</button>
+  <button data-g="rendir"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 21V5.5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2V21M3 21h12M4.5 10.5h9"/><path d="M13.5 8.5h1.8a1.7 1.7 0 0 1 1.7 1.7v5.6a1.5 1.5 0 0 0 3 0V8.6l-2.6-2.6"/></svg></b>Rendir</button>
 </nav>
 
 <div class="modal" id="mAj"><div class="hoja">
@@ -1073,13 +1087,33 @@ $('mAj').onclick = e => { if (e.target === $('mAj')) $('mAj').classList.remove('
 // ---------------- Navegación ----------------
 let vista = 'inicio';
 let navSinHist = false;
-$('nav').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.v === 'tablero') { abrirTablero(); return; }
-  if (!navSinHist && b.dataset.v !== vista) history.pushState({ v: b.dataset.v }, '');
+// Cuatro pestañas abajo; adentro de cada una, sus pantallas en la fila de arriba
+const GRUPOS = {
+  manejar: [['inicio', 'Auto'], ['vivo', 'En vivo'], ['tablero', 'Tablero']],
+  viaje: [['ruta', 'Ruta'], ['navegar', 'Navegar']],
+  motor: [['salud', 'Salud'], ['fallas', 'Fallas'], ['motor', 'Animación'], ['bytes', 'Bytes']],
+  rendir: [['ahorro', 'Ahorro'], ['acel', 'Acelerar'], ['cruce', 'Cruce']]
+};
+const grupoDe = v => Object.keys(GRUPOS).find(g => GRUPOS[g].some(x => x[0] === v));
+const subUlt = {};
+$('nav').onclick = e => { const b = e.target.closest('button'); if (!b) return; const g = b.dataset.g;
+  irA(g === grupoDe(vista) ? GRUPOS[g][0][0] : subUlt[g] || GRUPOS[g][0][0]); };
+$('sub').onclick = $('mnSeg').onclick = e => { const b = e.target.closest('button'); if (b) irA(b.dataset.v); };
+function pintarSub() {
+  const g = grupoDe(vista);
+  $('sub').style.display = vista === 'inicio' ? 'none' : '';
+  $('sub').innerHTML = GRUPOS[g].map(([v, t]) => '<button data-v="' + v + '"' + (v === vista ? ' class="on"' : '') + '>' + t + '</button>').join('');
+  document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x.dataset.g === g));
+}
+function irA(v) {
+  if (v === 'tablero') { abrirTablero(); return; }
+  if (v === 'navegar') { abrirNaveg(); return; }
+  if (!grupoDe(v)) return;
+  if (!navSinHist && v !== vista) history.pushState({ v }, '');
   navSinHist = false;
-  vista = b.dataset.v;
-  document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b));
+  if (v !== vista) scrollTo(0, 0);
+  vista = v; subUlt[grupoDe(v)] = v;
+  pintarSub(); mnActivar();
   document.querySelectorAll('.vista').forEach(x => x.classList.toggle('on', x.id === 'v-' + vista));
   document.querySelectorAll('canvas').forEach(c => c._w = 0);
   if (vista === 'salud') { pintarSalud(); pintarMezcla(); pvPintar(); }
@@ -1092,7 +1126,7 @@ $('nav').onclick = e => {
   if (vista === 'motor') moIniciar();
   if (vista === 'ahorro') simPintar();
   dibujarTodo();
-};
+}
 
 // ---------------- Voz ----------------
 function decir(t) {
@@ -5159,29 +5193,27 @@ function bnPintar() {
   const s = cur && performance.now() - cur.t < 2500 ? cur : null;
   bnEstadoFallas();
   $('bnVelN').textContent = s ? Math.round(s.v) : (viaje.ult && viaje.ult.vg != null ? Math.round(viaje.ult.vg) : 0);
-  $('bnMarcha').textContent = s && s.g ? s.g + 'ª' : (s ? 'N' : '–');
+  mnPintar(s);
   if (s) {
     const ex = ecoPos(s.rpm);
-    $('bnEcoMk').style.left = (ex * 100).toFixed(1) + '%';
-    $('bnEcoMk').style.background = ecoColor(ex);
     $('bnVelP').textContent = Math.abs(ex - 0.5) <= 0.10 ? 'Vas en el punto justo'
       : ex < 0.4 ? (s.g <= 1 ? 'Motor forzado: dale más vueltas' : 'Motor forzado: baja una marcha')
       : ex > 0.6 ? (s.g >= 5 ? 'Ya vas en quinta: a esta velocidad gasta harto' : 'Gira de más: sube una marcha')
       : 'Casi en el punto justo';
-    const rpm = Math.round(s.rpm / 20) * 20;
-    if (rpm !== bn.rpmUlt) { bn.rpmUlt = rpm; $('bnRpmN').textContent = Math.round(s.rpm).toLocaleString('es-CL'); $('bnRpmBarra').innerHTML = ngRpmBarraSvg(s.rpm, true); $('bnRpmN').style.color = s.rpm >= 5500 ? 'var(--bad)' : s.rpm >= 2000 && s.rpm <= 3000 ? 'var(--ok)' : 'var(--rpm)'; }
+    $('bnRpmN').textContent = Math.round(s.rpm).toLocaleString('es-CL');
     $('bnAgua').textContent = s.ect != null ? Math.round(s.ect) : '–';
     $('bnAgua').style.color = s.ect == null ? 'var(--ink)' : s.ect > 105 ? 'var(--bad)' : s.ect > 98 ? 'var(--warn)' : 'var(--ok)';
     $('bnAguaP').textContent = s.ect == null ? '' : s.ect < 70 ? 'Frío: gasta más hasta los 80 °C' : s.ect > 105 ? 'Muy caliente: para y revisa' : 'En temperatura';
     const and = s.v > 4 && s.lh > 0;
-    $('bnGasto').textContent = and ? (s.lh / s.v * 100).toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : (s.lh > 0 ? s.lh.toLocaleString('es-CL', { maximumFractionDigits: 2 }) : '–');
-    $('bnGastoU').textContent = and ? 'L/100 km' : s.lh > 0 ? 'L/h detenido' : 'L/100 km';
+    $('bnGasto').textContent = and ? Math.min(99.9, s.v / s.lh).toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : (s.lh > 0 ? s.lh.toLocaleString('es-CL', { maximumFractionDigits: 2 }) : '–');
+    $('bnGastoU').textContent = s.lh > 0 && !and ? 'L/h detenido' : 'km/L';
     $('bnVolt').textContent = s.volt != null ? s.volt.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '–';
     $('bnVoltP').textContent = s.volt == null ? '' : s.rpm > 400 ? (s.volt < 13 ? 'El alternador carga poco' : s.volt > 15 ? 'Carga de más: revisa el regulador' : 'Carga bien')
       : s.volt < 12.2 ? 'Baja: puede ser la batería' : 'Batería sana';
     $('bnFuel').textContent = s.fuel != null ? Math.round(s.fuel) : '–';
     const r0 = resumenViaje();
     const kml = r0.kml || (s.v > 4 && s.lh > 0 ? s.v / s.lh : null);
+    $('mnAlc').textContent = s.fuel != null && kml ? Math.round(s.fuel / 100 * BN_TANQUE * kml / 10) * 10 : '–';
     $('bnFuelP').textContent = s.fuel != null && kml ? 'Alcanza para unos ' + Math.round(s.fuel / 100 * BN_TANQUE * kml / 10) * 10 + ' km'
       : s.fuel != null ? 'Del estanque de ' + BN_TANQUE + ' L' : 'El escáner da el nivel del estanque';
     const mez = (s.stft != null ? s.stft : 0) + (s.ltft != null ? s.ltft : 0);
@@ -5190,18 +5222,19 @@ function bnPintar() {
     $('bnMezU').style.display = mezOk ? '' : 'none';
     $('bnMez').style.color = !mezOk ? 'var(--ink)' : Math.abs(mez) <= 8 ? 'var(--ok)' : Math.abs(mez) <= 15 ? 'var(--warn)' : 'var(--bad)';
     $('bnMezP').textContent = !mezOk ? 'Sin dato de la ECU' : Math.abs(mez) <= 8 ? 'Normal' : mez > 0 ? 'Agrega bencina: posible entrada de aire' : 'Quita bencina';
+    $('bnAguaP').className = $('bnAguaP').textContent === 'En temperatura' ? 'bien' : '';
+    $('bnVoltP').className = /bien|sana/.test($('bnVoltP').textContent) ? 'bien' : '';
   } else {
     $('bnVelP').textContent = conectado ? 'Esperando datos del auto' : 'Conecta el escáner para ver el auto en vivo';
-    if (bn.rpmUlt !== -2) { bn.rpmUlt = -2; $('bnRpmN').textContent = '–'; $('bnRpmBarra').innerHTML = ngRpmBarraSvg(0, true); }
-    ['bnAgua', 'bnGasto', 'bnVolt', 'bnFuel', 'bnMez'].forEach(id => $(id).textContent = '–');
+    $('bnRpmN').textContent = '–';
+    ['bnAgua', 'bnGasto', 'bnVolt', 'bnFuel', 'bnMez', 'mnAlc'].forEach(id => $(id).textContent = '–');
     ['bnAguaP', 'bnVoltP', 'bnMezP'].forEach(id => $(id).textContent = '');
-    $('bnMarcha').textContent = '–';
     $('bnFuelP').textContent = 'El escáner da el nivel del estanque';
-    $('bnEcoMk').style.left = '50%'; $('bnEcoMk').style.background = '#fff';
   }
   const r = resumenViaje();
-  $('bnKm').textContent = r.km.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  $('bnKm').textContent = (r.km || 0).toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   $('bnRend').textContent = r.kml ? r.kml.toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' km/L' : '–';
+  $('mnViaje').textContent = r.kml ? r.kml.toLocaleString('es-CL', { maximumFractionDigits: 1 }) : '–';
   $('bnCosto').textContent = r.costo > 1 ? '$' + Math.round(r.costo).toLocaleString('es-CL') : '–';
   $('bnCut').textContent = r.cut != null ? Math.round(r.cut) + ' %' : '–';
   const pt = r.pts;
@@ -5215,10 +5248,58 @@ function bnPintar() {
   const ahora = performance.now();
   if (!bn.mapaUlt || ahora - bn.mapaUlt > 4000) bnMapa();
 }
+// ---- Manejar: arco de vueltas, marchas, el auto en la ruta y el clima
+const MN = { max: 6000, largo: 0 };
+{ const P = (r, a) => (200 - r * Math.cos(a)).toFixed(1) + ',' + (200 - r * Math.sin(a)).toFixed(1), A = x => x / MN.max * Math.PI;
+  const arco = (a, b) => 'M' + P(168, A(a)) + ' A168,168 0 0 1 ' + P(168, A(b));
+  let v0 = 0, v1 = 0; for (let x = 1000; x < 5000; x += 20) if (Math.abs(ecoPos(x) - 0.5) <= 0.10) { v0 = v0 || x; v1 = x; }   // la misma zona verde del tablero
+  MN.largo = Math.PI * 168;
+  let h = '<g fill="none" stroke-width="20"><path d="' + arco(0, 6000) + '" stroke="var(--mnR)"/><path id="mnUso" d="' + arco(0, 6000) + '" stroke="var(--mnU)" stroke-dasharray="0 999"/><path d="' + arco(v0, v1) + '" stroke="var(--mnV)"/><path d="' + arco(5500, 6000) + '" stroke="var(--mnX)"/></g><g id="mnAg"><path d="M22,200H48" stroke="var(--ink)" stroke-width="4"/></g>';
+  for (let k = 0; k <= 6; k++) { const [x, y] = P(139, A(k * 1000)).split(','); h += '<text x="' + x + '" y="' + (+y + (k % 6 ? 5 : 0)) + '" text-anchor="middle" font-size="16" fill="var(--ink2)">' + k + '</text>'; }
+  $('mnSvg').innerHTML = h; }
+function mnPintar(s) {
+  const x = s ? Math.min(1, s.rpm / MN.max) : 0;
+  $('mnUso').setAttribute('stroke-dasharray', (x * MN.largo).toFixed(1) + ' 999');
+  $('mnAg').setAttribute('transform', 'rotate(' + (x * 180).toFixed(1) + ' 200 200)');
+  $('mnMar').querySelectorAll('b').forEach((b, i) => b.classList.toggle('on', !!s && i === (s.g || 0)));
+  if (window.escena3d) escena3d.v = s ? s.v : (viaje.ult && viaje.ult.vg) || 0;
+}
+const CLIMAS = c => c <= 1 ? ['despejado', 'Despejado'] : c <= 3 ? ['nublado', c === 2 ? 'Parcial' : 'Nublado'] : c <= 48 ? ['niebla', 'Niebla'] : c <= 57 ? ['llovizna', 'Llovizna'] :
+  c <= 67 || (c >= 80 && c <= 82) ? ['lluvia', 'Lluvia'] : c <= 77 || c === 85 || c === 86 ? ['nieve', 'Nieve'] : ['lluvia', 'Tormenta'];
+let clima = null; try { clima = JSON.parse(leerAj('clima') || 'null'); } catch (e) {}
+function mnAmbiente() {
+  const h = new Date().getHours(), fresco = clima && Date.now() - clima.t < 3 * 3600e3;
+  const dia = fresco && Date.now() - clima.t < 1800e3 ? !!clima.dia : h >= 7 && h < 20;
+  const [k, t] = fresco ? CLIMAS(clima.c) : ['despejado', ''];
+  $('mnClima').textContent = fresco ? t + ', ' + Math.round(clima.g) + ' °C' : leerAj('climaOk') === 'si' ? 'Clima sin señal' : 'Ver el clima';
+  document.body.classList.toggle('claro', vista === 'inicio' && dia);
+  const E = window.escena3d; if (E && (E.dia !== dia || E.clima !== k)) { E.dia = dia; E.clima = k; if (E.ambiente) E.ambiente(); }
+}
+// Solo si tú lo pides. A Open-Meteo le llega un punto redondeado a ~10 km, nunca tu posición exacta ni el recorrido.
+async function pedirClima(aviso) {
+  try {
+    const u = viaje.ult && viaje.ult.la != null ? viaje.ult : await new Promise((ok, mal) => navigator.geolocation.getCurrentPosition(p => ok({ la: p.coords.latitude, lo: p.coords.longitude }), mal, { maximumAge: 1800e3, timeout: 15000 }));
+    const j = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + u.la.toFixed(1) + '&longitude=' + u.lo.toFixed(1) + '&current=temperature_2m,weather_code,is_day')).json();
+    clima = { c: j.current.weather_code, g: j.current.temperature_2m, dia: j.current.is_day, t: Date.now() };
+    guardarAj('clima', JSON.stringify(clima));
+  } catch (e) { if (aviso) toast('No pude ver el clima: revisa la ubicación y la señal'); }
+  mnAmbiente();
+}
+$('mnClima').onclick = () => { guardarAj('climaOk', 'si'); $('mnClima').textContent = 'Buscando…'; pedirClima(true); };
+$('mnDentro').onclick = () => { const E = window.escena3d; if (!E || !E.listo) return; E.porDentro(!E.dentro); $('mnDentro').textContent = E.dentro ? 'Por fuera' : 'Por dentro'; };
+function mnActivar() {
+  mnAmbiente(); const E = window.escena3d; if (!E) return;
+  if (vista === 'inicio' && !E.pide) E.iniciar($('mnEsc'));
+  E.activa = vista === 'inicio'; if (E.encender) E.encender(E.activa);
+}
+pintarSub(); mnAmbiente();
+{ const sc = document.createElement('script'); sc.src = 'escena.js'; sc.onload = () => { mnAmbiente(); mnActivar(); }; sc.onerror = () => $('mnEsc').classList.add('sin3d'); setTimeout(() => document.body.appendChild(sc), 300); }
+setInterval(() => { if (document.hidden) return; if (leerAj('climaOk') === 'si' && (!clima || Date.now() - clima.t > 1200e3)) pedirClima(false); else mnAmbiente(); }, 60000);
+if (leerAj('climaOk') === 'si' && (!clima || Date.now() - clima.t > 1200e3)) setTimeout(() => pedirClima(false), 1500);
 function bnRefrescar() { if (vista !== 'inicio') return; const a = performance.now(); if (a - bn.t < 450) return; bn.t = a; bnPintar(); }
 $('bnNavegar').onclick = e => { e.stopPropagation(); abrirNaveg(); };
 document.querySelectorAll('#v-inicio .bn').forEach(el => {
-  el.onclick = () => { const b = document.querySelector('#nav button[data-v="' + el.dataset.ir + '"]'); if (b) b.click(); };
+  el.onclick = () => irA(el.dataset.ir);
 });
 
 // ================= Voces de eventos =================
@@ -5322,7 +5403,7 @@ const portada = {
   },
   animar() { this.el.querySelectorAll('#pMenu button').forEach((b, i) => { b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; b.style.animationDelay = (0.06 * i + 0.1) + 's'; }); },
   cerrar() { this.el.classList.add('fuera'); setTimeout(() => { if (this.el.classList.contains('fuera')) this.el.style.display = 'none'; }, 460); },
-  ir(v) { const b = document.querySelector('#nav button[data-v="' + v + '"]'); if (!b) return; if (v === vista) history.pushState({ v }, ''); b.click(); }
+  ir(v) { if (!grupoDe(v)) return; if (v === vista) history.pushState({ v }, ''); irA(v); }
 };
 $('pToca').onclick = () => { vibrar(25); portada.el.classList.add('menu'); portada.animar(); };
 portada.el.onclick = e => { if (e.target === portada.el && !portada.el.classList.contains('menu')) $('pToca').click(); };
@@ -5345,7 +5426,7 @@ window.addEventListener('popstate', e => {
   if ($('mAj').classList.contains('on')) { $('mAj').classList.remove('on'); return; }
   if ($('mBt') && $('mBt').classList.contains('on')) { $('mBt').classList.remove('on'); return; }
   const st = e.state || {};
-  if (st.v) { navSinHist = true; const b = document.querySelector('#nav button[data-v="' + st.v + '"]'); if (b) b.click(); if (portada.el.style.display !== 'none') portada.cerrar(); }
+  if (st.v) { navSinHist = true; irA(st.v); if (portada.el.style.display !== 'none') portada.cerrar(); }
   else { portada.abrir(true); }
 });
 
