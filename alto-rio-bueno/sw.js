@@ -1,5 +1,5 @@
 // Permite jugar sin señal. Con internet, siempre trae la versión nueva.
-const CACHE = 'alto-rio-bueno-v2';
+const CACHE = 'alto-rio-bueno-v3';
 const ARCHIVOS = ['./', './index.html', './juego.js', './ciudad.js', './auto3d.js', './sonido.js', './fx.js', './relojes.js', './riobueno.json', './terreno.webp', './modelos/alto-gl2.glb', './tres/three.min.js', './tres/GLTFLoader.js',
   './manifest.json', './icono-192.png', './icono-512.png', './fuentes/montserrat-800.woff2', './fuentes/montserrat-500.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });

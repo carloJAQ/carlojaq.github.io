@@ -20,16 +20,17 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%}
 .ped{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));width:68px;background:rgba(26,33,36,.82);color:#fff;border-radius:13px;font-size:13px;padding:0;touch-action:none}.ped.on{background:#3d86a8}
 #gas{right:calc(14px + env(safe-area-inset-right));height:110px}#fre{right:calc(92px + env(safe-area-inset-right));height:96px}#fre.on{background:#b5402f}
 #bot{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(142px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:7px;width:104px}#bot button{position:static;border-radius:12px;padding:0 8px;font-size:13px}
-#cam{position:fixed;right:calc(172px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:none;gap:6px}#cam button{position:static;width:50px;font-size:20px;padding:0}
+#cam{position:fixed;left:calc(14px + env(safe-area-inset-left));bottom:calc(132px + env(safe-area-inset-bottom));display:none;gap:8px}#cam button{position:static;width:80px;height:46px;font-size:24px;padding:0;border-radius:13px;background:rgba(26,33,36,.82);color:#fff;box-shadow:none;touch-action:none}#cam button:active{background:#3d86a8}
 .hoja{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,28,30,.45);padding:16px;overflow:auto;touch-action:pan-y;z-index:5}.hoja.on{display:flex}.hoja>div{background:#f4f6f4;border-radius:18px;padding:20px;width:min(440px,100%);margin:auto}
 h1{font:800 23px M;margin:0 0 6px}p{margin:0 0 14px;line-height:1.45;color:#3b474a}.hoja button{width:100%;border-radius:12px;background:#fff;border:1px solid #cdd5d1;margin-top:8px;text-align:left;padding:10px 14px}.hoja button small{display:block;font:500 12.5px M;color:#4b575b;margin-top:2px}.hoja button.p{background:#1a2124;color:#fff;border-color:#1a2124}.hoja button.p small{color:#c6cfd0}
 #lista{max-height:44vh;overflow:auto;touch-action:pan-y}dl{display:grid;grid-template-columns:1fr auto;gap:7px 14px;margin:0 0 12px}dt{color:#3b474a}dd{margin:0;font-weight:800}
 #av{position:fixed;left:50%;top:24%;transform:translateX(-50%);background:rgba(26,33,36,.88);color:#fff;border-radius:12px;padding:10px 16px;font-weight:800;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;max-width:80vw}#av.on{opacity:1}
 #cred{font-size:11.5px;margin:12px 0 0;color:#5a676b}
-@media (orientation:portrait){#boc{bottom:calc(250px + env(safe-area-inset-bottom))}#cam{right:calc(14px + env(safe-area-inset-right));bottom:calc(266px + env(safe-area-inset-bottom))}}
-@media (orientation:landscape) and (max-height:480px){#mapa{width:104px;height:104px}#bot{flex-direction:row;top:calc(10px + env(safe-area-inset-top));right:calc(124px + env(safe-area-inset-right));width:auto}#bot button{min-height:44px;padding:0 11px}#calle{max-width:27vw}#enc{max-width:30vw}#fle i{height:96px}#gas,#fre{height:96px}#rev{bottom:calc(117px + env(safe-area-inset-bottom))}#vel{bottom:calc(117px + env(safe-area-inset-bottom))}#boc{left:auto;right:calc(172px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom))}#cam{right:calc(172px + env(safe-area-inset-right));bottom:calc(72px + env(safe-area-inset-bottom))}}
+@media (orientation:portrait){#boc{bottom:calc(250px + env(safe-area-inset-bottom))}.man #rev{bottom:calc(186px + env(safe-area-inset-bottom))}.man #boc{bottom:calc(304px + env(safe-area-inset-bottom))}}
+@media (orientation:landscape) and (max-height:480px){#mapa{width:104px;height:104px}#bot{flex-direction:row;top:calc(10px + env(safe-area-inset-top));right:calc(124px + env(safe-area-inset-right));width:auto}#bot button{min-height:44px;padding:0 11px}#calle{max-width:27vw}#enc{max-width:30vw}#fle i{height:96px}#gas,#fre{height:96px}#rev{bottom:calc(117px + env(safe-area-inset-bottom))}#vel{bottom:calc(117px + env(safe-area-inset-bottom))}#boc{left:auto;right:calc(172px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom))}#cam{bottom:calc(117px + env(safe-area-inset-bottom))}.man #rev{bottom:calc(169px + env(safe-area-inset-bottom))}}
 
 @media (orientation:landscape) and (max-height:395px){#calle,#enc{padding:6px 12px}#izq{gap:5px}#rev{width:146px}#vel{width:112px}}
+@media (orientation:landscape) and (max-height:480px){.man #izq{flex-direction:row;max-width:calc(100vw - 322px)}.man #enc{flex:0 1 auto;min-width:0}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="izq"><div class="f" id="calle"><b id="cN">Río Bueno</b><span id="cS"></span><span id="vK"></span></div>
@@ -40,7 +41,7 @@ h1{font:800 23px M;margin:0 0 6px}p{margin:0 0 14px;line-height:1.45;color:#3b47
 <div id="fle" role="group" aria-label="Doblar"><i><svg viewBox="0 0 24 24"><path d="M15.5 4.5L8 12l7.500 7.500"/></svg></i><i><svg viewBox="0 0 24 24"><path d="M8.500 4.5L16 12l-7.500 7.500"/></svg></i></div>
 <button id="boc" title="Bocina" aria-label="Bocina"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h4l7 4V5.500l-7 4zM18 9a4.500 4.500 0 0 1 0 6"/></svg></button>
 <button class="ped" id="fre">Freno</button><button class="ped" id="gas">Acelera</button>
-<div id="cam"><button class="f" id="mMas">+</button><button class="f" id="mMen">−</button></div>
+<div id="cam"><button id="mMen" aria-label="Bajar cambio">−</button><button id="mMas" aria-label="Subir cambio">+</button></div>
 <div id="av"></div>
 <div class="hoja on" id="ini"><div><h1>El Alto en Río Bueno</h1><p id="iT">Cargando la ciudad…</p><div id="iB" style="display:none">
 <button class="p" id="jEnc">Encargos<small>Llega a un lugar de la ciudad a tiempo, sin golpes y gastando poco</small></button>
