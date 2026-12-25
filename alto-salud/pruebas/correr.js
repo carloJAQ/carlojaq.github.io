@@ -25,7 +25,7 @@ async function pagina(nombre, { sim = true, hash = '' } = {}) {
   const p = await ctx.newPage();
   p.on('pageerror', e => erroresPagina.push(nombre + ': ' + e.message));
   // abriendo el archivo directo, Chrome no deja leer el modelo 3D: en la web sí carga (ver manejar.js)
-  p.on('console', m => { if (m.type() === 'error' && !/alto-gl2\.glb|net::ERR_FAILED/.test(m.text())) erroresPagina.push(nombre + ' (console): ' + m.text()); });
+  p.on('console', m => { if (m.type() === 'error' && !/alto-gl2\.glb|net::ERR_FAILED|WebGL/.test(m.text())) erroresPagina.push(nombre + ' (console): ' + m.text()); });
   if (sim) await p.addInitScript({ content: SIM });
   await p.goto(PAGINA + hash);
   p._ctx = ctx;
@@ -327,7 +327,7 @@ ESC.demo = async () => {
 
 // ======================= main =======================
 (async () => {
-  browser = await chromium.launch();
+  browser = await chromium.launch({ args: ['--disable-3d-apis'] });   // sin 3D: acá se miden tiempos del escáner y el dibujo por software se come el procesador
   const nombres = Object.keys(ESC).filter(n => !SOLO.length || SOLO.includes(n));
   await Promise.all(nombres.map(n => ESC[n]().catch(e => chk(n, 'el escenario terminó sin excepción del runner', false, e.message.split('\n')[0]))));
   chk('global', 'ninguna excepción ni console.error en la página', erroresPagina.length === 0, erroresPagina.slice(0, 5).join(' | '));

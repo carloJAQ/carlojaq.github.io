@@ -237,6 +237,7 @@ header h1{cursor:pointer}
 nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 
 /* ================= Navegar: mapa real a pantalla completa ================= */
+#juego{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:80;background:#bcd}
 #naveg{position:fixed;inset:0;z-index:70;background:#0a0a0b;display:none}
 #naveg.on{display:block}
 #ngMapa{position:absolute;inset:0}
@@ -1090,7 +1091,7 @@ let navSinHist = false;
 // Cuatro pestañas abajo; adentro de cada una, sus pantallas en la fila de arriba
 const GRUPOS = {
   manejar: [['inicio', 'Auto'], ['vivo', 'En vivo'], ['tablero', 'Tablero']],
-  viaje: [['ruta', 'Ruta'], ['navegar', 'Navegar']],
+  viaje: [['ruta', 'Ruta'], ['navegar', 'Navegar'], ['juego', 'Juego']],
   motor: [['salud', 'Salud'], ['fallas', 'Fallas'], ['motor', 'Animación'], ['bytes', 'Bytes']],
   rendir: [['ahorro', 'Ahorro'], ['acel', 'Acelerar'], ['cruce', 'Cruce']]
 };
@@ -1105,9 +1106,25 @@ function pintarSub() {
   $('sub').innerHTML = GRUPOS[g].map(([v, t]) => '<button data-v="' + v + '"' + (v === vista ? ' class="on"' : '') + '>' + t + '</button>').join('');
   document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x.dataset.g === g));
 }
+// El juego va en su propio marco: la conexión con el escáner no se corta al jugar
+const jg = { marco: null };
+function abrirJuego() {
+  if (jg.marco) return;
+  if (cur && cur.v > 3 && performance.now() - cur.t < 5000) { toast('El juego se abre solo con el auto detenido'); return; }
+  const m = jg.marco = document.createElement('iframe'); m.id = 'juego'; m.title = 'El Alto en Río Bueno'; m.src = 'juego/index.html';
+  m.allow = 'fullscreen; gyroscope; accelerometer; autoplay; gamepad'; m.onload = () => { try { m.contentWindow.focus(); } catch (e) {} };
+  document.body.append(m); history.pushState({ jg: 1 }, ''); if (window.escena3d && escena3d.encender) escena3d.encender(false);
+}
+function cerrarJuego(desdeAtras) {
+  if (!jg.marco) return;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  jg.marco.remove(); jg.marco = null; mnActivar(); if (!desdeAtras) history.back();
+}
+window.addEventListener('message', e => { if (jg.marco && e.source === jg.marco.contentWindow && e.data === 'cerrar-juego') cerrarJuego(false); });
 function irA(v) {
   if (v === 'tablero') { abrirTablero(); return; }
   if (v === 'navegar') { abrirNaveg(); return; }
+  if (v === 'juego') { abrirJuego(); return; }
   if (!grupoDe(v)) return;
   if (!navSinHist && v !== vista) history.pushState({ v }, '');
   navSinHist = false;
@@ -5423,6 +5440,7 @@ history.replaceState({ inicio: 1 }, '');
 window.addEventListener('popstate', e => {
   if (tb.abierto) { cerrarTablero(true); return; }
   if (ng.abierto) { cerrarNaveg(true); return; }
+  if (jg.marco) { cerrarJuego(true); return; }
   if ($('mAj').classList.contains('on')) { $('mAj').classList.remove('on'); return; }
   if ($('mBt') && $('mBt').classList.contains('on')) { $('mBt').classList.remove('on'); return; }
   const st = e.state || {};

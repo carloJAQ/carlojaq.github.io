@@ -9,6 +9,7 @@ Simulan el Ediag Elite BLE en Chrome (Playwright) para probar la app sin ir al a
 - `navegar.js`: la pantalla Navegar (mapa real, rumbo con giroscopio + GPS, el Alto encima, las tres formas de las vueltas). Levanta su propio servidor: el mapa es un módulo ESM y no carga abriendo el archivo directo.
 - `inicio.js`: la pantalla Inicio (los recuadros, el mapa chico, los códigos guardados, qué se muestra sin escáner).
 - `manejar.js`: el Alto en 3D de la pantalla Manejar y el clima (servicio simulado). Con `--capturas=carpeta` guarda PNG.
+- `juego.js`: el juego de Río Bueno; un piloto automático maneja hasta cada lugar. Con `--capturas=carpeta` guarda PNG.
 - `rendimiento.js`: mide cuánto cuesta cada lectura con la CPU 6 veces más lenta (como un teléfono barato) y la memoria tras 30 min y 4 h.
 
 ## Cómo se usa
@@ -23,6 +24,7 @@ node pruebas/correr.js --pagina=/ruta/otra-copia.html
 node pruebas/navegar.js                # la pantalla Navegar
 node pruebas/inicio.js                 # la pantalla Inicio
 node pruebas/manejar.js                # el 3D y el clima
+node pruebas/juego.js                  # el juego
 node pruebas/rendimiento.js [--cpu=6] [--sin4h] [--pagina=...]
 ```
 
