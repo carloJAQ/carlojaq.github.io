@@ -1,6 +1,6 @@
 // Permite jugar sin señal. Con internet, siempre trae la versión nueva.
-const CACHE = 'alto-rio-bueno-v1';
-const ARCHIVOS = ['./', './index.html', './juego.js', './ciudad.js', './auto3d.js', './riobueno.json', './terreno.webp', './modelos/alto-gl2.glb', './tres/three.min.js', './tres/GLTFLoader.js',
+const CACHE = 'alto-rio-bueno-v2';
+const ARCHIVOS = ['./', './index.html', './juego.js', './ciudad.js', './auto3d.js', './sonido.js', './fx.js', './relojes.js', './riobueno.json', './terreno.webp', './modelos/alto-gl2.glb', './tres/three.min.js', './tres/GLTFLoader.js',
   './manifest.json', './icono-192.png', './icono-512.png', './fuentes/montserrat-800.woff2', './fuentes/montserrat-500.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('alto-rio-bueno') && k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
