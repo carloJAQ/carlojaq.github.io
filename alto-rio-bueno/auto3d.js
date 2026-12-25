@@ -1,4 +1,4 @@
-// El Alto en 3D, listo para dibujar en un teléfono: lo usan Manejar (escena.js) y el juego (juego/juego.js)
+// El Alto en 3D, con las piezas juntadas por material para que un teléfono lo dibuje bien
 // cargarAlto(ruta, grupo, listo, falla): llena el grupo con la carrocería y devuelve las 4 ruedas aparte
 window.cargarAlto = function (ruta, auto, listo, falla) {
   const ruedas = [];

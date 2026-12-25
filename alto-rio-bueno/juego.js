@@ -1,6 +1,7 @@
 // El Alto en Río Bueno: manejo, tránsito, encargos y mapa. La ciudad la arma ciudad.js.
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
 (async function () {
-  const $ = i => document.getElementById(i), J = window.juego = { listo: false }, guarda = (k, v) => { try { localStorage.setItem('sa_jg' + k, JSON.stringify(v)); } catch (e) {} }, lee = (k, d) => { try { const v = JSON.parse(localStorage.getItem('sa_jg' + k)); return v === null ? d : v; } catch (e) { return d; } };
+  const $ = i => document.getElementById(i), J = window.juego = { listo: false }, guarda = (k, v) => { try { localStorage.setItem('arb_' + k, JSON.stringify(v)); } catch (e) {} }, lee = (k, d) => { try { const v = JSON.parse(localStorage.getItem('arb_' + k)); return v === null ? d : v; } catch (e) { return d; } };
   const num = (n, d = 0) => n.toLocaleString('es-CL', { minimumFractionDigits: d, maximumFractionDigits: d });
   let ren; try { ren = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' }); } catch (e) { $('iT').textContent = 'Este teléfono no pudo abrir el 3D.'; J.error = 'webgl'; return; }
   let nit = Math.min(1.75, devicePixelRatio); ren.setPixelRatio(nit); ren.outputEncoding = THREE.sRGBEncoding; ren.toneMapping = THREE.ACESFilmicToneMapping;
@@ -44,11 +45,11 @@
   const REL = [0, 160, 89, 60, 43, 35.6], PAR = [[600, 40], [1000, 50], [2000, 63], [3000, 69], [4000, 66], [5000, 61], [6000, 55.8], [6500, 48], [6800, 0]], MASA = 800, BAT = 2.36;
   const par = r => { for (let i = 1; i < PAR.length; i++) if (r <= PAR[i][0]) { const [a, x] = PAR[i - 1], [b, y] = PAR[i]; return x + (y - x) * Math.max(0, (r - a) / (b - a)); } return 0; };
   const A = J.auto = { x: 0, z: 0, th: 0, v: 0, d: 0, g: 1, rpm: 850, gas: 0, fre: 0, vol: 0, cam: 0, bal: 0, cab: 0, y: 0, lts: 0, km: 0, kml: 0, golpes: 0, max: 0, exc: 0, auto: lee('Auto', true), inc: false, son: lee('Son', true) };
-  let ruedas = [], ang = 0, ultima = null, corte = 0, bajado = 0;
+  let ruedas = [], ang = 0, ultima = null, corte = 0, bajado = -9, reloj = 0;
   const ponerEn = J.ponerEn = (x, z, f) => { const m = C.calle(x, z, f || (t => !t.puente && t.k !== 'service' && t.k !== 'track')); if (!m) return; const o = m.t.una ? 0 : 1.8, s = Math.max(4, Math.min(m.t.l - 4, m.s)), [px, pz, dx, dz] = C.en(m.t, s); A.x = px - dz * o; A.z = pz + dx * o; A.th = Math.atan2(-dz, dx); A.v = 0; A.g = 1; A.d = 0; A.y = C.alt(A.x, A.z); A.via = m; A.pav = true; A.lim = 50; camP = null; };
   const aviso = (() => { let t; return (m, ms = 2200) => { $('av').textContent = m; $('av').classList.add('on'); clearTimeout(t); t = setTimeout(() => $('av').classList.remove('on'), ms); }; })();
 
-  const golpe = (nx, nz, pen, duro) => { A.x += nx * pen; A.z += nz * pen; const fx = Math.cos(A.th), fz = -Math.sin(A.th), vn = (fx * nx + fz * nz) * A.v; if (vn < 0) { const f = Math.abs(vn); if (f > 1.2 && performance.now() - bajado > 900) { bajado = performance.now(); A.golpes++; ruido(Math.min(1, f / 9)); if (navigator.vibrate) navigator.vibrate(60); } A.v *= duro ? Math.max(0, 1 - Math.abs(fx * nx + fz * nz) * 1.25) : .5; if (f > 3 && Math.abs(fx * nx + fz * nz) > .7) A.v = -Math.sign(A.v || 1) * Math.min(1, f * .1); } };
+  const golpe = (nx, nz, pen, duro) => { A.x += nx * pen; A.z += nz * pen; const fx = Math.cos(A.th), fz = -Math.sin(A.th), vn = (fx * nx + fz * nz) * A.v; if (vn < 0) { const f = Math.abs(vn); if (f > 1.2 && reloj - bajado > .9) { bajado = reloj; A.golpes++; ruido(Math.min(1, f / 9)); if (navigator.vibrate) navigator.vibrate(60); } A.v *= duro ? Math.max(0, 1 - Math.abs(fx * nx + fz * nz) * 1.25) : .5; if (f > 3 && Math.abs(fx * nx + fz * nz) > .7) A.v = -Math.sign(A.v || 1) * Math.min(1, f * .1); } };
   const chocar = () => { for (const k of [1.05, 0, -1.05]) { const cx = A.x + Math.cos(A.th) * k, cz = A.z - Math.sin(A.th) * k, R = .8; for (const o of C.cercaDe(cx, cz)) {
       if (o.t === 0) { const dx = cx - o.x, dz = cz - o.z, u = dx * o.c + dz * o.s, v = -dx * o.s + dz * o.c, qu = Math.max(-o.F, Math.min(o.F, u)), qv = Math.max(-o.R, Math.min(o.R, v)); let du = u - qu, dv = v - qv, d = Math.hypot(du, dv); if (d >= R) continue; let p = R - d; if (d < 1e-4) { const a = o.F - Math.abs(u), b = o.R - Math.abs(v); a < b ? (du = Math.sign(u), dv = 0, p = a + R) : (du = 0, dv = Math.sign(v), p = b + R); d = 1; } golpe((du * o.c - dv * o.s) / d, (du * o.s + dv * o.c) / d, p, 1); }
       else if (o.t === 1) { const f = Math.max(0, Math.min(o.l, (cx - o.a[0]) * o.ux + (cz - o.a[1]) * o.uz)), dx = cx - o.a[0] - o.ux * f, dz = cz - o.a[1] - o.uz * f, d = Math.hypot(dx, dz) || 1; if (d < R) golpe(dx / d, dz / d, R - d, 1); }
@@ -56,6 +57,7 @@
       for (const q of traf) { const dx = cx - q.x, dz = cz - q.z; if (Math.abs(dx) > 4 || Math.abs(dz) > 4) continue; for (const e of [1, -1]) { const ex = dx - q.dx * e, ez = dz - q.dz * e, d = Math.hypot(ex, ez) || 1; if (d < R + .85) { golpe(ex / d, ez / d, R + .85 - d, 0); q.v = 0; q.para = 1.5; } } } } };
 
   const andar = J.andar = dt => {
+    reloj += dt;
     const via = C.calle(A.x, A.z), pav = via && via.d < via.t.w / 2 + 1.9, rip = via && via.t.ripio, moj = hora === 'Lluvia', mu = (pav ? (rip ? .5 : .85) : .42) * (moj ? .7 : 1), kmh = Math.abs(A.v) * 3.6;
     // caja
     const rr = A.g === 0 ? 0 : Math.abs(A.v) * 3.6 * REL[Math.abs(A.g)] * (A.g < 0 ? 1.02 : 1); let gas = A.gas, fre = A.fre;
@@ -83,7 +85,7 @@
     const li = A.lim = via && pav && /primary|secondary|motorway/.test(via.t.k) && A.z < -560 ? 80 : 50; if (kmh > li + 5) A.exc += dt; A.lh = lh; };
 
   // ---- tránsito: autos simples que siguen las calles y su sentido
-  const traf = [], NT = 14, colT = [0xc9ccce, 0xeeeeee, 0x23262a, 0x8d1f1c, 0x24466e, 0x6d7276, 0xb9a88a];
+  const traf = J.traf = [], NT = 14, colT = [0xc9ccce, 0xeeeeee, 0x23262a, 0x8d1f1c, 0x24466e, 0x6d7276, 0xb9a88a];
   const gT = (() => { const p = [], n = [], c = [], q = (pts, co) => { const a = new THREE.Vector3(...pts[0]), v = new THREE.Vector3(...pts[1]).sub(a).cross(new THREE.Vector3(...pts[2]).sub(a)).normalize(); for (const i of [0, 1, 2, 0, 2, 3]) { p.push(...pts[i]); n.push(v.x, v.y, v.z); c.push(...co); } };
     const tr = (b, t, co) => { const [x0, x1, y0, w0] = b, [x2, x3, y1, w1] = t, B = [[x0, y0, w0], [x1, y0, w0], [x1, y0, -w0], [x0, y0, -w0]], U = [[x2, y1, w1], [x3, y1, w1], [x3, y1, -w1], [x2, y1, -w1]]; for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; q([B[i], B[j], U[j], U[i]], co); } q(U, co); };
     tr([-1.95, 1.95, .28, .78], [-1.95, 1.9, .82, .8], [1, 1, 1]); tr([-1.8, 1.05, .82, .76], [-1.45, .35, 1.36, .6], [.05, .06, .075]); tr([-1.5, .4, 1.36, .61], [-1.4, .3, 1.42, .55], [1, 1, 1]); for (const x of [-1.2, 1.2]) for (const z of [-.7, .7]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, b = a + Math.PI / 4, s = Math.sign(z), r = .29; q([[x, .29, z + s * .13], [x + Math.cos(a) * r, .29 + Math.sin(a) * r * s, z + s * .13], [x + Math.cos(b) * r, .29 + Math.sin(b) * r * s, z + s * .13], [x, .29, z + s * .13]], [.03, .03, .03]); }
@@ -166,7 +168,8 @@
   $('jEnc').onclick = $('fO').onclick = elige; $('eVo').onclick = $('fM').onclick = $('bMenu').onclick = () => { hoja('ini'); $('jLib').firstChild.textContent = en ? 'Dejar el encargo y pasear' : 'Paseo libre'; }; $('eAz').onclick = () => { const l = LUG.filter(l => Math.hypot(l.x - A.x, l.z - A.z) > 350); entra(); encargo(l[Math.floor(Math.random() * l.length)]); };
   $('ini').onclick = e => { if (e.target === $('ini') && en) hoja(null); };
 
-  if (parent !== window) { $('jSal').style.display = ''; $('jSal').onclick = () => parent.postMessage('cerrar-juego', location.origin); }
+  // instalar como app; sin señal también funciona
+  let ins = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ins = e; $('jIns').style.display = ''; }); $('jIns').onclick = () => { if (ins) { ins.prompt(); ins = null; $('jIns').style.display = 'none'; } };
 
   // ---- tablero
   const arc = (a, b) => { const f = t => { const g = Math.PI * (1 - t); return (90 + Math.cos(g) * 78).toFixed(1) + ' ' + (88 - Math.sin(g) * 78).toFixed(1); }; return 'M' + f(a) + 'A78 78 0 0 1 ' + f(Math.max(a + .001, b)); }; $('aF').setAttribute('d', arc(0, 1)); $('aV').setAttribute('d', arc(1800 / 7000, 2700 / 7000)); $('aR').setAttribute('d', arc(6000 / 7000, 1));
@@ -185,7 +188,7 @@
     if (J.jugando) { mandos(dt); for (let r = dt; r > 1e-4; r -= .02) andar(Math.min(.02, r)); transito(dt); if (en) { en.t -= dt; tR += dt; if (tR > 1) { tR = 0; const r = ruta(A.x, A.z, en.l.m); if (r) { en.r = r; pintaRuta(); } } if (Math.hypot(A.x - en.x, A.z - en.z) < 9) llegar(); } } oir(J.jugando); dibuja(dt); if (t - tabT > 90) { tabT = t; tablero(); }
     if (dt < .1) { lento += dt; if (++nL === 45) { if (lento / 45 > .036 && nit > .8) { nit = Math.max(.75, nit * .8); ren.setPixelRatio(nit); medir(); } nL = 0; lento = 0; } } };
 
-  cargarAlto('../modelos/alto-gl2.glb', piel, r => { ruedas = r; cuerpo.traverse(o => { const m = o.material; if (!m || !m.name) return; if (m.name === 'glass') { mVid = m; m.userData.o = m.opacity; } if (/^red/.test(m.name) && m.emissive) mRojo.push(m); });
+  cargarAlto('modelos/alto-gl2.glb', piel, r => { ruedas = r; cuerpo.traverse(o => { const m = o.material; if (!m || !m.name) return; if (m.name === 'glass') { mVid = m; m.userData.o = m.opacity; } if (/^red/.test(m.name) && m.emissive) mRojo.push(m); });
     ponerEn(-216, -20, t => t.n === 'Avenida Arturo Prat' || t.k === 'primary'); ponerHora('Día'); pinta(); traf.forEach(q => nace(q, 40)); transito(.016); $('iT').textContent = 'Maneja por las calles de verdad, con la fuerza y los cambios de tu Alto.'; $('iB').style.display = ''; J.listo = true; requestAnimationFrame(paso);
   }, m => { J.error = m; $('iT').textContent = 'No se pudo cargar el auto. Vuelve a entrar.'; });
 })();

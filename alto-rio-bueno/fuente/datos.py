@@ -129,6 +129,15 @@ for e in o['building']:
         if p.area<25 or not zona.contains(p) or any(p.intersection(q).area>.5*p.area for q in gs[-60:]):continue
         gs.append(p);ed.append([round(q,1) for c in list(p.exterior.coords)[:-1] for q in c]);
 print('edificios',len(ed))
+# algunos edificios están dibujados corridos en el mapa y pisan la calle: se recortan a la vereda
+pista=unary_union([l.buffer(w/2+1.2) for l,w,e in red if e['k'] not in('service','track')]);ed2=[];gs2=[]
+for p in gs:
+    if p.intersects(pista):
+        q=[g for g in flat(p.difference(pista)) if g.area>18]
+        if not q:continue
+        p=max(q,key=lambda g:g.area).simplify(.4)
+    gs2.append(p);ed2.append([round(q,1) for c in list(p.exterior.coords)[:-1] for q in c])
+print('recortados',sum(a!=b for a,b in zip(gs,gs2)),'quedan',len(ed2));ed,gs=ed2,gs2
 # ---- casas en los sitios donde no hay edificio mapeado
 vias=unary_union([l.buffer(w/2+1.9) for l,w,_ in red]);ev=unary_union([Point(152,-537).buffer(27),agua.buffer(12),bosque,parque,cancha,noCasa]+[g.buffer(1.5) for g in gs])
 from shapely.prepared import prep

@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>El Alto en Río Bueno</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#e0e5e1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#cfe0ec"><meta name="description" content="Juego: maneja un Suzuki Alto por las calles de Río Bueno en 3D"><link rel="manifest" href="manifest.json"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-192.png">
 <style>
-@font-face{font-family:M;src:url(../fuentes/montserrat-800.woff2);font-weight:800}@font-face{font-family:M;src:url(../fuentes/montserrat-500.woff2);font-weight:500}
+@font-face{font-family:M;src:url(fuentes/montserrat-800.woff2);font-weight:800}@font-face{font-family:M;src:url(fuentes/montserrat-500.woff2);font-weight:500}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;height:100%;overflow:hidden;background:#bcd;font:500 14px M,system-ui,sans-serif;color:#1a2124;user-select:none;-webkit-user-select:none;touch-action:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%}
 .f{position:fixed;background:rgba(247,249,247,.93);border-radius:14px;box-shadow:0 1px 5px rgba(0,0,0,.18)}button{font:800 14px M,system-ui,sans-serif;color:inherit;border:0;min-height:44px;padding:0 14px;cursor:pointer}
@@ -39,9 +39,9 @@ h1{font:800 23px M;margin:0 0 6px}p{margin:0 0 14px;line-height:1.45;color:#3b47
 <button id="jLib">Paseo libre<small>Anda por donde quieras</small></button>
 <button id="jCaja">Caja: automática<small>Tócalo para pasar los cambios tú</small></button>
 <button id="jDir">Dirección: volante en pantalla<small>Tócalo para doblar inclinando el teléfono</small></button>
-<button id="jSon">Sonido: sí</button><button id="jSal" style="display:none">Volver a Salud Alto</button>
+<button id="jSon">Sonido: sí</button><button id="jIns" style="display:none">Instalar en el teléfono</button>
 <p id="cred">Calles, río y edificios: © colaboradores de OpenStreetMap. Terreno: Sentinel-2 cloudless 2016 de EOX (datos Copernicus modificados) y Terrain Tiles. Las fachadas son inventadas.</p></div></div></div>
 <div class="hoja" id="eli"><div><h1>¿Dónde vamos?</h1><div id="lista"></div><button id="eAz" class="p">Sorpréndeme</button><button id="eVo">Volver</button></div></div>
 <div class="hoja" id="fin"><div><h1 id="fT"></h1><dl id="fD"></dl><button class="p" id="fO">Otro encargo</button><button id="fM">Menú</button></div></div>
-<script src="../tres/three.min.js"></script><script src="../tres/GLTFLoader.js"></script><script src="../auto3d.js"></script><script src="ciudad.js"></script><script src="juego.js"></script>
+<script src="tres/three.min.js"></script><script src="tres/GLTFLoader.js"></script><script src="auto3d.js"></script><script src="ciudad.js"></script><script src="juego.js"></script>
 </body></html>
