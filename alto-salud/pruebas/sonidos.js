@@ -9,7 +9,7 @@ function oir(m, rpm, gas, seg = 1.6) { const d = new MotorDSP(SR, m.id), n = Mat
 const fuerza = (x, f) => { let a = 0, b = 0; const n = SR, o = x.length - n; for (let i = 0; i < n; i++) { const w = .5 - .5 * Math.cos(2 * Math.PI * i / n); a += x[o + i] * w * Math.cos(2 * Math.PI * f * i / SR); b += x[o + i] * w * Math.sin(2 * Math.PI * f * i / SR); } return Math.hypot(a, b); };
 (async () => {
   console.log('\n■ cada motor suena sano y a sus vueltas');
-  for (const m of MOTORES) {
+  for (const m of MOTORES.filter(m => !m.solo)) {
     let malo = 0, pico = 0, cont = 0, rms = [];
     for (const [k, g] of [[0, 0], [.6, 1], [1, 1], [.7, 0]]) { const x = oir(m, m.idle + k * (m.max - m.idle), g); let s = 0, q = 0; for (const v of x) { if (!Number.isFinite(v)) malo++; pico = Math.max(pico, Math.abs(v)); q += v * v; s += v; } cont = Math.max(cont, Math.abs(s / x.length)); rms.push(Math.sqrt(q / x.length)); }
     // la nota de las explosiones tiene que estar donde corresponde: rpm / 120 x cilindros
@@ -17,6 +17,15 @@ const fuerza = (x, f) => { let a = 0, b = 0; const n = SR, o = x.length - n; for
     for (let k = 1; k <= 12; k++) { en = Math.max(en, fuerza(x, f), fuerza(x, ciclo * k)); fuera = Math.max(fuera, fuerza(x, ciclo * (k + .5))); }
     pr(m.nom, !malo && pico < .97 && cont < .02 && Math.min(...rms) > .05 && rms[1] > rms[0] * 1.4 && en > fuera * 3, 'pico ' + pico.toFixed(2) + ', a fondo ' + (rms[1] / rms[0]).toFixed(1) + ' veces el ralentí, nota ' + Math.round(f) + ' Hz');
   }
+  // por tramos: [segundos, gas inicial, gas final] a unas rpm; devuelve la fuerza en cada tramo
+  const tramos = (id, k, T) => { const m = MOTORES.find(x => x.id === id), d = new MotorDSP(SR, id), sal = []; for (const [seg, g0, g1] of T) { const n = Math.round(SR * seg / 128) * 128, L = new Float32Array(n), R = new Float32Array(n); let q = 0; for (let i = 0; i < n; i += 128) { d.objetivo({ rpm: m.idle + k * (m.max - m.idle), gas: g0 + (g1 - g0) * i / n, on: true }); d.bloque(L.subarray(i, i + 128), R.subarray(i, i + 128), 128); } for (const v of L) q += v * v; sal.push(Math.sqrt(q / n)); } sal.d = d; return sal; };
+  console.log('\n■ solo blow-off, camión y tractor');
+  const bf = tramos('blow', .5, [[1.5, 1, 1], [.4, 0, 0], [1.5, 0, 0]]), bs = tramos('blow', .3, [[1.5, .45, .45], [.4, 0, 0]]), bc = tramos('blow', .4, [[1.5, .5, .5], [.3, .5, .36], [.6, .36, .5], [.3, .5, .4], [.5, .4, .4]]), bl = tramos('blow', .5, [[1.5, 1, 1], [.27, 1, 0], [.4, 0, 0]]);
+  pr('callado al acelerar y sopla al soltar', bf[0] < .002 && bf[1] > .08 && bf[2] < bf[1] * .15, bf.map(v => v.toFixed(3)).join(' '));
+  pr('sopla más si venías más a fondo', bs[1] > .02 && bf[1] > bs[1] * 1.4, bs[1].toFixed(3) + ' contra ' + bf[1].toFixed(3));
+  pr('no sopla por mover un poco el pie', Math.max(...bc) < .002);
+  pr('sopla igual con lecturas lentas del escáner', bl[1] + bl[2] > .06, (bl[1] + bl[2]).toFixed(3));
+  const ca = tramos('camion', .8, [[1, 1, 1], [.15, 0, 0], [.4, 0, 0], [1, 0, 0]]), cr = tramos('camion', 0, [[1, 0, 0]]); pr('el camión frena con el motor al soltar', ca.d.jk > .8 && ca[3] > cr[0] * 1.8 && cr.d.jk < .01, (ca[3] / cr[0]).toFixed(1) + ' veces el ralentí');
   const srv = http.createServer((q, r) => { const f = path.join(__dirname, '..', decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css' }[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -57,6 +66,8 @@ const fuerza = (x, f) => { let a = 0, b = 0; const n = SR, o = x.length - n; for
   await E(3200); pr('si se corta el escáner, calla', (await pg.evaluate(() => SN.rpm)) === 0);
   await pg.tap('#snOn'); await E(700); pr('se apaga', await pg.evaluate(() => !SN.on && !SN.nodo));
   await pg.evaluate(() => { conectado = false; }); await pg.tap('#snLista [data-id=f1]'); await E(400); pr('vuelve a encender al tocar un motor', await pg.evaluate(() => SN.on && !!SN.nodo && SN.id === 'f1'));
+  const cam = await pg.evaluate(async () => { const z = ms => new Promise(r => setTimeout(r, ms)); let n = 0; const o = snAire; snElegir('camion'); $('snModo').querySelector('[data-k=probar]').click(); snAire = v => { n++; o(v); }; $('snPasada').click(); let g = 0, fr = 0; const t = performance.now(); while (SN.sim.pas && performance.now() - t < 25000) { g = Math.max(g, SN.sim.pas.g); fr = fr || SN.sim.pas.f === 'frena'; await z(60); } snAire = o; return { n, g, fr, fin: !SN.sim.pas }; });
+  pr('la pasada del camión: 6 marchas, aire y freno de motor', cam.fin && cam.g === 5 && cam.fr && cam.n === 8, JSON.stringify(cam));
   pr('sin errores en la página', !errs.length, errs[0]);
   await b.close(); srv.close(); console.log('\n' + ok + ' pasan, ' + mal + ' fallan'); process.exit(mal ? 1 : 0);
 })();
