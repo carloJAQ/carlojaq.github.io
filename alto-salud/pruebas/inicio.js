@@ -23,7 +23,7 @@ const pr = (n, c, d) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n +
   console.log('\n■ cada recuadro lleva a su pestaña');
   const r = await pg.evaluate(async () => {
     const out = [];
-    for (const [sel, destino] of [['#bnEstado', 'fallas'], ['#mnSeg [data-v=vivo]', 'vivo'], ['.bnViaje', 'ruta']]) {
+    for (const [sel, destino] of [['#bnEstado', 'fallas'], ['#mnSeg [data-v=vivo]', 'vivo'], ['#mnSeg [data-v=sonidos]', 'sonidos'], ['.bnViaje', 'ruta']]) {
       irA('inicio');
       document.querySelector(sel).click();
       out.push([destino, vista]);
