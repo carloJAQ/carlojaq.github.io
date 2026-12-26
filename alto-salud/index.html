@@ -945,7 +945,7 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
     <div class="campo"><label>Volumen<small id="snVolT"></small></label><input id="snVol" type="range" min="5" max="100" step="5" value="70" class="rango"></div>
     <div class="campo"><label>Revoluciones<small>Estirar: el otro motor llega a su tope cuando tu Alto llega al suyo</small></label><select id="snEsc"><option value="todo">Estirar</option><option value="igual">Iguales</option></select></div>
     <p style="font-size:13px">Con el escáner conectado, el sonido sigue las rpm y la carga que manda la ECU. Al pisar se pone más bravo, al soltar cae, y en los turbo suena la descarga. El camión frena con el motor al soltar, y suelta aire en cada cambio y al detenerte.</p>
-    <p style="font-size:13px">Conecta el celular a la radio por cable: por Bluetooth el sonido llega un poco más tarde. Las voces de la app bajan el motor para que se escuchen.</p>
+    <p style="font-size:13px">Conecta el celular a la radio por cable: por Bluetooth el sonido llega bastante más tarde (la radio lo demora, no la app). Las voces de la app bajan el motor para que se escuchen.</p>
     <div class="nota">Son motores calculados, explosión por explosión; no son grabaciones de autos. No subas tanto el volumen que tapes bocinas o sirenas.</div>
   </div>
 </section>
@@ -1211,6 +1211,7 @@ function alNotificar(e) { onTexto(dec.decode(e.target.value, { stream: true }));
 function onTexto(txt) {
   rx += txt;
   const k = rx.indexOf('>');
+  if (pending && !SN.antes && snOye()) snAntes(rx);
   if (k < 0) { if (rx.length > 8192) rx = rx.slice(-4096); return; }
   const r = rx.slice(0, k + 1); rx = rx.slice(k + 1);       // lo que viene después del '>' se guarda
   if (pending) { const p = pending; pending = null; p.fin(r); }
@@ -1253,7 +1254,7 @@ async function enviar(cmd, timeout = 6000, opt = {}) {
       rej(new Error('sin respuesta a ' + cmd));
     }, timeout);
     if (pending) logC('!', 'comando cruzado: ' + cmd);
-    pending = p; rx = '';
+    pending = p; rx = ''; SN.antes = false;
     if (opt.log !== false) logC('>', cmd);
     escribir(cmd + '\r').catch(err => { clearTimeout(t); if (pending === p) pending = null; logC('!', 'escritura ' + cmd + ': ' + err.message); rej(err); });
   });
@@ -1528,11 +1529,14 @@ async function bucle() {
     }
     try {
       if (bsMal) { await enviar('ATFCSD300600', 2000); bsMal = false; }   // no seguir leyendo el bloque largo si falló la vuelta a BS=6
-      if (n % 40 === 0 || (fallos > 3 && n % 6 === 0)) {   // voltaje de la batería (lo mide el propio escáner)
+      if (n % (snOye() ? 240 : 40) === 0 || (fallos > 3 && n % 6 === 0)) {   // voltaje de la batería (lo mide el propio escáner)
         try { const v = parseFloat(limpia(await enviar('ATRV', 2000)).replace(/[^0-9.]/g, '')); if (v > 5 && v < 20) volt = v; } catch (e) {}
       }
-      const largo = eraLargo = largoOk && fallos === 0 && n % cadaLargo === 0;
+      const largo = eraLargo = largoOk && fallos === 0 && n % (snOye() ? 80 : cadaLargo) === 0;
       n++;
+      if (snOye() && !VEL.cnt && VEL.probe !== loopId && !fallos) {   // con sonido: que el escáner conteste apenas llega la última trama (gana ~60 ms); si no lo acepta, sigue como siempre
+        VEL.probe = loopId; try { const p = leer2100(await enviar('21007', 1500)); if (p.d) { VEL.cnt = '7'; procesar(p.d); } logC('*', 'sonido: "2100 7" ' + (p.d ? 'aceptado' : 'no aceptado')); } catch (e) { logC('*', 'sonido: "2100 7" sin respuesta'); }
+      }
       if (largo) { await enviar('ATFCSD300F00', 2000); bsMal = true; }
       let r;
       try { r = await enviar(largo ? '2100' : '2100' + VEL.cnt, largo ? 3000 : 1500, { log: false }); }
@@ -1571,6 +1575,7 @@ async function bucle() {
     } catch (err) {
       if (!sigue()) return;
       logC('!', 'error: ' + err.message);
+      if (VEL.cnt && $('vel').value !== 'rapida') VEL.cnt = '';      // ante la duda, vuelve a la lectura probada
       if (eraLargo && largoOk) { largoOk = false; logC('!', 'el escáner no contestó la lectura larga: no la pido más en esta sesión'); }
       if (++timeouts >= 3) {
         timeouts = 0;
@@ -1662,6 +1667,7 @@ function procesar(d, ahora = performance.now()) {
   tUlt = ahora;
   odometro(s, cur);
   d = Uint8Array.from(d); cur = s; ultD = d;
+  if (SN.antes) SN.antes = false; else snLectura(s);      // primero el sonido, después lo que se pinta
   vivo.push(s); while (vivo.length && ahora - vivo[0].t > 600000) vivo.shift();
   if (registro.length < 60000) registro.push({ s, raw: d });
   if (!demo) grabarLectura(s, d);
@@ -1675,7 +1681,6 @@ function procesar(d, ahora = performance.now()) {
   arrastre.agregar(s);
   crRefrescar();
   bnRefrescar();
-  snLectura(s);
   bytesAgregar(d, ahora);
   dsAgregar(s, d);
   pintarVivo();
@@ -4469,7 +4474,8 @@ const SN = { on: false, modo: 'auto', id: 'v8', nodo: null, gan: null, tipo: '',
   sim: { rpm: 0, pie: false, pas: null, g: 0, corte: 0, t: 0 } };
 const SN_LISTA = typeof MOTORES === 'undefined' ? [] : MOTORES;
 const snM = () => SN_LISTA.find(m => m.id === SN.id) || SN_LISTA[0];
-const snConAuto = () => (conectado || demo) && cur && performance.now() - cur.t < 2500;
+const snConAuto = () => (conectado || demo) && cur && performance.now() - cur.t < 4500;    // aguanta una pausa del escáner sin cortarse
+const snOye = () => SN.on && SN.modo === 'auto';
 // Qué tan a fondo va: el Alto no manda la mariposa, así que sale del llenado (admisión / presión del aire)
 // y del corte de inyección, que avisa al tiro cuando sueltas.
 function snGas(s) { return s.pw < 0.05 ? 0 : s.llen == null ? 0.2 : clamp((s.llen - 0.36) / 0.56, 0, 1); }
@@ -4479,6 +4485,15 @@ function snMandar(e) {
   if (SN.nodo) { if (SN.tipo === 'hilo') SN.nodo.port.postMessage({ e }); else SN.nodo.dsp.objetivo(e); }
 }
 function snAire(v) { if (!SN.nodo || !snM().aire) return; if (SN.tipo === 'hilo') SN.nodo.port.postMessage({ aire: v }); else SN.nodo.dsp.aire(v); }
+// Las tramas que traen rpm, admisión e inyección llegan antes de que el escáner cierre su respuesta:
+// con sonido se usan apenas aparecen. La lectura completa sigue igual y pasa por todas sus revisiones.
+function snAntes(t) {
+  if (!cur || !/7E8\s*26\s*(?:[0-9A-F]{2}\s*){7}[\r\n>]/i.test(t)) return;
+  const L = mensajes(t), m = L[L.length - 1];
+  if (!m || !m.ok || m.d[0] !== 0x61 || m.d[1] !== 0 || m.d.length < 48 || m.total !== totalRef) return;
+  const s = decodificar(m.d.slice(2)); if (s.rpm > 8000 || s.v > 200 || s.map < 10 || s.map > 120 || Math.abs(s.baro - cur.baro) > 8) return;
+  s.t = performance.now(); s.g = marchaDe(s.rpm, s.v, salud.relMed(), cur.g); SN.antes = true; snLectura(s);
+}
 function snLectura(s) {
   const ant = SN.real; SN.real = s; if (!SN.on || SN.modo !== 'auto') return;
   const m = snM(), dt = ant ? (s.t - ant.t) / 1000 : 0;
@@ -4488,9 +4503,10 @@ function snLectura(s) {
   if (dt > 0.02 && dt < 1.5) SN.dt += (dt - SN.dt) * 0.3;
   if (s.rpm < 60) { snMandar({ rpm: 0, gas: 0, on: false }); return; }
   if (s.rpm < 450) { snMandar({ rpm: 260, gas: 0, on: true, arr: true, en: 0.1 }); return; }     // motor de partida
-  // se adelanta media lectura siguiendo la tendencia, para que el sonido no quede atrás del auto
-  const va = dt > 0.02 && dt < 1.5 && ant.rpm > 450 ? clamp((s.rpm - ant.rpm) * 0.5, -350, 350) : 0;
-  snMandar({ rpm: snRpm(Math.max(500, s.rpm + va), m), gas: snGas(s), on: true, corta: s.rpm > 6350, en: clamp(SN.dt * 1.1, 0.05, 0.6) });
+  // El escáner avisa tarde: la rpm se lleva por adelantado siguiendo la tendencia, y el pie entra de inmediato
+  const g = snGas(s), hay = dt > 0.02 && dt < 1.5 && ant.rpm > 450; let va = hay ? clamp((s.rpm - ant.rpm) / dt * (0.1 + SN.dt), -700, 700) : 0;
+  if (g < 0.05 && va > 0) va = 0; if (g > 0.5 && va < 0 && s.g === ant.g) va = 0;
+  snMandar({ rpm: snRpm(Math.max(500, Math.min(6500, s.rpm + va)), m), gas: g, on: true, corta: s.rpm > 6350, en: clamp(SN.dt, 0.05, 0.5), enG: 0.03 });
 }
 async function snArmar() {
   const ctx = audio(); if (!ctx) return false;
@@ -4499,7 +4515,8 @@ async function snArmar() {
     try {
       if (!ctx.audioWorklet) throw 0;
       await ctx.audioWorklet.addModule('motores.js');
-      SN.nodo = new AudioWorkletNode(ctx, 'motor-alto', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { id: SN.id } }); SN.tipo = 'hilo';
+      const N = SN.nodo = new AudioWorkletNode(ctx, 'motor-alto', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { id: SN.id } }); SN.tipo = 'hilo'; SN.lat = performance.now();
+      N.port.onmessage = () => { if (SN.nodo === N) SN.lat = performance.now(); }; N.onprocessorerror = () => { if (SN.nodo === N) SN.lat = -1e9; };
     } catch (e) {   // teléfonos antiguos: se calcula en la misma página
       const n = ctx.createScriptProcessor(2048, 0, 2); n.dsp = new MotorDSP(ctx.sampleRate, SN.id);
       n.onaudioprocess = v => n.dsp.bloque(v.outputBuffer.getChannelData(0), v.outputBuffer.getChannelData(1), v.outputBuffer.length);
@@ -4510,9 +4527,22 @@ async function snArmar() {
   return true;
 }
 function snVolumen() {
-  if (!SN.gan) return; const v = aj('snVol') / 100, baja = performance.now() < SN.baja || ('speechSynthesis' in window && speechSynthesis.speaking);
-  SN.gan.gain.setTargetAtTime(SN.on ? v * v * (baja ? 0.18 : 1) : 0, audioCtx.currentTime, SN.on ? 0.08 : 0.03);
+  if (!SN.gan) return; const v = aj('snVol') / 100, baja = performance.now() < SN.baja, q = SN.on ? v * v * (baja ? 0.18 : 1) : 0;
+  if (q === SN.vol && SN.volG === SN.gan) return; SN.vol = q; SN.volG = SN.gan;
+  SN.gan.gain.cancelScheduledValues(0); SN.gan.gain.setTargetAtTime(q, audioCtx.currentTime, SN.on ? 0.08 : 0.03);
 }
+// El teléfono puede dormir el audio (llamada, otra app) o el hilo puede morir: se retoma solo
+async function snVigilar() {
+  if (!SN.on || !audioCtx || SN.vig) return; SN.vig = true;
+  try {
+    if (audioCtx.state === 'closed') { audioCtx = null; SN.nodo = null; }
+    else if (audioCtx.state !== 'running') { SN.lat = performance.now(); await Promise.race([audioCtx.resume(), new Promise(r => setTimeout(r, 800))]); }
+    if (SN.nodo && SN.tipo === 'hilo' && audioCtx.state === 'running' && performance.now() - SN.lat > 4000) { try { SN.nodo.disconnect(); SN.gan.disconnect(); } catch (e) {} SN.nodo = null; }
+    if (!SN.nodo && SN.on) { await snArmar(); if (SN.on) { snVolumen(); snMandar({ rpm: SN.rpm, gas: SN.gas, on: SN.rpm > 0 }); } logC('*', 'sonido: se rearmó'); }
+  } catch (e) {}
+  SN.vig = false;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { SN.lat = performance.now(); snVigilar(); } });
 function snBajar(ms) { SN.baja = performance.now() + ms; if (SN.on) snVolumen(); }
 let snReloj = null, snArmando = null;
 async function snEncender() {
@@ -4551,7 +4581,7 @@ function snTic() {
     else S.rpm += (m.idle - S.rpm) * (1 - Math.exp(-dt / (m.gira * 1.3)));
     snMandar({ rpm: S.rpm, gas, on: true, corta, en: 0.03 });
   } else if (!snConAuto()) { if (SN.rpm) snMandar({ rpm: 0, gas: 0, on: false }); }
-  if (a - SN.ult > 90) { SN.ult = a; snVolumen(); if (vista === 'sonidos') snAguja(); }
+  if (a - SN.ult > 90) { SN.ult = a; snVolumen(); if (a - (SN.tv || 0) > 1000) { SN.tv = a; snVigilar(); } if (vista === 'sonidos') snAguja(); }
 }
 function snAguja() {
   const m = snM(); if (!m) return; const au = SN.modo === 'auto', hay = snConAuto(), oye = SN.on && SN.rpm > 0;

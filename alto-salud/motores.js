@@ -46,7 +46,7 @@
     constructor(sr, id) {
       this.sr = sr; this.s = 1234567; this.N = 8192; this.i = 0;
       this.imp = [new Float32Array(this.N), new Float32Array(this.N)]; this.eco = new Float32Array(this.N);
-      this.fase = 0; this.sig = 0; this.rpm = 0; this.rpm1 = 0; this.rpmO = 0; this.gas = 0; this.gasO = 0; this.on = false; this.pasos = 0; this.vive = 0; this.arr = 0;
+      this.fase = 0; this.sig = 0; this.rpm = 0; this.rpm1 = 0; this.rpmO = 0; this.gas = 0; this.gasO = 0; this.on = false; this.pasos = 0; this.pasG = 0; this.rpmF = 0; this.gasF = 0; this.sal = [0, 0]; this.vive = 0; this.arr = 0;
       this.boost = 0; this.fT = [0, .37]; this.fG = [0, 0]; this.bov = 0; this.bovT = 0; this.corta = false; this.reloj = 0; this.nivel = .12; this.cta = 0; this.gasPas = 0; this.bTop = 0; this.bTopU = 0; this.popE = [0, 0]; this.rTic = 0;
       this.b = [0, 1].map(() => ({ e3: 0, e1: 0, e2: 0, c1: new Float32Array(2048), c2: new Float32Array(4096), i1: 0, i2: 0, l1: 0, l2: 0, p1: 0, p2: 0, x: 0, w: new Float32Array(256), wi: 0, av: 0, r: [0, 1, 2].map(() => [0, 0]), hp: 0, hx: 0, pl: 0, d: 0 }));
       this.cal = [1033, 1427, 1801, 2371].map(n => ({ b: new Float32Array(Math.round(n * sr / 44100)), i: 0, l: 0 })); this.a = [0, 0, 0, 0]; this.ol1 = 0; this.ol2 = 0; this.vai = 1; this.fza = 1; this.jk = 0; this.jT = 0; this.gol = 0; this.gR = [0, 0, 0, 0]; this.air = 0; this.airS = 0; this.aL = 0; this.aH = 0; this.h = [0, 0, 0, 0]; this.poner(id);
@@ -65,16 +65,20 @@
     // rpm y gas (0 a 1) que se quieren oír; corta = limitador; arr = motor de partida girando
     // en = segundos para llegar: el escáner lee unas 4 veces por segundo y así el tono sube seguido, no a saltos
     objetivo(e) {
-      this.rpmF = e.rpm; this.gasF = Math.max(0, Math.min(1, e.gas)); this.pasos = Math.round((e.en || 0) * this.sr / 32);
-      if (!this.pasos || !this.vive || this.rpmO < 1) { this.pasos = 0; this.rpmO = this.rpmF; this.gasO = this.gasF; }
-      else { this.dR = (this.rpmF - this.rpmO) / this.pasos; this.dG = (this.gasF - this.gasO) / this.pasos; }
+      if (!Number.isFinite(e.rpm) || !Number.isFinite(e.gas)) return;
+      this.rpmF = e.rpm; this.gasF = Math.max(0, Math.min(1, e.gas)); const ya = !this.vive || this.rpmO < 1;
+      this.pasos = ya ? 0 : Math.round((e.en || 0) * this.sr / 32); this.pasG = ya ? 0 : Math.round((e.enG == null ? e.en || 0 : e.enG) * this.sr / 32);
+      if (this.pasos) this.dR = (this.rpmF - this.rpmO) / this.pasos; else this.rpmO = this.rpmF;
+      if (this.pasG) this.dG = (this.gasF - this.gasO) / this.pasG; else this.gasO = this.gasF;
       this.on = !!e.on; this.corta = !!e.corta; this.arr = e.arr && !this.m.solo ? 1 : 0; if (e.ya) { this.rpm = this.rpm1 = e.rpm; this.gas = e.gas; } }
     aire(v) { this.airS = Math.max(this.airS, v); }     // soplido de las válvulas de la caja o de los frenos
     // lo que cambia lento: se recalcula cada 32 muestras
+    revivir() { const e = { rpm: this.rpmF, gas: this.gasF, on: this.on, corta: this.corta }, id = this.m.id, sr = this.sr; Object.assign(this, new MotorDSP(sr, id)); this.objetivo(e); this.rpm = this.rpm1 = e.rpm; this.revivio = 1; }
     par() {
-      if (this.pasos > 0) { this.pasos--; this.rpmO += this.dR; this.gasO += this.dG; }
+      if (this.pasos > 0 && --this.pasos) this.rpmO += this.dR; else this.rpmO = this.rpmF;
+      if (this.pasG > 0 && --this.pasG) this.gasO += this.dG; else this.gasO = this.gasF;      // al llegar se copia el valor justo: con la pura suma quedaba en -1e-17 y mataba el sonido
       const m = this.m, sr = this.sr, dt = 32 / sr, r = Math.max(120, this.rpm), n = Math.max(0, Math.min(1, (r - m.idle) / (m.max - m.idle)));
-      this.gas += (this.gasO - this.gas) * (1 - Math.exp(-dt / .03)); this.nuevo *= Math.exp(-dt / .12); if (!this.on && this.vive < .01) { this.nuevo = 1; this.nivel = .5; }
+      this.gas = Math.max(0, Math.min(1, this.gas + (this.gasO - this.gas) * (1 - Math.exp(-dt / .016)))); this.nuevo *= Math.exp(-dt / .12); if (!this.on && this.vive < .01) { this.nuevo = 1; this.nivel = .5; }
       this.kn = (1 + 9 * this.nuevo) / (.35 * sr); this.vive += ((this.on ? 1 : 0) - this.vive) * (1 - Math.exp(-dt / (this.on ? .02 + .1 * this.nuevo : .12)));
       const ral = .42 * Math.max(0, 1 - n / .12);           // en ralentí también quema
       // freno de motor: al soltar arriba, cada cilindro suelta su compresión de golpe al escape
@@ -124,7 +128,7 @@
     }
     bloque(L, D, n) {
       this.kG = Math.exp(-1 / (.0016 * this.sr));
-      const m = this.m, sr = this.sr, M = this.N - 1, kS = 1 - Math.exp(-1 / (.03 * sr)), cr = m.cruce || 0, dos = m.fue.some(f => f.b), kp = Math.exp(-1 / (.009 * sr)), eng = m.engrane || 0;
+      const m = this.m, sr = this.sr, M = this.N - 1, kS = 1 - Math.exp(-1 / (.018 * sr)), cr = m.cruce || 0, dos = m.fue.some(f => f.b), kp = Math.exp(-1 / (.009 * sr)), eng = m.engrane || 0;
       for (let s = 0; s < n; s++) {
         if ((this.cta++ & 31) === 0) this.par();
         this.rpm1 += (this.rpmO - this.rpm1) * kS; this.rpm += (this.rpm1 - this.rpm) * kS;
@@ -133,7 +137,7 @@
           this.explota(this.sig, 1 - (this.fase - m.fue[this.sig].a) / Math.max(1e-6, w));
           if (++this.sig >= m.fue.length) { this.sig = 0; this.fase -= 720; break; }
         } else if (this.fase >= 720) { this.fase -= 720; this.sig = 0; }
-        const sal = [0, 0];
+        const sal = this.sal; sal[0] = sal[1] = 0;
         for (let q = 0; q < (dos ? 2 : 1); q++) {
           const b = this.b[q], I = this.imp[q], x0 = I[this.i & M]; I[this.i & M] = 0;
           b.e1 = b.e1 * this.kd + x0; b.e2 = b.e2 * this.kr + x0;
@@ -187,13 +191,14 @@
         l += (v0 + v2) * .15; r += (v1 + v3) * .15;
         L[s] = Math.tanh(l * 1.15); D[s] = Math.tanh(r * 1.15); this.i = (this.i + 1) & M;
       }
+      if (!Number.isFinite(L[n - 1] + this.gas + this.rpm + this.boost + this.nivel + this.g)) { L.fill(0); D.fill(0); this.revivir(); }
     }
   }
 
   G.MOTORES = MOTORES; G.MotorDSP = MotorDSP;
   if (typeof registerProcessor === 'function') registerProcessor('motor-alto', class extends AudioWorkletProcessor {
     constructor(o) { super(); this.d = new MotorDSP(sampleRate, o.processorOptions && o.processorOptions.id); this.port.onmessage = e => { const m = e.data; if (m.fin) this.fin = true; if (m.id) this.d.poner(m.id); if (m.e) this.d.objetivo(m.e); if (m.aire) this.d.aire(m.aire); }; }
-    process(_, sal) { const o = sal[0]; this.d.bloque(o[0], o[1] || o[0], o[0].length); return !this.fin; }
+    process(_, sal) { const o = sal[0]; this.d.bloque(o[0], o[1] || o[0], o[0].length); if ((this.n = (this.n || 0) + 1) % 200 === 0) this.port.postMessage(1); return !this.fin; }
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = { MOTORES, MotorDSP };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

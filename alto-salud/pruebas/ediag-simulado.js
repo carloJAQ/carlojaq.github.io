@@ -116,15 +116,17 @@
   function cancelar() { if (ocupado) { ocupado.forEach(clearTimeout); ocupado = null; } }
   // manda el texto partido en trozos de 20 bytes; demora = latencia antes del primer trozo
   function responder(txt, demora, opc = {}) {
-    let enc = typeof txt === 'string' ? new TextEncoder().encode(txt + (opc.sinPrompt ? '' : '\r\r>')) : txt;
+    let enc = typeof txt === 'string' ? new TextEncoder().encode(txt + (opc.sinPrompt ? '' : opc.espera ? '\r' : '\r\r>')) : txt;
     const timers = [];
     let t = demora, k = 0;
     for (let i = 0; i < enc.length; i += 20, k++) {
-      const trozo = enc.slice(i, i + 20), ultimo = i + 20 >= enc.length;
+      const trozo = enc.slice(i, i + 20), ultimo = !opc.espera && i + 20 >= enc.length;
       const perder = opc.perderTrozo != null && (k === opc.perderTrozo || (opc.perderTrozo < 0 && ultimo));
       timers.push(setTimeout(() => { if (ultimo) ocupado = null; if (!perder) notificar(trozo); }, t));   // el ELM queda libre al mandar «>»
       t += E.cfg.trozoMs;
     }
+    // el ELM va mandando las tramas y recién cierra con «>» cuando se le acaba la espera (ATST)
+    if (opc.espera) timers.push(setTimeout(() => { ocupado = null; notificar(new TextEncoder().encode('\r>')); }, t - E.cfg.trozoMs + opc.espera));
     ocupado = timers;
     E.stats.respuestas++;
   }
@@ -159,10 +161,10 @@
     if (c.startsWith('ATFCSD')) { const bs = parseInt(c.slice(8, 10), 16); fcBS = isNaN(bs) ? 0 : bs; return responder('OK', E.cfg.latAT); }   // FC = 30 BS ST
     if (c === 'ATH1') headers = true; if (c === 'ATH0') headers = false;
     if (c.startsWith('AT')) return responder('OK', E.cfg.latAT);
-    if (!/^[0-9A-F]+$/.test(c) || c.length % 2) return responder('?', E.cfg.latAT);
+    if (!/^[0-9A-F]+$/.test(c) || (c.length % 2 && !(c === '21007' && E.cfg.cuenta))) return responder('?', E.cfg.latAT);
     if (F.noData) { E.stats.noData++; return responder('NO DATA', 64 + 20); }
 
-    if (c === '2100') {
+    if (c === '2100' || (c === '21007' && E.cfg.cuenta)) {      // 21007: pide 7 tramas y contesta sin esperar el ATST
       const largo = fcBS === 0 || fcBS > 6;
       if (largo && F.cuelgaLargo) { E.stats.colgadas++; return; }   // nunca contesta (ni «>»)
       if (F.basura > 0 && (!F.basuraSoloLargo || largo)) {
@@ -179,7 +181,7 @@
       const txt = (headers ? fr : fr.map(l => l.split(' ').slice(1).join(' '))).join('\r');
       const opc = {};
       if (F.perder > 0 && largo) { F.perder--; E.stats.perdidas++; opc.perderTrozo = F.perderTrozo; }
-      let demora = lat() + (largo ? 0 : 64);   // con BS=6 el ELM espera ATST (64 ms) a la trama que nunca llega
+      let demora = lat(); if (!largo && c !== '21007') opc.espera = 64;   // con BS=6 el ELM espera ATST (64 ms) a la trama que nunca llega
       if (F.lenta > 0 && (!F.lentaSoloLargo || largo)) { F.lenta--; E.stats.lentas++; demora = F.lentaMs; }
       return responder(txt, demora, opc);
     }

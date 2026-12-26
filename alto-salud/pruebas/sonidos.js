@@ -26,6 +26,11 @@ const fuerza = (x, f) => { let a = 0, b = 0; const n = SR, o = x.length - n; for
   pr('no sopla por mover un poco el pie', Math.max(...bc) < .002);
   pr('sopla igual con lecturas lentas del escáner', bl[1] + bl[2] > .06, (bl[1] + bl[2]).toFixed(3));
   const ca = tramos('camion', .8, [[1, 1, 1], [.15, 0, 0], [.4, 0, 0], [1, 0, 0]]), cr = tramos('camion', 0, [[1, 0, 0]]); pr('el camión frena con el motor al soltar', ca.d.jk > .8 && ca[3] > cr[0] * 1.8 && cr.d.jk < .01, (ca[3] / cr[0]).toFixed(1) + ' veces el ralentí');
+  // la falla del 26-12-2026: al soltar largo el acelerador quedaba en -1e-17, el cálculo daba NaN y el sonido moría
+  let muertos = 0; for (let k = 0; k < 60; k++) { const d = new MotorDSP(22050, k % 2 ? 'v8' : 'l6t'), B = new Float32Array(128), C = new Float32Array(128); let q = 0;
+    for (const [g, en, seg] of [[0, 0, .2], [.13 + k * .0137, .23 + k * .001, .5], [0, .23 + k * .001, 2.5], [.6, .2, .6]]) { d.objetivo({ rpm: 3000, gas: g, on: true, en }); for (let i = 0; i < seg * 22050; i += 128) { q = 0; d.bloque(B, C, 128); for (const v of B) q += Math.abs(v); } } if (!(q > 1) || d.revivio) muertos++; }
+  pr('no se corta después de soltar largo', !muertos, muertos + ' de 60');
+  const rv = new MotorDSP(22050, 'v8'), rb = new Float32Array(128), rc = new Float32Array(128); rv.objetivo({ rpm: 3000, gas: .5, on: true }); rv.boost = NaN; rv.gas = NaN; rv.nivel = NaN; let rq = 0; for (let i = 0; i < 120; i++) { rq = 0; rv.bloque(rb, rc, 128); for (const v of rb) rq += Math.abs(v); } pr('si algo se rompe, revive solo', rq > 1);
   const srv = http.createServer((q, r) => { const f = path.join(__dirname, '..', decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css' }[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
   await new Promise(r => srv.listen(0, '127.0.0.1', r));
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -63,11 +68,14 @@ const fuerza = (x, f) => { let a = 0, b = 0; const n = SR, o = x.length - n; for
   pr('al soltar se nota al tiro', r.suelta === 0 && r.corte === 0);
   pr('se oye la partida y calla al apagar', r.arr === 260 && r.det === 0);
   pr('sigue sonando en las otras pantallas', r.sigue);
-  await E(3200); pr('si se corta el escáner, calla', (await pg.evaluate(() => SN.rpm)) === 0);
+  await E(5200); pr('si se corta el escáner, calla', (await pg.evaluate(() => SN.rpm)) === 0);
   await pg.tap('#snOn'); await E(700); pr('se apaga', await pg.evaluate(() => !SN.on && !SN.nodo));
   await pg.evaluate(() => { conectado = false; }); await pg.tap('#snLista [data-id=f1]'); await E(400); pr('vuelve a encender al tocar un motor', await pg.evaluate(() => SN.on && !!SN.nodo && SN.id === 'f1'));
   const cam = await pg.evaluate(async () => { const z = ms => new Promise(r => setTimeout(r, ms)); let n = 0; const o = snAire; snElegir('camion'); $('snModo').querySelector('[data-k=probar]').click(); snAire = v => { n++; o(v); }; $('snPasada').click(); let g = 0, fr = 0; const t = performance.now(); while (SN.sim.pas && performance.now() - t < 25000) { g = Math.max(g, SN.sim.pas.g); fr = fr || SN.sim.pas.f === 'frena'; await z(60); } snAire = o; return { n, g, fr, fin: !SN.sim.pas }; });
   pr('la pasada del camión: 6 marchas, aire y freno de motor', cam.fin && cam.g === 5 && cam.fr && cam.n === 8, JSON.stringify(cam));
+  const vig = await pg.evaluate(async () => { const z = ms => new Promise(r => setTimeout(r, ms)), o = {}; if (SN.modo !== 'probar') $('snModo').querySelector('[data-k=probar]').click(); await audioCtx.suspend(); await z(2200); o.dormido = audioCtx.state;
+    const n0 = SN.nodo; n0.port.postMessage({ fin: true }); n0.port.onmessage = null; SN.lat = -1e9; await z(2600); o.nuevo = SN.nodo !== n0 && !!SN.nodo; nivel(); await z(900); o.nivel = nivel(); return o; });
+  pr('si el teléfono duerme el audio, vuelve', vig.dormido === 'running'); pr('si el hilo de audio muere, se rearma', vig.nuevo && vig.nivel > .005, 'nivel ' + vig.nivel.toFixed(3));
   pr('sin errores en la página', !errs.length, errs[0]);
   await b.close(); srv.close(); console.log('\n' + ok + ' pasan, ' + mal + ' fallan'); process.exit(mal ? 1 : 0);
 })();
