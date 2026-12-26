@@ -1,0 +1,62 @@
+// Pruebas de los sonidos de motor
+// node pruebas/sonidos.js [--capturas=carpeta]
+const { chromium } = require('playwright'), path = require('path'), http = require('http'), fs = require('fs');
+const { MOTORES, MotorDSP } = require('../motores.js');
+const cap = (process.argv.find(a => a.startsWith('--capturas=')) || '').slice(11);
+let ok = 0, mal = 0; const pr = (n, c, d) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n + (d ? '  — ' + d : '')); c ? ok++ : mal++; };
+const SR = 44100;
+function oir(m, rpm, gas, seg = 1.6) { const d = new MotorDSP(SR, m.id), n = Math.round(SR * seg), L = new Float32Array(n), R = new Float32Array(n); d.objetivo({ rpm, gas, on: true }); for (let i = 0; i < n; i += 128) { const k = Math.min(128, n - i); d.bloque(L.subarray(i, i + k), R.subarray(i, i + k), k); } return L.map((v, i) => (v + R[i]) / 2); }
+const fuerza = (x, f) => { let a = 0, b = 0; const n = SR, o = x.length - n; for (let i = 0; i < n; i++) { const w = .5 - .5 * Math.cos(2 * Math.PI * i / n); a += x[o + i] * w * Math.cos(2 * Math.PI * f * i / SR); b += x[o + i] * w * Math.sin(2 * Math.PI * f * i / SR); } return Math.hypot(a, b); };
+(async () => {
+  console.log('\n■ cada motor suena sano y a sus vueltas');
+  for (const m of MOTORES) {
+    let malo = 0, pico = 0, cont = 0, rms = [];
+    for (const [k, g] of [[0, 0], [.6, 1], [1, 1], [.7, 0]]) { const x = oir(m, m.idle + k * (m.max - m.idle), g); let s = 0, q = 0; for (const v of x) { if (!Number.isFinite(v)) malo++; pico = Math.max(pico, Math.abs(v)); q += v * v; s += v; } cont = Math.max(cont, Math.abs(s / x.length)); rms.push(Math.sqrt(q / x.length)); }
+    // la nota de las explosiones tiene que estar donde corresponde: rpm / 120 x cilindros
+    const rpm = m.idle + .6 * (m.max - m.idle), x = oir(m, rpm, 1), f = rpm / 120 * m.cil, ciclo = rpm / 120; let en = 0, fuera = 0;
+    for (let k = 1; k <= 12; k++) { en = Math.max(en, fuerza(x, f), fuerza(x, ciclo * k)); fuera = Math.max(fuera, fuerza(x, ciclo * (k + .5))); }
+    pr(m.nom, !malo && pico < .97 && cont < .02 && Math.min(...rms) > .05 && rms[1] > rms[0] * 1.4 && en > fuera * 3, 'pico ' + pico.toFixed(2) + ', a fondo ' + (rms[1] / rms[0]).toFixed(1) + ' veces el ralentí, nota ' + Math.round(f) + ' Hz');
+  }
+  const srv = http.createServer((q, r) => { const f = path.join(__dirname, '..', decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css' }[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+  const pg = await b.newPage({ viewport: { width: 393, height: 851 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), errs = []; pg.on('pageerror', e => errs.push(String(e)));
+  await pg.goto('http://127.0.0.1:' + srv.address().port + '/index.html'); await pg.waitForFunction(() => typeof snPintar === 'function');
+  await pg.evaluate(() => { irA('sonidos'); const o = snArmar; window.nivel = () => { if (!SN.an) { SN.an = audioCtx.createAnalyser(); SN.an.fftSize = 8192; } SN.gan.connect(SN.an); const d = new Float32Array(8192); SN.an.getFloatTimeDomainData(d); return Math.sqrt(d.reduce((a, v) => a + v * v, 0) / 8192); }; });
+  const E = ms => pg.waitForTimeout(ms);
+  console.log('\n■ probar sin el auto');
+  if (cap) await pg.screenshot({ path: cap + '/son-0.png' });
+  await pg.tap('#snModo [data-k=probar]'); await pg.tap('#snOn'); await E(700); await pg.evaluate(() => nivel()); await E(400);
+  const q = await pg.evaluate(() => ({ t: SN.tipo, n: nivel(), rpm: SN.rpm, idle: snM().idle }));
+  pr('suena en ralentí, en su propio hilo', q.t === 'hilo' && q.n > .01 && Math.abs(q.rpm - q.idle) < 30, 'nivel ' + q.n.toFixed(3));
+  await pg.evaluate(() => $('snPedal').dispatchEvent(new PointerEvent('pointerdown', { pointerId: 1 }))); await E(1500);
+  if (cap) await pg.screenshot({ path: cap + '/son-1.png' });
+  const f = await pg.evaluate(() => ({ n: nivel(), rpm: SN.rpm, max: snM().max, c: SN.corta })); pr('el pedal lo lleva al corte', f.rpm === f.max && f.c && f.n > q.n * 1.3, Math.round(f.rpm) + ' rpm');
+  await pg.evaluate(() => $('snPedal').dispatchEvent(new PointerEvent('pointerup', { pointerId: 1 }))); await E(1200);
+  pr('al soltar cae', (await pg.evaluate(() => SN.rpm)) < f.max * .6);
+  await pg.tap('#snPasada'); await E(1700); const g = await pg.evaluate(() => SN.sim.pas && SN.sim.pas.g); pr('la pasada pone los cambios', g === 1, 'va en ' + (g + 1) + 'ª');
+  await pg.evaluate(() => snElegir('l5t')); await E(300); pr('cambia de motor sin apagarse', await pg.evaluate(() => SN.on && nivel() > .01 && $('snNom').textContent === '5 en línea turbo'));
+  await pg.evaluate(() => snBajar(1500)); await E(700); const ba = await pg.evaluate(() => SN.gan.gain.value); pr('baja cuando la app habla', ba < .15, ba.toFixed(2));
+
+  console.log('\n■ con el auto (lecturas del escáner)');
+  const r = await pg.evaluate(async () => {
+    const z = ms => new Promise(r => setTimeout(r, ms)), lee = (rpm, map, pw) => { const d = new Uint8Array(100); d[35] = rpm * 4 >> 8; d[36] = rpm * 4 & 255; d[41] = map; d[44] = 100; d[42] = 128; d[23] = pw * 1000 >> 8; d[24] = pw * 1000 & 255; d[45] = 60; procesar(d); };
+    document.querySelector('#snModo [data-k=auto]').click(); await z(200); const sin = SN.rpm; conectado = true; const o = { sin };
+    for (let i = 0; i < 6; i++) { lee(850, 34, 2.3); await z(120); } o.ral = [SN.rpm, SN.gas, nivel()];
+    for (let i = 0; i < 10; i++) { lee(2000 + i * 400, 97, 7); await z(120); } o.fondo = [SN.rpm, SN.gas, nivel()];
+    lee(5000, 22, 0); o.suelta = SN.gas; await z(100); lee(5000, 60, 0.0); o.corte = SN.gas;
+    lee(200, 95, 3); o.arr = SN.rpm; await z(100); lee(0, 100, 0); o.det = SN.rpm;
+    lee(3000, 60, 4); irA('inicio'); await z(150); o.sigue = SN.on && SN.rpm > 0; irA('sonidos'); lee(3000, 60, 4); return o; });
+  if (cap) await pg.screenshot({ path: cap + '/son-2.png', fullPage: true });
+  pr('sin escáner queda callado', r.sin === 0);
+  pr('ralentí del Alto = ralentí del motor', Math.abs(r.ral[0] - 850) < 60 && r.ral[1] < .05 && r.ral[2] > .01, Math.round(r.ral[0]) + ' rpm');
+  pr('a fondo sube y se pone bravo', r.fondo[0] > 6500 && r.fondo[1] > .95 && r.fondo[2] > r.ral[2] * 1.3, Math.round(r.fondo[0]) + ' rpm');
+  pr('al soltar se nota al tiro', r.suelta === 0 && r.corte === 0);
+  pr('se oye la partida y calla al apagar', r.arr === 260 && r.det === 0);
+  pr('sigue sonando en las otras pantallas', r.sigue);
+  await E(3200); pr('si se corta el escáner, calla', (await pg.evaluate(() => SN.rpm)) === 0);
+  await pg.tap('#snOn'); await E(700); pr('se apaga', await pg.evaluate(() => !SN.on && !SN.nodo));
+  await pg.evaluate(() => { conectado = false; }); await pg.tap('#snLista [data-id=f1]'); await E(400); pr('vuelve a encender al tocar un motor', await pg.evaluate(() => SN.on && !!SN.nodo && SN.id === 'f1'));
+  pr('sin errores en la página', !errs.length, errs[0]);
+  await b.close(); srv.close(); console.log('\n' + ok + ' pasan, ' + mal + ' fallan'); process.exit(mal ? 1 : 0);
+})();

@@ -1,0 +1,166 @@
+// Sonidos de motores, calculados explosión por explosión en el teléfono. No usa grabaciones.
+// El mismo archivo sirve para la página (lista de motores), para el hilo de audio (AudioWorklet) y para las pruebas (node).
+//
+// Cada motor: a qué ángulo del cigüeñal abre el escape de cada cilindro y a qué lado va (banco 0 o 1),
+// cuánto demora el gas en llegar al colector (ms), y el largo y la forma del escape.
+(function (G) {
+  'use strict';
+  const parejo = (n, bancos, t) => Array.from({ length: n }, (_, i) => ({ a: 720 / n * i, b: bancos[i % bancos.length], t: t[i % t.length] }));
+  const MOTORES = [
+    { id: 'l3t', nom: '3 en línea turbo', des: 'Ronco y corto, con soplido', cil: 3, idle: 850, max: 7000, gira: .75, fue: parejo(3, [0], [1.1, 1.9, 1.4]),
+      suelto: .10, caida: 3.6, prim: .55, tubo: 2.5, reb: .55, corte: [1035, 3900, .20], res: [[118, 2.2, .9], [330, 2, .7], [980, 1.6, .35]], filo: .55, sucio: 1.5, adm: [210, 2, .25], turbo: { n: 1, desde: 1700, lleno: 3000, demora: .38, tono: 1.1, v: .8, escape: 'soplo' }, pop: .10 },
+    { id: 'l5t', nom: '5 en línea turbo', des: 'El canto disparejo de rally', cil: 5, idle: 850, max: 7800, gira: .8, fue: parejo(5, [0], [.8, 2.6, 1.3, 3.1, 1.9]), peso: [1, .8, 1.12, .78, 1.06],
+      suelto: .07, caida: 2.7, prim: .7, tubo: 3.0, reb: .62, corte: [1150, 5700, .28], res: [[150, 2.4, .8], [430, 2.3, 1], [1250, 1.7, .55]], filo: .7, sucio: 2, adm: [260, 2, .3], turbo: { n: 1, desde: 2400, lleno: 4000, demora: .6, tono: .9, v: 1, escape: 'aleteo' }, pop: .5 },
+    { id: 'l6t', nom: '6 en línea turbo', des: 'Parejo, grita arriba, con aleteo', cil: 6, idle: 900, max: 8200, gira: .8, fue: parejo(6, [0], [.9, 1.5, 1.1, 1.7, 1.2, 1.4]), peso: [1, .93, 1.05, .95, 1.04, .97],
+      suelto: .05, caida: 2.3, prim: .8, tubo: 3.4, reb: .6, corte: [1092, 6450, .30], res: [[130, 2.2, .8], [520, 2.2, .9], [1500, 1.8, .5]], filo: .7, sucio: 1.8, adm: [300, 2.2, .35], turbo: { n: 1, desde: 3000, lleno: 4700, demora: .75, tono: .75, v: 1.15, escape: 'aleteo' }, pop: .45 },
+    { id: 'v6', nom: 'V6', des: 'Metálico, aspirado', cil: 6, idle: 750, max: 7500, gira: .7, fue: parejo(6, [0, 1], [.8, 1.0, 1.6, 1.9, 1.2, 1.4]), peso: [1, .96, .86, 1.08, 1.1, .9],
+      suelto: .06, caida: 2.6, prim: .5, tubo: 2.8, reb: .6, cruce: .45, corte: [977, 5400, .30], res: [[125, 2, .8], [380, 2.4, 1], [1120, 2, .55]], filo: .65, sucio: 1.7, adm: [240, 2.4, .7], pop: .25 },
+    { id: 'v6bt', nom: 'V6 twin turbo', des: 'Dos turbos chicos, responde al tiro', cil: 6, idle: 750, max: 7200, gira: .65, fue: parejo(6, [0, 1], [.8, 1.0, 1.6, 1.9, 1.2, 1.4]), peso: [1, .96, .86, 1.08, 1.1, .9],
+      suelto: .06, caida: 3, prim: .4, tubo: 2.6, reb: .52, cruce: .4, corte: [919, 4050, .24], res: [[110, 2, 1], [310, 2.2, .9], [900, 1.8, .4]], filo: .5, sucio: 1.8, adm: [220, 2, .25], turbo: { n: 2, desde: 1600, lleno: 2700, demora: .3, tono: 1.3, v: .8, escape: 'soplo' }, pop: .45 },
+    // cigüeñal cruzado: explosiones parejas cada 90°, pero cada lado del escape las recibe a 90-180-270-180. De ahí sale el gorgoteo.
+    { id: 'v8', nom: 'V8 americano', des: 'Gorgoteo grueso de cigüeñal cruzado', cil: 8, idle: 680, max: 6600, gira: .75, fue: parejo(8, [0, 1, 1, 0, 1, 0, 0, 1], [1.0, 1.6, 1.3, 2.0, 1.1, 1.5, 1.9, 1.2]), peso: [1.1, .9, 1.04, .88, 1.08, .95, 1, .92],
+      suelto: .13, caida: 4.2, prim: .6, tubo: 3.2, reb: .58, cruce: .12, corte: [862, 4050, .26], res: [[78, 1.8, 1.2], [235, 2, 1], [700, 1.7, .45]], filo: .6, sucio: 2.2, adm: [170, 2, .5], pop: .4 },
+    { id: 'v8p', nom: 'V8 plano de pista', des: 'Cigüeñal plano: grita agudo', cil: 8, idle: 1000, max: 9000, gira: .42, fue: parejo(8, [0, 1], [.7, .9, .8, 1.0, .75, .95, .85, 1.05]), peso: [1, .97, .94, 1.04, 1.03, .96, .98, 1.02],
+      suelto: .05, caida: 1.7, prim: .55, tubo: 1.9, reb: .62, cruce: .3, corte: [1265, 8400, .42], res: [[190, 2, .6], [620, 2.4, 1], [1850, 2, .7]], filo: .85, sucio: 2.2, adm: [340, 2.5, .8], pop: .4 },
+    { id: 'v8bt', nom: 'V8 twin turbo', des: 'Trueno grave con dos turbos', cil: 8, idle: 700, max: 7000, gira: .65, fue: parejo(8, [0, 1, 1, 0, 1, 0, 0, 1], [1.0, 1.6, 1.3, 2.0, 1.1, 1.5, 1.9, 1.2]), peso: [1.1, .9, 1.04, .88, 1.08, .95, 1, .92],
+      suelto: .09, caida: 3.8, prim: .4, tubo: 2.8, reb: .52, cruce: .45, corte: [804, 3750, .24], res: [[85, 1.9, 1.2], [260, 2, 1], [820, 1.8, .45]], filo: .55, sucio: 2.4, adm: [190, 2, .25], turbo: { n: 2, desde: 1700, lleno: 2900, demora: .36, tono: 1.05, v: .85, escape: 'soplo' }, pop: .8 },
+    { id: 'v10', nom: 'V10', des: 'Aullido ronco de superdeportivo', cil: 10, idle: 900, max: 8700, gira: .42, fue: parejo(10, [0, 1], [.8, 1.0, 1.7, 1.4, 1.1, 2.0, 1.9, 1.2, 1.3, 1.6]), peso: [1, .96, .84, 1.05, 1.08, .88, .86, 1.06, 1.04, .93],
+      suelto: .05, caida: 1.8, prim: .55, tubo: 2.2, reb: .62, cruce: .35, corte: [1092, 7800, .40], res: [[165, 2, .7], [540, 2.4, 1], [1600, 2, .65]], filo: .8, sucio: 2, adm: [320, 2.6, .9], pop: .45 },
+    { id: 'v12', nom: 'V12', des: 'Suave abajo, canta arriba', cil: 12, idle: 850, max: 8800, gira: .45, fue: parejo(12, [0, 1], [.9, 1.0, 1.2, 1.1, 1.0, 1.25, 1.15, .95, 1.05, 1.2, 1.1, 1.0]), peso: [1, .97, .95, 1.03, 1.02, .98, .96, 1.02, 1.03, .97, .99, 1.01],
+      suelto: .035, caida: 1.6, prim: .6, tubo: 2.3, reb: .66, cruce: .3, corte: [1150, 8400, .42], res: [[175, 2, .5], [680, 2.6, 1], [1950, 2.2, .7]], filo: .75, sucio: 1.6, adm: [380, 2.8, 1], pop: .25 },
+    { id: 'f1', nom: 'F1 V10', des: 'Fórmula de los 2000: 18.000 rpm', cil: 10, idle: 4200, max: 18000, gira: .22, fue: parejo(10, [0, 1], [.40, .42, .46, .44, .41, .48, .47, .43, .42, .45]), peso: [1, .98, .94, 1.02, 1.03, .96, .95, 1.02, 1.01, .98],
+      suelto: .04, caida: .75, prim: .38, tubo: .75, reb: .5, cruce: .15, corte: [3679, 16500, .5], res: [[420, 1.8, .4], [1500, 2, .8], [3300, 1.8, .7]], filo: 1, sucio: 2.6, adm: [760, 2.4, .7], engrane: .5, pop: .9, tiron: 1 },
+    { id: 'f1t', nom: 'F1 V6 turbo', des: 'Híbrido actual: más grave, silba', cil: 6, idle: 3500, max: 12500, gira: .24, fue: [0, 90, 240, 330, 480, 570].map((a, i) => ({ a, b: i % 2, t: [.5, .55, .6, .52, .58, .54][i] })), peso: [1, .92, .96, 1.05, 1.03, .95],
+      suelto: .05, caida: 1.2, prim: .35, tubo: 1.1, reb: .5, cruce: .8, corte: [2300, 9750, .4], res: [[300, 1.8, .7], [950, 2, .9], [2500, 1.8, .5]], filo: .8, sucio: 2.2, adm: [500, 2.2, .3], engrane: .7, turbo: { n: 1, desde: 3500, lleno: 7000, demora: .22, tono: 1.5, v: 1, escape: 'soplo' }, pop: .7, tiron: 1 }
+  ];
+
+  class MotorDSP {
+    constructor(sr, id) {
+      this.sr = sr; this.s = 1234567; this.N = 8192; this.i = 0;
+      this.imp = [new Float32Array(this.N), new Float32Array(this.N)]; this.eco = new Float32Array(this.N);
+      this.fase = 0; this.sig = 0; this.rpm = 0; this.rpm1 = 0; this.rpmO = 0; this.gas = 0; this.gasO = 0; this.on = false; this.pasos = 0; this.vive = 0; this.arr = 0;
+      this.boost = 0; this.fT = [0, .37]; this.fG = [0, 0]; this.bov = 0; this.bovT = 0; this.corta = false; this.reloj = 0; this.nivel = .12; this.cta = 0; this.gasPas = 0; this.popE = [0, 0]; this.rTic = 0;
+      this.b = [0, 1].map(() => ({ e1: 0, e2: 0, c1: new Float32Array(2048), c2: new Float32Array(4096), i1: 0, i2: 0, l1: 0, l2: 0, p1: 0, p2: 0, x: 0, r: [0, 1, 2].map(() => [0, 0]), hp: 0, hx: 0, pl: 0, d: 0 }));
+      this.a = [0, 0, 0, 0]; this.h = [0, 0, 0, 0]; this.poner(id);
+    }
+    azar() { this.s = (this.s * 16807) % 2147483647; return this.s / 1073741823.5 - 1; }
+    poner(id) {
+      const m = this.m = MOTORES.find(x => x.id === id) || MOTORES[0], sr = this.sr;
+      this.fase = 0; this.sig = 0; this.bov = 0; this.boost = 0; this.nivel = .5; this.nuevo = 1; this.vive = 0;
+      this.d1 = Math.max(4, Math.min(2047, Math.round(2 * m.prim / 520 * sr))); this.d2 = Math.max(8, Math.min(4095, Math.round(2 * m.tubo / 500 * sr)));
+      const R = (f, q) => { const w = 2 * Math.PI * f / sr, r = Math.exp(-w / (2 * q)); return [2 * r * Math.cos(w), -r * r, (1 - r * r) * .9]; };
+      this.R = m.res.map(([f, q, g]) => [...R(f, q), g]); this.A = R(m.adm[0], m.adm[1]);
+      this.b.forEach(b => { b.c1.fill(0); b.c2.fill(0); b.i1 = b.i2 = 0; b.e1 = b.e2 = b.l1 = b.l2 = b.p1 = b.p2 = 0; b.r.forEach(r => r[0] = r[1] = 0); }); this.imp.forEach(x => x.fill(0));
+      this.par();
+    }
+    // rpm y gas (0 a 1) que se quieren oír; corta = limitador; arr = motor de partida girando
+    // en = segundos para llegar: el escáner lee unas 4 veces por segundo y así el tono sube seguido, no a saltos
+    objetivo(e) {
+      this.rpmF = e.rpm; this.gasF = Math.max(0, Math.min(1, e.gas)); this.pasos = Math.round((e.en || 0) * this.sr / 32);
+      if (!this.pasos || !this.vive || this.rpmO < 1) { this.pasos = 0; this.rpmO = this.rpmF; this.gasO = this.gasF; }
+      else { this.dR = (this.rpmF - this.rpmO) / this.pasos; this.dG = (this.gasF - this.gasO) / this.pasos; }
+      this.on = !!e.on; this.corta = !!e.corta; this.arr = e.arr ? 1 : 0; if (e.ya) { this.rpm = this.rpm1 = e.rpm; this.gas = e.gas; } }
+    // lo que cambia lento: se recalcula cada 32 muestras
+    par() {
+      if (this.pasos > 0) { this.pasos--; this.rpmO += this.dR; this.gasO += this.dG; }
+      const m = this.m, sr = this.sr, dt = 32 / sr, r = Math.max(120, this.rpm), n = Math.max(0, Math.min(1, (r - m.idle) / (m.max - m.idle)));
+      this.gas += (this.gasO - this.gas) * (1 - Math.exp(-dt / .03)); this.nuevo *= Math.exp(-dt / .12); if (!this.on && this.vive < .01) { this.nuevo = 1; this.nivel = .5; }
+      this.kn = (1 + 9 * this.nuevo) / (.35 * sr); this.vive += ((this.on ? 1 : 0) - this.vive) * (1 - Math.exp(-dt / (this.on ? .02 + .1 * this.nuevo : .12)));
+      const ral = .42 * Math.max(0, 1 - n / .12);           // en ralentí también quema
+      this.carga = Math.max(this.gas, ral, .13); this.n = n;
+      const T = 120 / r;                                       // un ciclo completo, s
+      const cae = Math.min(m.caida / 1000 * (.75 + .5 * this.carga), T * .11), sube = Math.min(.00036, T * .0055) * (1.5 - .95 * m.filo * this.carga);
+      this.kd = Math.exp(-1 / (cae * sr)); this.kr = Math.exp(-1 / (Math.max(sube, .7 / sr) * sr)); this.nor = 1 / Math.max(.05, 1 - (sube / cae));
+      const fc = Math.min(sr * .42, m.corte[0] + m.corte[1] * this.carga * (.45 + .55 * n) + m.corte[2] * r * .5); this.lp = 1 - Math.exp(-2 * Math.PI * fc / sr);
+      this.bri = m.filo * (.4 + 2.6 * this.carga * (.5 + .5 * n)); this.dr = m.sucio * (.45 + .75 * this.carga); this.turb = .09 + .15 * this.carga;
+      this.vA = m.adm[2] * Math.pow(this.gas, 1.3) * (.35 + .65 * n); this.kA = Math.exp(-1 / (Math.min(.006, T * .1) * sr));
+      const t = m.turbo; this.vT = 0;
+      if (t) {
+        const q = Math.max(0, Math.min(1, (r - t.desde) / (t.lleno - t.desde))), obj = q * Math.pow(this.gas, .8);
+        const antes = this.boost; this.boost += (obj - this.boost) * (1 - Math.exp(-dt / (obj > this.boost ? t.demora * (1.35 - .6 * n) : .22)));
+        // al soltar con presión: la válvula descarga, o el aire vuelve por el compresor y aletea
+        if (this.gasPas - this.gas > .012 && this.gas < .45 && antes > .3 && this.bov < .05) { this.bov = antes; this.bovT = 0; }
+        this.giro = Math.max(.12, .25 + .75 * Math.max(this.boost, .55 * n * this.gas)); this.vT = (.010 * n + .075 * this.boost * this.giro) * t.v;
+        this.bovT += dt; this.bov *= Math.exp(-dt / (t.escape === 'aleteo' ? .22 : .16));
+        const f0 = t.escape === 'aleteo' ? 1500 : 2700, f = f0 * (.45 + .75 * Math.min(1, this.bov * 1.4)); this.bK = 2 * Math.sin(Math.PI * Math.min(.2, f / sr));
+        this.bV = this.bov > .004 ? this.bov * (t.escape === 'aleteo' ? .1 + .9 * Math.pow(.5 + .5 * Math.sin(2 * Math.PI * (24 * this.bovT - 11 * this.bovT * this.bovT)), 2.5) : 1) * t.v : 0;
+      } else this.bV = 0;
+      this.gasPas += (this.gas - this.gasPas) * (1 - Math.exp(-dt / .04));
+      this.reloj += dt; this.mudo = this.corta && (this.reloj * (m.tiron ? 21 : 13)) % 1 < .5;
+      // volumen: que todos los motores suenen parecido de fuerte, más con el pie abajo
+      const quiere = (.085 + .09 * this.gas + .045 * n) * (this.arr ? .5 : 1); this.amp = Math.min(14, Math.pow(quiere / Math.max(.004, this.nivel), .85) * Math.pow(quiere, .15) * 1.35);
+      if (this.g == null) this.g = this.amp; this.g += (this.amp - this.g) * .02;
+    }
+    explota(c, cruza) {
+      const m = this.m, f = m.fue[c], sr = this.sr; let a = (m.peso ? m.peso[c] : 1) * (1 + this.azar() * m.suelto * (this.n < .08 ? 1.5 : 1)) * (.16 + .84 * this.carga);
+      if (this.arr) a *= .35;
+      else if (this.mudo) a *= .06;
+      const pos = this.i + f.t / 1000 * sr + cruza, k = Math.floor(pos), u = pos - k, B = this.imp[f.b];
+      B[k & (this.N - 1)] += a * (1 - u); B[(k + 1) & (this.N - 1)] += a * u;
+      this.a[0] += .5 + .5 * this.carga; this.rTic = 1;
+      // bencina que se prende en el escape: al soltar arriba, o al cortar el limitador
+      const p = this.arr ? 0 : this.mudo ? m.pop * .22 : this.gas < .06 && this.n > .32 ? m.pop * .16 * Math.min(1, this.n * 1.6) * 3 / Math.sqrt(m.cil) : 0;
+      if (p && (this.azar() + 1) / 2 < p) this.popE[f.b] += .7 + .9 * (this.azar() + 1) / 2;
+    }
+    bloque(L, D, n) {
+      const m = this.m, sr = this.sr, M = this.N - 1, kS = 1 - Math.exp(-1 / (.03 * sr)), cr = m.cruce || 0, dos = m.fue.some(f => f.b), kp = Math.exp(-1 / (.009 * sr)), eng = m.engrane || 0;
+      for (let s = 0; s < n; s++) {
+        if ((this.cta++ & 31) === 0) this.par();
+        this.rpm1 += (this.rpmO - this.rpm1) * kS; this.rpm += (this.rpm1 - this.rpm) * kS;
+        const w = this.rpm * 6 / sr; this.fase += w;
+        if (this.vive > .01) while (this.fase >= m.fue[this.sig].a) {
+          this.explota(this.sig, 1 - (this.fase - m.fue[this.sig].a) / Math.max(1e-6, w));
+          if (++this.sig >= m.fue.length) { this.sig = 0; this.fase -= 720; break; }
+        } else if (this.fase >= 720) { this.fase -= 720; this.sig = 0; }
+        const sal = [0, 0];
+        for (let q = 0; q < (dos ? 2 : 1); q++) {
+          const b = this.b[q], I = this.imp[q], x0 = I[this.i & M]; I[this.i & M] = 0;
+          b.e1 = b.e1 * this.kd + x0; b.e2 = b.e2 * this.kr + x0;
+          const z = this.azar(); let x = (b.e1 - b.e2) * this.nor * (1 + z * this.turb);
+          if (this.popE[q] > .002) { b.pl += (z - b.pl) * .35; x += this.popE[q] * (b.pl * 2.4 + .5); this.popE[q] *= kp; }
+          // caño individual y tubo de escape: la onda rebota invertida en la punta abierta
+          b.l1 += (b.c1[b.i1] - b.l1) * .55; x -= b.l1 * .42; b.c1[b.i1] = x; if (++b.i1 >= this.d1) b.i1 = 0;
+          b.l2 += (b.c2[b.i2] - b.l2) * .34; x -= b.l2 * m.reb; b.c2[b.i2] = x; if (++b.i2 >= this.d2) b.i2 = 0;
+          b.x = x;
+        }
+        for (let q = 0; q < (dos ? 2 : 1); q++) {
+          const b = this.b[q], x = dos ? b.x * (1 - cr * .5) + this.b[1 - q].x * cr * .5 : b.x; let o = 0;
+          b.p1 += (x - b.p1) * this.lp; b.p2 += (b.p1 - b.p2) * this.lp;
+          for (let k = 0; k < 3; k++) { const c = this.R[k], r = b.r[k], y = c[0] * r[0] + c[1] * r[1] + c[2] * b.p1; r[1] = r[0]; r[0] = y; o += y * c[3]; }
+          const y = b.p2 * .55 + o * .9 + (b.p1 - b.p2) * this.bri; b.hp += (y - b.hp) * .0045; const yy = y - b.hp;
+          const rad = yy * .45 + (yy - b.d) * (3 + 6 * m.filo); b.d += (yy - b.d) * .30;    // el aire libre realza lo agudo
+          const d = rad * this.dr, sat = d / (1 + Math.abs(d) * .55); b.hx += (sat - b.hx) * .0035; sal[q] = sat - b.hx;
+        }
+        if (!dos) sal[1] = sal[0];
+        // aspiración
+        this.a[0] *= this.kA; const zi = this.azar(), ai = this.a[0] * (.8 + .22 * zi) * this.vA, A = this.A, ya = A[0] * this.a[1] + A[1] * this.a[2] + A[2] * ai; this.a[2] = this.a[1]; this.a[1] = ya;
+        this.a[3] += (ya - this.a[3]) * .006; let c = (ya - this.a[3]) * 1.6;
+        // válvulas y engranajes
+        this.rTic *= .991; this.h[3] += (zi - this.h[3]) * .5; c += (zi - this.h[3]) * this.rTic * (.010 + .018 * this.n);
+        if (eng) { for (let k = 0; k < 2; k++) { this.fG[k] += this.rpm / 60 * [9.37, 14.2][k] / sr; this.fG[k] -= Math.floor(this.fG[k]); } c += (Math.sin(6.2832 * this.fG[0]) + .6 * Math.sin(6.2832 * this.fG[1])) * eng * .045 * this.n; }
+        const mono = (sal[0] + sal[1]) * .5 + c; this.nivel += (Math.abs(mono) * 1.2 - this.nivel) * this.kn * (this.on ? 1 : 0);
+        let l = (sal[0] * .72 + sal[1] * .28 + c) * this.g, r = (sal[1] * .72 + sal[0] * .28 + c) * this.g;
+        // turbo: silbido de las aspas y aire
+        if (m.turbo && (this.vT > .0005 || this.bV > .001)) {
+          const t = m.turbo; for (let k = 0; k < t.n; k++) {
+            this.fT[k] += (900 + 6400 * this.giro * this.giro) * t.tono * (k ? 1.035 : 1) * (1 + zi * .02) / sr; this.fT[k] -= Math.floor(this.fT[k]);
+            const v = (Math.sin(6.2832 * this.fT[k]) * .62 + Math.sin(12.5664 * this.fT[k]) * .12 + (zi - this.h[3]) * .55) * this.vT * (t.n > 1 ? .7 : 1); if (t.n > 1) { if (k) r += v; else l += v; } else { l += v; r += v; } }
+          if (this.bV > .001) { const z = this.azar(); this.h[0] += this.bK * this.h[1]; const hi = z - this.h[0] - .8 * this.h[1]; this.h[1] += this.bK * hi; const v = (this.h[1] * .75 + hi * .12) * this.bV * .42; l += v; r += v; }
+        }
+        if (this.arr) { this.fG[0] += 196 / sr * (1 + .12 * Math.sin(this.fase * .0262)); this.fG[0] -= Math.floor(this.fG[0]); this.h[2] += ((this.fG[0] * 2 - 1) + zi * .5 - this.h[2]) * .16; const v = this.h[2] * .11; l += v; r += v; }
+        l *= this.vive; r *= this.vive;
+        // un poco de calle alrededor
+        const E = this.eco, i = this.i; E[i & M] = (l + r) * .5; const e1 = E[(i - 521) & M], e2 = E[(i - 1187) & M], e3 = E[(i - 1933) & M], e4 = E[(i - 3301) & M];
+        l += e1 * .15 + e3 * .10 - e4 * .06; r += e2 * .13 - e3 * .07 + e4 * .08;
+        L[s] = Math.tanh(l * 1.15); D[s] = Math.tanh(r * 1.15); this.i = (this.i + 1) & M;
+      }
+    }
+  }
+
+  G.MOTORES = MOTORES; G.MotorDSP = MotorDSP;
+  if (typeof registerProcessor === 'function') registerProcessor('motor-alto', class extends AudioWorkletProcessor {
+    constructor(o) { super(); this.d = new MotorDSP(sampleRate, o.processorOptions && o.processorOptions.id); this.port.onmessage = e => { const m = e.data; if (m.fin) this.fin = true; if (m.id) this.d.poner(m.id); if (m.e) this.d.objetivo(m.e); }; }
+    process(_, sal) { const o = sal[0]; this.d.bloque(o[0], o[1] || o[0], o[0].length); return !this.fin; }
+  });
+  if (typeof module !== 'undefined' && module.exports) module.exports = { MOTORES, MotorDSP };
+})(typeof globalThis !== 'undefined' ? globalThis : self);
