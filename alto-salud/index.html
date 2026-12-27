@@ -4589,7 +4589,7 @@ function snAguja() {
   pon('snRpmM', oye ? Math.round(SN.rpm / 50) * 50 : '–');
   $('snBr').style.clipPath = 'inset(0 ' + (oye ? 100 - clamp(SN.rpm / m.max, 0, 1) * 100 : 100).toFixed(1) + '% 0 0)';
   const g = oye ? SN.gas : au && hay ? snGas(cur) : 0; $('snBg').style.clipPath = 'inset(0 ' + (100 - g * 100).toFixed(1) + '% 0 0)'; pon('snGasT', oye || (au && hay) ? Math.round(g * 100) + ' %' : '–');
-  pon('snEst', au ? (!hay ? (SN.on ? 'Esperando al escáner: toca Conectar' : 'Conecta el escáner o elige Probar aquí') : !SN.on ? 'Listo para sonar con tu auto' : cur.rpm < 60 ? 'Motor detenido' : m.solo ? 'Acelera y suelta: ahí sopla' : 'Sonando con tu auto') : SN.on ? (m.solo ? 'Acelera un poco y suelta' : 'Aprieta el acelerador') : 'Enciéndelo para probar');
+  pon('snEst', au ? (!hay ? (SN.on ? 'Esperando al escáner: toca Conectar' : 'Conecta el escáner o elige Probar aquí') : !SN.on ? 'Listo para sonar con tu auto' : cur.rpm < 60 ? 'Motor detenido' : 'Sonando con tu auto') : SN.on ? 'Aprieta el acelerador' : 'Enciéndelo para probar');
 }
 function snPintar() {
   const b = $('tbSon'); b.classList.toggle('on', SN.on); b.title = SN.on ? 'Apagar sonido de motor' : 'Sonido de motor';
@@ -4597,7 +4597,7 @@ function snPintar() {
   pon('snNom', snM().nom); $('snOn').textContent = SN.on ? 'Apagar' : 'Encender';
   document.querySelectorAll('#snModo button').forEach(x => x.classList.toggle('on', x.dataset.k === SN.modo)); $('snProbar').style.display = SN.modo === 'probar' ? '' : 'none';
   document.querySelectorAll('#snLista button').forEach(x => { const on = x.dataset.id === SN.id; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
-  pon('snVolT', $('snVol').value + ' %'); pon('snRpmMT', snM().solo ? 'rpm simuladas' : 'rpm del ' + snM().nom); snAguja();
+  pon('snVolT', $('snVol').value + ' %'); pon('snRpmMT', snM().solo ? 'rpm del sonido' : 'rpm del ' + snM().nom); snAguja();
 }
 (() => {
   if (!SN_LISTA.length) return;
