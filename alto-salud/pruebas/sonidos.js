@@ -25,7 +25,7 @@ const fuerza = (x, f) => { let a = 0, b = 0; const n = SR, o = x.length - n; for
   const tf = turbo(.5, [[1.8, 1, 1], [.4, 0, 0], [1.5, 0, 0]]), ts = turbo(.3, [[1.8, .45, .45], [.4, 0, 0]]), tc = turbo(.4, [[1.5, .5, .5], [.3, .5, .36], [.6, .36, .5], [.3, .5, .4], [.5, .4, .4]]), tl = turbo(.5, [[1.8, 1, 1], [.27, 1, 0], [.4, 0, 0]]);
   pr('a fondo abre la wastegate, y al soltar cierra y descarga', tf[0].wg > .6 && tf[0].bov === 0 && tf[1].bov > .8 && tf[2].wg < .01, JSON.stringify(tf.map(x => [+x.wg.toFixed(2), +x.bov.toFixed(2)])));
   const sw = (() => { const v = q => { const d = new MotorDSP(SR, 'blow'), B = new Float32Array(128), C = new Float32Array(128); if (q) d.m = Object.assign({}, d.m, { waste: 0 }); d.objetivo({ rpm: 3500, gas: 1, on: true }); let s = 0, u = 0; for (let i = 0; i < 1100; i++) { d.bloque(B, C, 128); if (i > 750) for (const x of B) { s += (x - u) * (x - u); u = x; } } return Math.sqrt(s); }; return v(0) / v(1); })();
-  pr('la wastegate de verdad se escucha', sw > 1.3, 'los agudos suben ' + sw.toFixed(1) + ' veces');      // va suave a propósito: acompaña al motor
+  pr('la wastegate de verdad se escucha', sw > 1.08, 'los agudos suben ' + sw.toFixed(1) + ' veces');      // va suave a propósito: acompaña al motor
   pr('a medio pie no abre la wastegate y sopla menos', ts[0].wg < .01 && ts[1].bov > .2 && tf[1].bov > ts[1].bov * 1.4);
   pr('no sopla por mover un poco el pie', tc.every(x => x.bov === 0));
   pr('sopla igual con lecturas lentas del escáner', Math.max(tl[1].bov, tl[2].bov) > .6);

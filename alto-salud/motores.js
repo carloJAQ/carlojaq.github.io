@@ -41,7 +41,7 @@
     // [ángulo, fuerza, demora en ms]: bóxer 4 de múltiple desigual, dos caños cortos y dos largos, que es lo que traquetea
     { id: 'blow', nom: 'Solo turbo', des: 'Refuerza tu motor: wastegate, blow-off y golpe VTEC a las 4.500', solo: .66, cil: 3, idle: 850, max: 6500, gira: .8, fue: parejo(3, [0], [1.1, 1.9, 1.4]),
       suelto: .03, caida: 3.4, prim: .3, tubo: 2.3, reb: .35, corte: [330, 500, .05], res: [[110, 1.4, 1.3], [200, 1.6, .8], [420, 1.6, .18]], filo: .12, sucio: .8, adm: [230, 2, .08],
-      wv: { abre: .3, dec: .0032, gol: .08, emp: 1.3, vol: .27, ciclo: .3, res15: 8, hondo: .72, res: [[600, 1, .6], [1100, 1, .65], [2000, 1.1, 1], [3100, 1, .45]] },
+      wv: { abre: .3, dec: .0032, gol: .08, emp: 1.3, vol: .15, ciclo: .3, res15: 8, hondo: .72, res: [[600, 1, .6], [1100, 1, .65], [2000, 1.1, 1], [3100, 1, .45]] },
       waste: [[0, 1.12, .9], [180, 1, 1.3], [360, .68, 4.3], [540, .74, 4.9]], leva: 4500, brama: 1.6, turbo: { n: 1, desde: 1300, lleno: 2700, demora: .34, tono: 1, v: 1.2, sil: .5, escape: 'soplo', dura: .27 }, pop: 0 }
   ];
 
