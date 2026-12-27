@@ -37,10 +37,10 @@
       suelto: .10, caida: 7, prim: .7, tubo: 1.6, reb: .5, corte: [900, 2300, .3], res: [[95, 1.8, .8], [240, 2, 1.2], [640, 1.8, 1]], filo: .85, sucio: 2.4, adm: [170, 2, .3], golpe: [1.7, 780, 2100], turbo: { n: 1, desde: 950, lleno: 1700, demora: .7, tono: .85, v: 1.1, escape: 'soplo' }, pop: 0, marchas: [2.2, 2.6, 3.2], baja: .62, cambio: .5 },
     { id: 'camion', nom: 'Camión caja Fuller', des: 'Diésel turbo, cambios con aire y freno de motor', cil: 6, idle: 600, max: 2100, gira: .9, fue: parejo(6, [0], [1.5, 2.6, 1.9, 3.0, 2.1, 2.4]), peso: [1, .9, 1.05, .92, 1.04, .95],
       suelto: .07, caida: 8, prim: .8, tubo: 3.6, reb: .56, corte: [800, 2300, .3], res: [[72, 1.8, .8], [190, 2, 1.2], [520, 1.8, 1.1]], filo: .85, sucio: 2.6, adm: [140, 2, .3], golpe: [1.35, 640, 1750], turbo: { n: 1, desde: 850, lleno: 1450, demora: .65, tono: .7, v: 1.25, escape: 'soplo' }, pop: 0, freno: 1, aire: 1, marchas: [.9, 1, 1.15, 1.3, 1.6, 2], baja: .52, cambio: .42 },
-    // para sumarse al motor de verdad: bóxer 4 suave a las rpm del Alto. El múltiple desigual (dos caños cortos y dos largos) da el traqueteo,
-    // y la wastegate externa bota esos mismos golpes directo al aire
-    { id: 'blow', nom: 'Solo turbo', des: 'Refuerza tu motor: wastegate, blow-off y golpe VTEC a las 4.500', solo: .34, cil: 4, idle: 850, max: 6500, gira: .8, fue: parejo(4, [0], [.9, 1.3, 4.3, 4.9]), peso: [1.12, 1, .68, .74],
-      suelto: .09, caida: 3.4, prim: .55, tubo: 2.3, reb: .55, corte: [1000, 3900, .25], res: [[125, 2, .8], [340, 2, .9], [1000, 1.7, .5]], filo: .7, sucio: 1.7, adm: [230, 2, .4], waste: 1, leva: 4500, turbo: { n: 1, desde: 1300, lleno: 2700, demora: .34, tono: 1, v: 1.7, escape: 'soplo', dura: .27 }, pop: 0 }
+    // para sumarse al motor de verdad: 3 cilindros suave a las rpm del Alto. La wastegate externa lleva sus propios golpes,
+    // [ángulo, fuerza, demora en ms]: bóxer 4 de múltiple desigual, dos caños cortos y dos largos, que es lo que traquetea
+    { id: 'blow', nom: 'Solo turbo', des: 'Refuerza tu motor: wastegate, blow-off y golpe VTEC a las 4.500', solo: .34, cil: 3, idle: 850, max: 6500, gira: .8, fue: parejo(3, [0], [1.1, 1.9, 1.4]),
+      suelto: .10, caida: 3.4, prim: .55, tubo: 2.3, reb: .55, corte: [1000, 3900, .25], res: [[125, 2, .8], [340, 2, .9], [1000, 1.7, .5]], filo: .7, sucio: 1.7, adm: [230, 2, .4], waste: [[0, 1.12, .9], [180, 1, 1.3], [360, .68, 4.3], [540, .74, 4.9]], leva: 4500, turbo: { n: 1, desde: 1300, lleno: 2700, demora: .34, tono: 1, v: 1.7, escape: 'soplo', dura: .27 }, pop: 0 }
   ];
 
   const R0 = (sr, f, q) => { const w = 2 * Math.PI * f / sr, r = Math.exp(-w / (2 * q)); return [2 * r * Math.cos(w), -r * r, (1 - r * r) * .9]; };
@@ -51,7 +51,7 @@
       this.fase = 0; this.sig = 0; this.rpm = 0; this.rpm1 = 0; this.rpmO = 0; this.gas = 0; this.gasO = 0; this.on = false; this.pasos = 0; this.pasG = 0; this.rpmF = 0; this.gasF = 0; this.sal = [0, 0]; this.vive = 0; this.arr = 0;
       this.boost = 0; this.fT = [0, .37]; this.fG = [0, 0]; this.bov = 0; this.bovT = 0; this.corta = false; this.reloj = 0; this.nivel = .12; this.cta = 0; this.gasPas = 0; this.bTop = 0; this.bTopU = 0; this.popE = [0, 0]; this.rTic = 0;
       this.b = [0, 1].map(() => ({ e3: 0, e1: 0, e2: 0, c1: new Float32Array(2048), c2: new Float32Array(4096), i1: 0, i2: 0, l1: 0, l2: 0, p1: 0, p2: 0, x: 0, w: new Float32Array(256), wi: 0, av: 0, r: [0, 1, 2].map(() => [0, 0]), hp: 0, hx: 0, pl: 0, d: 0 }));
-      this.cal = [1033, 1427, 1801, 2371].map(n => ({ b: new Float32Array(Math.round(n * sr / 44100)), i: 0, l: 0 })); this.a = [0, 0, 0, 0]; this.ol1 = 0; this.ol2 = 0; this.vai = 1; this.fza = 1; this.lv = 0; this.lvO = 0; this.wg = 0; this.wgO = 0; this.wgA = 0; this.wE = 0; this.wL = 0; this.w = [0, 0, 0, 0, 0, 0]; this.W = [R0(sr, 330, 1.8), R0(sr, 980, 2.4), R0(sr, 2300, 2.2)]; this.jk = 0; this.jT = 0; this.gol = 0; this.gR = [0, 0, 0, 0]; this.air = 0; this.airS = 0; this.aL = 0; this.aH = 0; this.h = [0, 0, 0, 0]; this.poner(id);
+      this.cal = [1033, 1427, 1801, 2371].map(n => ({ b: new Float32Array(Math.round(n * sr / 44100)), i: 0, l: 0 })); this.a = [0, 0, 0, 0]; this.ol1 = 0; this.ol2 = 0; this.vai = 1; this.fza = 1; this.lv = 0; this.lvO = 0; this.wg = 0; this.wgO = 0; this.wgA = 0; this.wE = 0; this.wL = 0; this.fW = 0; this.sW = 0; this.imW = new Float32Array(1024); this.w = [0, 0, 0, 0, 0, 0]; this.W = [R0(sr, 330, 1.8), R0(sr, 980, 2.4), R0(sr, 2300, 2.2)]; this.jk = 0; this.jT = 0; this.gol = 0; this.gR = [0, 0, 0, 0]; this.air = 0; this.airS = 0; this.aL = 0; this.aH = 0; this.h = [0, 0, 0, 0]; this.poner(id);
     }
     azar() { this.s = (this.s * 16807) % 2147483647; return this.s / 1073741823.5 - 1; }
     poner(id) {
@@ -146,7 +146,7 @@
         const sal = this.sal; sal[0] = sal[1] = 0;
         for (let q = 0; q < (dos ? 2 : 1); q++) {
           const b = this.b[q], I = this.imp[q], x0 = I[this.i & M]; I[this.i & M] = 0;
-          if (x0 && this.wgO) this.wE = Math.min(1.8, this.wE + x0 * 1.15); b.e1 = b.e1 * this.kd + x0; b.e2 = b.e2 * this.kr + x0;
+          b.e1 = b.e1 * this.kd + x0; b.e2 = b.e2 * this.kr + x0;
           b.e3 = b.e3 * this.k3 + x0; const z = this.azar(); let x = (b.e1 * .55 + b.e3 * 1.15 - b.e2 * 1.7) * this.nor * (1 + z * this.turb);
           if (this.popE[q] > .002) { b.pl += (z - b.pl) * .35; x += this.popE[q] * (b.pl * 2.4 + .5); this.popE[q] *= kp; }
           // caño individual y tubo de escape: la onda rebota invertida en la punta abierta
@@ -187,6 +187,9 @@
         }
         if (this.arr) { this.fG[0] += 196 / sr * (1 + .12 * Math.sin(this.fase * .0262)); this.fG[0] -= Math.floor(this.fG[0]); this.h[2] += ((this.fG[0] * 2 - 1) + zi * .5 - this.h[2]) * .16; const v = this.h[2] * .11; l += v; r += v; }
         if (this.wg > .002) {
+          this.fW += this.rpm * 6 / sr; const P = m.waste;
+          if (this.fW >= P[this.sW][0]) { this.imW[(this.i + Math.round(P[this.sW][2] / 1000 * sr)) & 1023] += P[this.sW][1] * (1 + this.azar() * .12); if (++this.sW >= P.length) { this.sW = 0; this.fW -= 720; } }
+          const q = this.i & 1023; if (this.imW[q]) { this.wE = Math.min(1.8, this.wE + this.imW[q] * 1.15); this.imW[q] = 0; }
           this.wE *= this.kW; const z = this.azar(), e = this.wE * (.62 + z * .85) + z * .05, w = this.w, W = this.W; let y = 0;
           for (let k = 0; k < 3; k++) { const c = W[k], v = c[0] * w[k * 2] + c[1] * w[k * 2 + 1] + c[2] * e; w[k * 2 + 1] = w[k * 2]; w[k * 2] = v; y += v * (k === 1 ? 1.5 : 1); }
           this.wL += (y - this.wL) * .03; y = (y - this.wL) * 3.2; y = y / (1 + Math.abs(y)); const v = y * this.wg * (1 + this.wgA * .6) * .62; l += v * .8; r += v;
