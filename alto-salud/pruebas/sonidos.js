@@ -37,7 +37,7 @@ const fuerza = (x, f) => { let a = 0, b = 0; const n = SR, o = x.length - n; for
     pr('compresor abajo, turbo y VTEC arriba', a.sc > .8 && a.b < .1 && b.sc < .01 && b.b > .9 && b.lv === 1 && e.sc > .8, [a, b].map(x => x.sc.toFixed(2) + '/' + x.b.toFixed(2)).join(' → '));
     // caja recta: fuerza del tono de cada marcha, medida justo en su frecuencia
     const tono = (mar, dien) => { const d = new MotorDSP(SR, 'doble'), X = []; for (let i = 0; i < 700; i++) { d.objetivo({ rpm: 4000, gas: .8, mar, on: true }); d.bloque(B, C, 128); if (i > 350) X.push(...B); } let m = 0; for (let k = -6; k <= 6; k++) { const w = 2 * Math.PI * 4000 / 60 * dien * (1 + k * .002) / SR; let c = 0, s = 0; X.forEach((x, i) => { c += x * Math.cos(w * i); s += x * Math.sin(w * i); }); m = Math.max(m, Math.hypot(c, s) / X.length); } return m; };
-    const t2 = [tono(2, 18), tono(4, 18)], t4 = [tono(4, 25), tono(2, 25)], tn = tono(0, 18);
+    const K = MOTORES.find(x => x.id === 'doble').caja, t2 = [tono(2, K.dien[1]), tono(4, K.dien[1])], t4 = [tono(4, K.dien[3] * 2), tono(2, K.dien[3] * 2)], tn = tono(0, K.dien[1]);
     pr('la caja recta canta distinto en cada marcha y calla en neutro', t2[0] > t2[1] * 2 && t4[0] > t4[1] * 2 && t2[0] > tn * 2, [t2, t4].map(x => (x[0] / x[1]).toFixed(1)).join(' y ') + ' veces; neutro ' + (t2[0] / tn).toFixed(1));
     pr('el compresor sigue al pie y se calla al soltar', c.sc < .08 && g.sc > .2 && g.sc < .6 && [a, b, c, e, g].every(x => Number.isFinite(x.q)), 'suelto ' + c.sc.toFixed(2) + ', un cuarto de pie ' + g.sc.toFixed(2)); }
   console.log('\n■ reacciona al manejo');
