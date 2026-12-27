@@ -39,10 +39,10 @@
       suelto: .07, caida: 8, prim: .8, tubo: 3.6, reb: .56, corte: [800, 2300, .3], res: [[72, 1.8, .8], [190, 2, 1.2], [520, 1.8, 1.1]], filo: .85, sucio: 2.6, adm: [140, 2, .3], golpe: [1.35, 640, 1750], turbo: { n: 1, desde: 850, lleno: 1450, demora: .65, tono: .7, v: 1.25, escape: 'soplo' }, pop: 0, freno: 1, aire: 1, marchas: [.9, 1, 1.15, 1.3, 1.6, 2], baja: .52, cambio: .42 },
     // para sumarse al motor de verdad: 3 cilindros suave a las rpm del Alto. La wastegate externa lleva sus propios golpes,
     // [ángulo, fuerza, demora en ms]: bóxer 4 de múltiple desigual, dos caños cortos y dos largos, que es lo que traquetea
-    { id: 'blow', nom: 'Solo turbo', des: 'Refuerza tu motor: wastegate, blow-off y golpe VTEC a las 4.500', solo: .66, cil: 3, idle: 850, max: 6500, gira: .8, fue: parejo(3, [0], [1.1, 1.9, 1.4]),
+    { id: 'blow', nom: 'Solo turbo', des: 'Refuerza tu motor: wastegate, blow-off y golpe VTEC a las 4.500', solo: .8, cil: 3, idle: 850, max: 6500, gira: .8, fue: parejo(3, [0], [1.1, 1.9, 1.4]),
       suelto: .03, caida: 3.4, prim: .3, tubo: 2.3, reb: .35, corte: [330, 500, .05], res: [[110, 1.4, 1.3], [200, 1.6, .8], [420, 1.6, .18]], filo: .12, sucio: .8, adm: [230, 2, .08],
-      wv: { abre: .3, dec: .0032, gol: .08, emp: 1.3, vol: .15, ciclo: .3, res15: 8, hondo: .72, res: [[600, 1, .6], [1100, 1, .65], [2000, 1.1, 1], [3100, 1, .45]] },
-      waste: [[0, 1.12, .9], [180, 1, 1.3], [360, .68, 4.3], [540, .74, 4.9]], leva: 4500, brama: 1.6, turbo: { n: 1, desde: 1300, lleno: 2700, demora: .34, tono: 1, v: 1.2, sil: .5, escape: 'soplo', dura: .27 }, pop: 0 }
+      wv: { abre: .3, dec: .0032, gol: .08, emp: 1.3, vol: .10, ciclo: .3, res15: 8, hondo: .72, res: [[600, 1, .6], [1100, 1, .65], [2000, 1.1, 1], [3100, 1, .45]] },
+      waste: [[0, 1.12, .9], [180, 1, 1.3], [360, .68, 4.3], [540, .74, 4.9]], leva: 4500, brama: 2.3, turbo: { n: 1, desde: 1300, lleno: 2700, demora: .34, tono: 1, v: 1.2, sil: .5, escape: 'soplo', dura: .27 }, pop: 0 }
   ];
 
   const R0 = (sr, f, q) => { const w = 2 * Math.PI * f / sr, r = Math.exp(-w / (2 * q)); return [2 * r * Math.cos(w), -r * r, (1 - r * r) * .9]; };
@@ -180,7 +180,7 @@ this.lp = 1 - (1 - this.lp) * (1 - .55 * this.lv); this.dr *= 1 + 1.1 * this.lv;
         }
         if (eng) { for (let k = 0; k < 2; k++) { this.fG[k] += this.rpm / 60 * [9.37, 14.2][k] / sr; this.fG[k] -= Math.floor(this.fG[k]); } c += (Math.sin(6.2832 * this.fG[0]) + .6 * Math.sin(6.2832 * this.fG[1])) * eng * .045 * this.n; }
         const mono = (sal[0] + sal[1]) * .5 + c; this.nivel += (Math.abs(mono) * 1.2 - this.nivel) * this.kn * (this.on ? 1 : 0);
-        const gm = this.g * (m.solo || 1) * (1 + .25 * this.lv); let l = (sal[0] * .72 + sal[1] * .28 + c) * gm, r = (sal[1] * .72 + sal[0] * .28 + c) * gm;
+        const gm = this.g * (m.solo || 1) * (1 + .32 * this.lv); let l = (sal[0] * .72 + sal[1] * .28 + c) * gm, r = (sal[1] * .72 + sal[0] * .28 + c) * gm;
         // turbo: silbido de las aspas y aire
         if (m.turbo && (this.vT > .0005 || this.bV > .001)) {
           const t = m.turbo; for (let k = 0; k < t.n; k++) {
