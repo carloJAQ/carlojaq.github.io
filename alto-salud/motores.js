@@ -50,7 +50,7 @@
   // vueltas: cuánto gira por cada vuelta del motor · lob: lóbulos · suelta: rpm en que se va desconectando · arm: fuerza de cada armónico
   // dien y tim: altura y timbre de cada marcha (medidos en una caja secuencial y un compresor de verdad)
   { const b = MOTORES.find(m => m.id === 'blow'); MOTORES.push(Object.assign({}, b, { id: 'doble', nom: 'Compresor + turbo', des: 'Compresor abajo, turbo arriba, VTEC a las 4.500 y caja de competición',
-    comp: { vueltas: 4.75, lob: 4, suelta: [3500, 4300], v: .25, arm: [1, .25, .1, .07, .03] },
+    comp: { vueltas: 4.75, lob: 4, suelta: [3500, 4300], v: .25, aire: 2.2, arm: [1, .28, .1, .07, .03] },
     caja: { v: .12, dien: [17.4, 24.3, 21.2, 19.1, 20.9], tim: [[1, .4, .2], [1, .25, .1], [.35, 1, .2], [.25, 1, .15], [1, .3, .5]], rel: [3.4, 2, 1.35, 1, .82], pin: 15 }, marchas: [1.5, 1.8, 2.1, 2.5], baja: .62, cambio: .1, turbo: Object.assign({}, b.turbo, { desde: 2500, lleno: 3900 }) })); }
 
   const R0 = (sr, f, q) => { const w = 2 * Math.PI * f / sr, r = Math.exp(-w / (2 * q)); return [2 * r * Math.cos(w), -r * r, (1 - r * r) * .9]; };
@@ -61,7 +61,7 @@
       this.fase = 0; this.sig = 0; this.rpm = 0; this.rpm1 = 0; this.rpmO = 0; this.gas = 0; this.gasO = 0; this.on = false; this.pasos = 0; this.pasG = 0; this.rpmF = 0; this.gasF = 0; this.sal = [0, 0]; this.vive = 0; this.arr = 0;
       this.boost = 0; this.fT = [0, .37]; this.fG = [0, 0]; this.bov = 0; this.bovT = 0; this.corta = false; this.reloj = 0; this.nivel = .12; this.cta = 0; this.gasPas = 0; this.bTop = 0; this.bTopU = 0; this.popE = [0, 0]; this.popA = [.35, .35]; this.popK = [.99, .99]; this.pisa = 0; this.calor = 0; this.pN = 0; this.pT = 0; this.pF = 0; this.frioO = 0; this.frio = 0; this.forzO = 0; this.forz = 0; this.cT = -1; this.cF = 0; this.cFa = 0; this.cR = 0; this.cL = 0; this.rTic = 0;
       this.b = [0, 1].map(() => ({ e3: 0, e1: 0, e2: 0, c1: new Float32Array(2048), c2: new Float32Array(4096), i1: 0, i2: 0, l1: 0, l2: 0, p1: 0, p2: 0, x: 0, w: new Float32Array(256), wi: 0, av: 0, r: [0, 1, 2].map(() => [0, 0]), hp: 0, hx: 0, pl: 0, d: 0 }));
-      this.cal = [1033, 1427, 1801, 2371].map(n => ({ b: new Float32Array(Math.round(n * sr / 44100)), i: 0, l: 0 })); this.a = [0, 0, 0, 0]; this.ol1 = 0; this.ol2 = 0; this.vai = 1; this.fza = 1; this.lv = 0; this.lvO = 0; this.lw = [0, 0, 0, 0]; this.lh = 0; this.LV = [R0(sr, 560, 2.2), R0(sr, 1150, 2.4)]; this.mar = 3; this.cg = 3; this.engr = 0; this.rueda = 0; this.vG = 0; this.vR = 0; this.fE = 0; this.fR = 0; this.clk = 0; this.cL2 = 0; this.cK2 = 1 - Math.exp(-2 * Math.PI * 2200 / sr); this.cq = [0, 0, 0, 0]; this.CK = [R0(sr, 1150, 3), R0(sr, 2700, 4)]; this.sc = 0; this.scF = 0; this.scE = 0; this.wg = 0; this.wgO = 0; this.wgA = 0; this.wE = 0; this.wL = 0; this.fW = 0; this.sW = 0; this.imW = new Float32Array(1024); this.w = [0, 0, 0, 0, 0, 0, 0, 0]; this.jk = 0; this.jT = 0; this.gol = 0; this.gR = [0, 0, 0, 0]; this.air = 0; this.airS = 0; this.aL = 0; this.aH = 0; this.h = [0, 0, 0, 0]; this.poner(id);
+      this.cal = [1033, 1427, 1801, 2371].map(n => ({ b: new Float32Array(Math.round(n * sr / 44100)), i: 0, l: 0 })); this.a = [0, 0, 0, 0]; this.ol1 = 0; this.ol2 = 0; this.vai = 1; this.fza = 1; this.lv = 0; this.lvO = 0; this.lw = [0, 0, 0, 0]; this.lh = 0; this.LV = [R0(sr, 560, 2.2), R0(sr, 1150, 2.4)]; this.mar = 3; this.cg = 3; this.engr = 0; this.rueda = 0; this.vG = 0; this.vR = 0; this.fE = 0; this.fR = 0; this.clk = 0; this.cL2 = 0; this.cK2 = 1 - Math.exp(-2 * Math.PI * 2200 / sr); this.cq = [0, 0, 0, 0]; this.CK = [R0(sr, 1150, 3), R0(sr, 2700, 4)]; this.sc = 0; this.scF = 0; this.scA = 0; this.scT = new Float64Array(6); this.scG = new Float64Array(6); this.scD = 0; this.scB = [0, 0, 0, 0]; this.scK = .1; this.scC = 1; this.wg = 0; this.wgO = 0; this.wgA = 0; this.wE = 0; this.wL = 0; this.fW = 0; this.sW = 0; this.imW = new Float32Array(1024); this.w = [0, 0, 0, 0, 0, 0, 0, 0]; this.jk = 0; this.jT = 0; this.gol = 0; this.gR = [0, 0, 0, 0]; this.air = 0; this.airS = 0; this.aL = 0; this.aH = 0; this.h = [0, 0, 0, 0]; this.poner(id);
     }
     azar() { this.s = (this.s * 16807) % 2147483647; return this.s / 1073741823.5 - 1; }
     poner(id) {
@@ -126,7 +126,12 @@
       if (m.leva) { this.lvO = this.gas > .3 && r > (this.lvO ? m.leva - 350 : m.leva) ? 1 : 0; this.lv += (this.lvO - this.lv) * (1 - Math.exp(-dt / .03));
 this.lp = 1 - (1 - this.lp) * (1 - .55 * this.lv); this.dr *= 1 + 1.1 * this.lv; this.bri += .55 * this.lv; this.emp *= 1 + 3 * this.lv; this.kd = Math.pow(this.kd, 1 + .8 * this.lv); }
       // compresor: va con la correa, así que el tono sigue a las rpm sin demora; al soltar se abre el desvío y se calla casi entero
-      if (m.comp) { const [a, b] = m.comp.suelta, q = 1 - Math.max(0, Math.min(1, (r - a) / (b - a))), o = this.on && !this.arr ? q * q * (3 - 2 * q) * (.04 + .96 * Math.pow(this.gas, .9)) * Math.min(1, .3 + .7 * r / 2200) : 0; this.sc += (o - this.sc) * (1 - Math.exp(-dt / (o > this.sc ? .05 : .08))); }
+      if (m.comp) { const [a, b] = m.comp.suelta, q = 1 - Math.max(0, Math.min(1, (r - a) / (b - a))), o = this.on && !this.arr ? q * q * (3 - 2 * q) * (.04 + .96 * Math.pow(this.gas, .9)) * Math.min(1, .3 + .7 * r / 2200) : 0; this.sc += (o - this.sc) * (1 - Math.exp(-dt / (o > this.sc ? .1 : .07)));
+        // primero entra el aire y después crece el tono. Nada es parejo: cada armónico tiembla por su cuenta y la altura se corre un poquito
+        this.scA += (o - this.scA) * (1 - Math.exp(-dt / (o > this.scA ? .035 : .1)));
+        for (let k = 0; k < 6; k++) this.scT[k] += (this.azar() - this.scT[k]) * dt * 95; this.scD += (this.azar() - this.scD) * dt * 120;
+        const f = r / 60 * m.comp.vueltas * m.comp.lob, u = (f - 1000) / 380; this.scC = .62 + .5 * Math.exp(-u * u);      // el ducto de admisión resuena cerca de 1.000 Hz
+        this.scK = 2 * Math.sin(Math.PI * Math.min(.15, Math.max(500, f * 1.15) / sr)); }
       // caja de dientes rectos: un tono de la marcha puesta (salta en cada cambio) y otro del diferencial, que sigue la velocidad del auto.
       // En neutro o con el embrague abajo la marcha casi se calla y queda el otro
       if (m.caja) {
@@ -213,11 +218,14 @@ this.lp = 1 - (1 - this.lp) * (1 - .55 * this.lv); this.dr *= 1 + 1.1 * this.lv;
         if (eng) { for (let k = 0; k < 2; k++) { this.fG[k] += this.rpm / 60 * [9.37, 14.2][k] / sr; this.fG[k] -= Math.floor(this.fG[k]); } c += (Math.sin(6.2832 * this.fG[0]) + .6 * Math.sin(6.2832 * this.fG[1])) * eng * .045 * this.n; }
         const mono = (sal[0] + sal[1]) * .5 + c; this.nivel += (Math.abs(mono) * 1.2 - this.nivel) * this.kn * (this.on ? 1 : 0);
         const gm = this.g * (m.solo || 1) * (1 + .32 * this.lv) * this.corte1 * this.empuja * (1 + .12 * this.forz) * (1 + .18 * this.sc); let l = (sal[0] * .72 + sal[1] * .28 + c) * gm, r = (sal[1] * .72 + sal[0] * .28 + c) * gm;
-        // compresor: los lóbulos cortan el aire, un tono con muchos armónicos que tiembla con el giro del rotor, y aire arrastrado
-        if (this.sc > .001) {
-          const K = m.comp, w = this.rpm * this.vai / 60 * K.vueltas / sr; this.scF += w; if (this.scF >= 1) this.scF -= 1;
-          const R = 6.2832 * this.scF, x = R * K.lob + 0.08 * Math.sin(R); let v = 0; for (let k = 0; k < K.arm.length; k++) v += K.arm[k] * Math.sin((k + 1) * x + k * 1.3);
-          this.scE += (zi - this.scE) * .25; v = (v * (1 + .05 * Math.sin(R + 1)) + (zi - this.scE) * .42 * (.6 + .4 * Math.sin(x))) * this.sc * K.v; l += v; r += v * .92;
+        // compresor: los lóbulos cortan el aire. Un tono que tiembla, envuelto en el soplido de la admisión
+        if (this.scA > .001) {
+          const K = m.comp, w = this.rpm * this.vai / 60 * K.vueltas / sr * (1 + .055 * this.scD); this.scF += w; if (this.scF >= 1) this.scF -= 1;
+          const R = 6.2832 * this.scF, x = R * K.lob + .08 * Math.sin(R), G = this.scG, B = this.scB, za = this.azar(); let v = 0;
+          for (let k = 0; k < K.arm.length; k++) { G[k] += (Math.max(.1, 1 + 4.2 * this.scT[k]) - G[k]) * .006; v += K.arm[k] * G[k] * Math.sin((k + 1) * x + k * 1.3); }
+          B[0] += this.scK * B[1]; const h1 = za - B[0] - 1.1 * B[1]; B[1] += this.scK * h1; B[2] += (za - B[2]) * .3; B[3] += (B[2] - B[3]) * .1;      // aire cerca del tono, y otro poco más arriba
+          const ai = (B[1] * 1.15 + (B[2] - B[3]) * .3) * (.75 + .25 * Math.sin(x)) * (1 + 1.2 * this.scT[5]);
+          v = (v * this.scC * this.sc + ai * K.aire * this.scA) * K.v; l += v; r += v * .92;
         }
         if (m.caja) {
           const K = m.caja; this.fE += this.rpm * this.vai / 60 * K.dien[this.cg - 1] / sr; this.fE -= Math.floor(this.fE); this.fR += this.rueda / 60 * K.pin / sr; this.fR -= Math.floor(this.fR);
