@@ -326,6 +326,7 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 #ngPildora svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linejoin:round}
 #ngMenu{position:absolute;z-index:9;right:70px;top:calc(258px + env(safe-area-inset-top));display:none;background:#f5f8f5;color:#182024;border-radius:16px;overflow:hidden;box-shadow:0 3px 14px rgba(0,0,0,.4)}#ngMenu.on{display:block}
 #ngMenu button{display:block;width:100%;min-width:190px;min-height:48px;text-align:left;padding:0 18px;border:0;border-bottom:1px solid #dbe1dc;background:none;font-weight:600;font-size:15px}
+#ngEstado button.b2{background:#dfe4e1;color:#182024}#ngCruz{display:none;position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);z-index:5;pointer-events:none;fill:none;stroke:#c81e1e;stroke-width:3;filter:drop-shadow(0 0 2px #fff)}#naveg.elige #ngCruz{display:block}#naveg.elige #ngEstado{max-width:min(300px,calc(100% - 156px));top:calc(76px + env(safe-area-inset-top));transform:translate(-50%,0)}#naveg.elige #ngPildora,#naveg.elige #ngAuto,#naveg.elige #ngFlecha{display:none!important}
 #ngEstado button{display:block;width:100%;margin-top:9px;min-height:46px;border:0;border-radius:12px;background:#c81e1e;color:#fff;font:700 16px/1 inherit;font-family:inherit;cursor:pointer}
 #ngEstado{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:5;width:max-content;max-width:min(300px,80%);text-align:center;font-size:15.5px;font-weight:600;color:#182024;padding:11px 18px;background:#f5f8f5;border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
 @media (orientation:portrait){#ngGiro.on~#ngBotones{top:calc(118px + env(safe-area-inset-top))}#ngGiro.on~#ngMenu{top:calc(296px + env(safe-area-inset-top))}#ngGiro.on~#ngAviso{top:calc(118px + env(safe-area-inset-top))}}
@@ -1063,6 +1064,7 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
     <button id="ngMus" title="Música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.500V5.500l10-2v12"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/></svg></button>
   </div>
   <div id="ngMenu"><button id="ngMViaje">Iniciar viaje</button><button id="ngMRutas">Rutas y viajes</button></div>
+  <svg id="ngCruz" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="13"/><path d="M27 4v15M27 35v15M4 27h15M35 27h15"/></svg>
   <div id="ngEstado">Abriendo el mapa…</div>
 </div>
 
@@ -5038,20 +5040,32 @@ const ng = { abierto: false, map: null, ml: null, vista: leerAj('ngMapa') || 'di
   rumbo: 0, rumboOk: false, tUlt: 0, siguiendo: true, rpmUlt: -1, tRuta: 0, tNum: 0, tFlecha: 0, cargando: false, aviso: '', gps: null, hd: null, hdRef: null, watch: null, dest: null,
   rpmModo: leerAj('ngRpm') || 'barra' };
 
-function ngDecirEstado(t, bot, fn) { const e = $('ngEstado'); if (!e) return; e.textContent = t || ''; e.style.display = t ? '' : 'none'; if (bot) { const b = document.createElement('button'); b.textContent = bot; b.onclick = fn; e.appendChild(b); } }
+function ngDecirEstado(t, ...bots) {
+  const e = $('ngEstado'); if (!e) return; if (ng.elige && !bots.includes(ngFijarAqui)) return;      // mientras eliges en el mapa no se cruza otro aviso
+  e.textContent = t || ''; e.style.display = t ? '' : 'none';
+  for (let i = 0; i < bots.length; i += 2) { const b = document.createElement('button'); b.textContent = bots[i]; b.onclick = bots[i + 1]; if (i) b.className = 'b2'; e.appendChild(b); }
+}
 // El permiso se pide de nuevo con un toque; si el teléfono no pregunta, se explica dónde activarlo
 function ngPedirUbi() { ngDecirEstado('Buscando ubicación…'); navigator.geolocation.getCurrentPosition(() => { viaje.noSolo = false; ngMirarGps(false); ngMirarGps(true); }, e => { ngFallaGps(e); if (e.code === 1) ubiAyuda(e); }, { enableHighAccuracy: true, maximumAge: 60000, timeout: 20000 }); }
 function ngFallaGps(e) {
   if (e.code === 1) { ngMirarGps(false); ng.sinUbi = true; ngDecirEstado('Falta permitir la ubicación', 'Activar ubicación', ngPedirUbi); }
-  else if (!ngPos()) ngDecirEstado('El GPS no encuentra señal. Prueba a cielo abierto', 'Reintentar', ngPedirUbi);
+  else if (!ngPos()) {
+    ng.falla = true; ngDecirEstado('Este aparato no entrega la ubicación', 'Elegir en el mapa', ngElegir, 'Reintentar', ngPedirUbi);
+    // el satélite no respondió: se prueba la ubicación aproximada, por wifi o antenas, que puede tardar medio minuto
+    if (!ng.baja) { ng.baja = true; navigator.geolocation.getCurrentPosition(p => { ng.baja = false; if (ngPos()) return; const c = p.coords; ng.gps = { la: c.latitude, lo: c.longitude, acc: c.accuracy, vg: null, t: Date.now(), man: true }; ng.elige && ngDejarElegir(); ngDecirEstado(''); if (ng.siguiendo) ngCamara(); toast('Ubicación aproximada, por wifi'); }, () => { ng.baja = false; }, { enableHighAccuracy: false, maximumAge: 600000, timeout: 45000 }); }
+  }
 }
+// Marcar a mano dónde estás. Apenas llegue una posición del teléfono, esa manda
+function ngElegir() { if (!ng.map) { toast('Espera a que cargue el mapa'); return; } ng.elige = true; ng.siguiendo = false; $('naveg').classList.add('elige'); ngDecirEstado('Mueve el mapa hasta dejar la cruz donde estás', 'Estoy aquí', ngFijarAqui, 'Cancelar', () => { ngDejarElegir(); ngFallaGps({ code: 2 }); }); }
+function ngDejarElegir() { ng.elige = false; ng.siguiendo = true; $('naveg').classList.remove('elige'); ngDecirEstado(''); }
+function ngFijarAqui() { const c = ng.map.getCenter(); ng.gps = { la: c.lat, lo: c.lng, acc: 0, vg: null, t: Date.now(), man: true }; ng.hdRef = null; ngDejarElegir(); ngCamara(); ngNumeros(); toast('Listo: ya puedes buscar a dónde vas. No se moverá sola sin GPS', 4500); }
 // al volver de los ajustes del teléfono, reintenta solo
 async function ngVolverUbi() { if (!ng.abierto || !ng.sinUbi || document.hidden || await ubiEstado() !== 'granted') return; ng.sinUbi = false; viaje.noSolo = false; ngMirarGps(false); ngMirarGps(true); }
 document.addEventListener('visibilitychange', ngVolverUbi);
 try { navigator.permissions.query({ name: 'geolocation' }).then(p => { p.onchange = ngVolverUbi; }, () => {}); } catch (e) {}
 
 // Con viaje en curso manda el GPS del viaje; si no, el mapa mira tu posición por su cuenta y no guarda nada
-const ngPos = () => viaje.activo ? viaje.ult : ng.gps || viaje.ult;
+const ngPos = () => viaje.activo ? viaje.ult || (ng.gps && ng.gps.man ? ng.gps : null) : ng.gps || viaje.ult;
 function ngMirarGps(si) {
   if (!si) { if (ng.watch != null) navigator.geolocation.clearWatch(ng.watch); ng.watch = null; return; }
   if (ng.watch != null || viaje.activo || demo || !('geolocation' in navigator)) return;
@@ -5059,7 +5073,9 @@ function ngMirarGps(si) {
   ng.watch = navigator.geolocation.watchPosition(e => {
     const c = e.coords, p = { la: c.latitude, lo: c.longitude, acc: c.accuracy, vg: c.speed != null && !isNaN(c.speed) ? c.speed * 3.6 : null, t: Date.now() };
     ng.sinUbi = false; if (!ng.gps && ng.listo || $('ngEstado').querySelector('button')) ngDecirEstado('');
-    if (c.accuracy > 60 && ng.gps) return;
+    if (ng.elige) ngDejarElegir(); ng.falla = false;
+    if (c.accuracy > 60 && ng.gps && !ng.gps.man) return;
+    if (ng.gps && ng.gps.man) ng.hdRef = null;
     ng.gps = p;
     if (!ng.hdRef) ng.hdRef = p; else if (distM(ng.hdRef, p) > 15) { ng.hd = rumbo(ng.hdRef, p); ng.hdRef = p; }
   }, ngFallaGps, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
@@ -5474,7 +5490,7 @@ async function ngArmarMapa() {
       center: p ? [p.lo, p.la] : [-72.955, -40.334], zoom: p ? 16.15 : 10.5, pitch: 47, bearing: ng.rumbo,
       interactive: true, dragRotate: false, pitchWithRotate: false, touchZoomRotate: true, keyboard: false });
     ng.map.addControl(new ng.ml.AttributionControl({ compact: false }), 'bottom-right');
-    ng.map.on('load', () => { ng.listo = true; ngPonerCapas(); ngDecirEstado(ngPos() ? '' : demo || viaje.activo ? 'Inicia un viaje para que el mapa te siga' : 'Buscando ubicación…'); });
+    ng.map.on('load', () => { ng.listo = true; ngPonerCapas(); ngDecirEstado(ngPos() ? '' : demo || viaje.activo ? 'Inicia un viaje para que el mapa te siga' : 'Buscando ubicación…'); if (ng.falla && !ngPos()) ngFallaGps({ code: 2 }); });
     ng.map.on('styledata', () => { if (ng.listo) ngPonerCapas(); });
     ng.map.on('dragstart', () => { ng.siguiendo = false; });
     ng.map.on('error', e => { const m = e && e.error && e.error.message; if (m && !ng.listo) ngDecirEstado('No pude bajar el mapa: ' + m); });
@@ -5517,6 +5533,7 @@ function abrirNaveg() {
 }
 function cerrarNaveg(desdeAtras) {
   if (!ng.abierto) return;
+  if (ng.elige) ngDejarElegir();
   ng.abierto = false;
   $('naveg').classList.remove('on'); $('ngMenu').classList.remove('on'); ngCerrarBusca();
   cancelAnimationFrame(ng.raf); ngMirarGps(false);
