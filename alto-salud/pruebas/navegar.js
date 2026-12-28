@@ -171,7 +171,7 @@ const pr = (n, c, det) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n
   pr('el Alto se corre a la izquierda del centro', Math.abs(apa.cx - apa.esperado) < 3, apa.cx.toFixed(0) + ' vs ' + apa.esperado.toFixed(0));
   pr('y el mapa lo sigue en apaisado', Math.abs(apa.mapaX - apa.esperado) < 3 && Math.abs(apa.mapaY - apa.focoY) < 3,
     '(' + apa.mapaX.toFixed(0) + ',' + apa.mapaY.toFixed(0) + ')');
-  pr('el Alto se achica (54 px en vez de 64)', Math.abs(apa.w - 54) < 1.5, apa.w.toFixed(0) + ' px');
+  pr('el Alto se achica (36 px en vez de 40)', Math.abs(apa.w - 36) < 1.5, apa.w.toFixed(0) + ' px');
   pr('velocidad y fichas a la izquierda, resumen a la derecha', apa.veloIzq && apa.tachoIzq && apa.pieDer);
   pr('se inclina más la cámara en apaisado (52°)', Math.abs(apa.pitch - 52) < 0.5, apa.pitch.toFixed(0) + '°');
   await pg.screenshot({ path: require('path').resolve(require('os').tmpdir(), 'app-apaisado.png') });

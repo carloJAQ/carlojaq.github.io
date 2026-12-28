@@ -5158,9 +5158,23 @@ function ngRelieve(st, v) {
     paint: { 'hillshade-shadow-color': de[0], 'hillshade-highlight-color': de[1], 'hillshade-accent-color': de[2], 'hillshade-exaggeration': de[3] } });
   return st;
 }
+// De cerca las calles toman su ancho de verdad: el mapa las deja como hilos y el auto no cabía en ellas
+function ngCalles(st) {
+  const M = [[/motorway_link|trunk_link|_link/, 6], [/motorway|trunk|primary/, 10], [/secondary|tertiary/, 9], [/minor|street/, 8], [/service|track/, 4.5]];
+  for (const c of st.layers) {
+    const w = c.paint && c.paint['line-width'], k = c['source-layer'] === 'transportation' && !/rail|path/.test(c.id) && M.find(x => x[0].test(c.id));
+    if (!k || !Array.isArray(w) || w[0] !== 'interpolate' || w[1][0] !== 'exponential') continue;
+    const b = w[1][1], S = []; for (let i = 3; i < w.length; i += 2) S.push([w[i], w[i + 1]]);
+    const en = z => { if (z <= S[0][0]) return S[0][1]; for (let i = 1; i < S.length; i++) if (z <= S[i][0]) { const [a, x] = S[i - 1], [d, y] = S[i]; return x + (y - x) * (b ** (z - a) - 1) / (b ** (d - a) - 1); } return S[S.length - 1][1]; };
+    const e = [], real = z => (k[1] + (/casing/.test(c.id) ? 1 : 0)) / (59700 / 2 ** z);      // metros → px, a la latitud de Chile
+    e.push(S[0][0], S[0][1]); for (let z = Math.floor(S[0][0]) + 1; z <= 16; z++) e.push(z, en(z)); e.push(16.5, en(16.5), 18.5, real(18.5), 21, real(21));
+    c.paint['line-width'] = ['interpolate', ['exponential', 2], ['zoom'], ...e];
+  }
+  return st;
+}
 async function ngEstilo(v) {
   const st = await (await fetch(NG_ESTILO)).json(), no = v === 'noche';
-  st.sky = { 'sky-color': no ? '#0b1322' : '#7fb0dc', 'horizon-color': no ? '#26344a' : '#dfeaf1', 'fog-color': no ? '#131a24' : '#e6ebe8', 'fog-ground-blend': .6, 'horizon-fog-blend': .6, 'sky-horizon-blend': .8 };
+  ngCalles(st); st.sky = { 'sky-color': no ? '#0b1322' : '#7fb0dc', 'horizon-color': no ? '#26344a' : '#dfeaf1', 'fog-color': no ? '#131a24' : '#e6ebe8', 'fog-ground-blend': .6, 'horizon-fog-blend': .6, 'sky-horizon-blend': .8 };
   return v === 'sat' ? ngSatelital(st) : ngRelieve(v === 'noche' ? ngOscurecer(st) : ngRealzar(st), v);
 }
 
@@ -5205,10 +5219,10 @@ function ngPonerCapas() {
     m.addSource(id, { type: 'geojson', data }); m.getSource(id).hu = hu;
     m.addLayer({ id: id + 'Borde', type: 'line', source: id,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#07080a', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 7, 18, 17], 'line-opacity': 0.85 } });
+      paint: { 'line-color': '#07080a', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 7, 18, 17, 21, 74], 'line-opacity': 0.85 } });
     m.addLayer({ id, type: 'line', source: id,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 4, 18, 11],
+      paint: { 'line-color': ['get', 'c'], 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 4, 18, 11, 21, 56],
         'line-opacity': id === 'ngAtras' ? 0.72 : 1 } });
   }
 }
@@ -5299,7 +5313,7 @@ function ngPonerModoRpm(m) {
 // ---- Dónde va el Alto en la pantalla ----
 function ngFoco() {
   const c = $('naveg'), W = c.clientWidth || innerWidth, H = c.clientHeight || innerHeight, h = W > H;
-  return { W, H, h, fx: h ? 0.52 : 0.5, fy: h ? 0.72 : 0.6 };
+  return { W, H, h, fx: h ? 0.52 : 0.5, fy: h ? 0.7 : 0.62 };
 }
 function ngRelleno() {
   const { W, H, fx, fy } = ngFoco();
@@ -5309,7 +5323,7 @@ function ngRelleno() {
 // Siguiéndote, el auto va fijo en su punto; si mueves el mapa, se queda parado en su lugar del mapa
 function ngPonerAuto() {
   const { W, H, fx, fy, h } = ngFoco(), im = $('ngAuto'), p = ngDonde();
-  const ancho = h ? 54 : 64;
+  const ancho = h ? 36 : 40;
   im.style.width = ancho + 'px';
   const alto = im.naturalWidth ? im.naturalHeight / im.naturalWidth * ancho : ancho * 1.5;
   const q = !ng.siguiendo && p && ng.map && ng.listo ? ng.map.project([p.lo, p.la]) : { x: W * fx, y: H * fy };
@@ -5322,7 +5336,7 @@ function ngPonerAuto() {
   const c3 = $('ngAuto3'), E = window.escena3d, z = ng.map ? ng.map.getZoom() : 16, pi = ng.map ? ng.map.getPitch() : 47;
   let en3 = !!(p && ng.map && ng.listo && E && E.retrato && (ng.cv.m !== 'normal' || Math.abs(pi - (h ? 52 : 47)) > 2));
   if (en3) {
-    const an = (h ? 54 : 64) * clamp(1 + (z - 16.3) * .3, .7, 2), lado = Math.round(an * 3.4), gi = ng.map.getBearing() - ng.rumbo - clamp((ng.dobla || 0) * 40, -20, 20), t = performance.now(), u = ng.r3, rueda = pi > 55 && Math.abs(Math.sin(gi * Math.PI / 180)) > .3 && ngVelocidad() > 1;      // las ruedas solo se ven girar de lado
+    const an = ancho * clamp(1 + (z - 16.3) * .1, .8, 1.5), lado = Math.round(an * 3.4), gi = ng.map.getBearing() - ng.rumbo - clamp((ng.dobla || 0) * 40, -20, 20), t = performance.now(), u = ng.r3, rueda = pi > 55 && Math.abs(Math.sin(gi * Math.PI / 180)) > .3 && ngVelocidad() > 1;      // las ruedas solo se ven girar de lado
     E.v = ngVelocidad();
     if (!u || rueda || u.l !== lado || u.d !== E.dia || Math.abs(u.p - pi) > .4 || Math.abs(u.g - gi) > .4) { en3 = E.retrato(c3, lado * Math.min(2, devicePixelRatio || 1), pi, gi, u ? Math.min(.1, (t - u.t) / 1000) : 0); ng.r3 = en3 ? { l: lado, p: pi, g: gi, d: E.dia, t } : null; }
     c3.style.width = c3.style.height = lado + 'px'; c3.style.left = (q.x - lado / 2).toFixed(1) + 'px'; c3.style.top = (q.y - lado / 2).toFixed(1) + 'px';
@@ -5355,7 +5369,7 @@ function ngAliviar(ms) {
 // ---- Cámara: arriba, normal, detrás del auto o como la dejes con los dedos ----
 function ngCamObj() {
   const { h } = ngFoco(), m = ng.cv.m;
-  return m === 'mia' ? ng.cv : m === 'arriba' ? { z: 16.3, p: 0, a: 0 } : m === 'detras' ? { z: h ? 18.7 : 18.8, p: 72, a: 0 } : { z: h ? 16.45 : 16.15, p: h ? 52 : 47, a: 0 };
+  return m === 'mia' ? ng.cv : m === 'arriba' ? { z: 16.3, p: 0, a: 0 } : m === 'detras' ? { z: h ? 19.1 : 19.3, p: 70, a: 0 } : { z: h ? 16.45 : 16.15, p: h ? 52 : 47, a: 0 };
 }
 function ngCamPoner(c) {
   ng.cv = c.m ? c : { m: 'mia', z: clamp(c.z, 13, 20.5), p: clamp(c.p, 0, 78), a: ((c.a + 540) % 360) - 180 };
