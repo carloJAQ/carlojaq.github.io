@@ -110,7 +110,13 @@ function muAyuda() {
   if (MU.ver) { muDecir('Se conecta una vez, desde Inicio', 6000); return; }
   $('muId').value = leerAj('muId') || ''; $('muUri').textContent = muVuelta(); $('muAv').textContent = ''; $('muFuera').style.display = muUnido() ? '' : 'none'; $('mMu').classList.add('on'); history.pushState({ m: 1 }, '');
 }
-function muToque(e) { const b = e.target.closest('[data-mu]'); e.stopPropagation(); muTiempo(); if (!b) return; const k = b.dataset.mu; if (k === 'abrir') location.href = 'spotify:'; else if (k === 'ayuda') muAyuda(); else muMandar(k); }
+// En Android se llama a la app por su nombre; si no está instalada, el mismo llamado cae en la página de Spotify
+function muAbrir() {
+  const web = 'https://open.spotify.com/';
+  if (/Android/i.test(navigator.userAgent)) { muDecir('Abriendo Spotify…', 2500); location.href = 'intent://#Intent;scheme=spotify;package=com.spotify.music;S.browser_fallback_url=' + encodeURIComponent(web) + ';end'; }
+  else window.open(web, '_blank', 'noopener');
+}
+function muToque(e) { const b = e.target.closest('[data-mu]'); e.stopPropagation(); muTiempo(); if (!b) return; const k = b.dataset.mu; if (k === 'abrir') muAbrir(); else if (k === 'ayuda') muAyuda(); else muMandar(k); }
 (() => {
   muLeer(); $('muInicio').onclick = $('muBar').onclick = muToque;
   $('tbMus').onclick = e => { e.stopPropagation(); muBarra('tablero'); }; $('ngMus').onclick = e => { e.stopPropagation(); muBarra('naveg'); };

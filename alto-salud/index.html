@@ -90,7 +90,7 @@ th:first-child,td:first-child{text-align:left}
 .cod{font-family:ui-monospace,Menlo,monospace;font-size:18px;font-weight:700}
 pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;background:#0f131a;border-radius:8px;padding:8px;max-height:220px;overflow:auto;margin:6px 0 0}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none;align-items:flex-end;justify-content:center}
-.modal.on{display:flex}
+.modal.on{display:flex}#mBt{z-index:90}
 .hoja{background:var(--card);border-top-left-radius:18px;border-top-right-radius:18px;width:100%;max-width:640px;max-height:88vh;overflow:auto;
   padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 .hoja h3{margin:0 0 10px}
@@ -98,7 +98,7 @@ pre{white-space:pre-wrap;word-break:break-all;font-size:11px;color:#9fb0c6;backg
 .campo label{font-size:14px}.campo label small{display:block;color:var(--ink3);font-size:12px}
 .campo input,.campo select{width:110px;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px;font:inherit;text-align:right}
 .avFila{flex-wrap:wrap}.avFila label{flex:1 1 100%}.avFila input{width:100%;text-align:left}.avFila .fila{width:100%;gap:6px}.avFila .btn{flex:1;padding:7px 4px;font-size:13px}
-#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b3442;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:30;display:none;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b3442;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:95;display:none;max-width:90vw;text-align:center}
 .resumen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:6px}
 .resumen div{background:var(--card2);border-radius:10px;padding:8px 4px}
 .resumen b{display:block;font-size:24px}
@@ -326,6 +326,7 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 #ngPildora svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linejoin:round}
 #ngMenu{position:absolute;z-index:9;right:70px;top:calc(258px + env(safe-area-inset-top));display:none;background:#f5f8f5;color:#182024;border-radius:16px;overflow:hidden;box-shadow:0 3px 14px rgba(0,0,0,.4)}#ngMenu.on{display:block}
 #ngMenu button{display:block;width:100%;min-width:190px;min-height:48px;text-align:left;padding:0 18px;border:0;border-bottom:1px solid #dbe1dc;background:none;font-weight:600;font-size:15px}
+#ngEstado button{display:block;width:100%;margin-top:9px;min-height:46px;border:0;border-radius:12px;background:#c81e1e;color:#fff;font:700 16px/1 inherit;font-family:inherit;cursor:pointer}
 #ngEstado{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:5;width:max-content;max-width:min(300px,80%);text-align:center;font-size:15.5px;font-weight:600;color:#182024;padding:11px 18px;background:#f5f8f5;border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
 @media (orientation:portrait){#ngGiro.on~#ngBotones{top:calc(118px + env(safe-area-inset-top))}#ngGiro.on~#ngMenu{top:calc(296px + env(safe-area-inset-top))}#ngGiro.on~#ngAviso{top:calc(118px + env(safe-area-inset-top))}}
 @media (orientation:portrait) and (max-height:760px){#ngBotones{gap:5px}#ngBotones button{width:44px;height:44px}}
@@ -1117,7 +1118,7 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
   <h3>Conectar Spotify</h3>
   <p style="font-size:15px;color:var(--ink2);margin:6px 0">Se hace una sola vez y toma unos 5 minutos. Spotify pide cuenta <b>Premium</b> para cambiar canciones desde otra app.</p>
   <ol>
-    <li>Entra con tu cuenta a <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener" style="color:#ff8a80">la página de desarrolladores de Spotify</a> y toca <b>Create app</b>.</li>
+    <li>Abre la página de Spotify, entra con tu cuenta y toca <b>Create app</b>.<a class="btn" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px;padding:12px;color:var(--ink);text-decoration:none;font-weight:700">Abrir la página de Spotify</a></li>
     <li>Ponle cualquier nombre y descripción. En <b>Redirect URIs</b> agrega esta dirección, igual, y toca Add:<code id="muUri"></code><button class="btn" id="muCopia">Copiar dirección</button></li>
     <li>Marca <b>Web API</b> y guarda.</li>
     <li>Copia el <b>Client ID</b> y pégalo aquí. El Client secret no se usa: no lo pegues en ninguna parte.<input id="muId" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Client ID" style="margin-top:8px"></li>
@@ -2734,11 +2735,23 @@ function puntaje(v) {
     - Math.min(15, Math.max(0, ral - 0.1) * 60) - Math.min(15, sobre * 40);
   return Math.round(clamp(p, 0, 100));
 }
+// Ubicación bloqueada: qué tocar según de dónde venga el bloqueo
+const enApp = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches && !document.fullscreenElement;
+const enVisor = () => /; wv\)|FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly/i.test(navigator.userAgent);      // navegador metido dentro de otra app
+async function ubiEstado() { try { return (await navigator.permissions.query({ name: 'geolocation' })).state; } catch (e) { return ''; } }
+async function ubiAyuda(e) {
+  const st = await ubiEstado(), P = [];
+  if (enVisor()) P.push('Estás viendo la página <b>dentro de otra aplicación</b>, que no deja usar la ubicación ni el Bluetooth. Ábrela en <b>Chrome</b>.');
+  if (st !== 'prompt') P.push(enApp() ? 'Mantén apretado el ícono de <b>Salud Alto</b> en la pantalla del teléfono → <b>ⓘ Información</b> → <b>Permisos</b> → <b>Ubicación: Permitir</b>. Si ahí no aparece: abre Chrome → ⋮ → Configuración → Configuración de sitios → Ubicación → <b>carlojaq.github.io</b> → Permitir.' : 'En Chrome toca el ícono a la izquierda de la dirección → <b>Permisos</b> → <b>Ubicación: Permitir</b>.');
+  P.push('En el teléfono: Ajustes → Aplicaciones → <b>Chrome</b> → Permisos → Ubicación → <b>Permitir mientras se usa</b>, con «ubicación precisa». Tener el GPS prendido no basta: este permiso va aparte.');
+  if (st !== 'denied') P.push('Si no te deja apretar «Permitir», otra app está <b>encima de la pantalla</b>: cierra burbujas de chat, grabador de pantalla o filtro de luz, y prueba de nuevo.');
+  avisoBt('Falta el permiso de ubicación', P.map((t, i) => '<p>' + (i + 1) + '. ' + t + '</p>').join('') + '<p>Al volver a la app se activa sola.</p>', 'GPS: ' + (e && e.message || '') + ' · permiso ' + (st || '?') + (enApp() ? ' · app instalada' : ''));
+}
 function errorGps(e) {
   if (e.code === 1 && viaje.solo) {      // partió solo: no interrumpe, los datos del motor se graban igual
     viaje.noSolo = true; terminarViaje(true); toast('Grabando el motor, sin recorrido: falta el permiso de ubicación', 5000);
   } else if (e.code === 1) {
-    avisoBt('La ubicación está bloqueada', '<p>Para grabar el viaje la app necesita el GPS.</p><p>• En Chrome: toca el candado (o ⓘ) junto a la dirección → <b>Permisos</b> → <b>Ubicación: Permitir</b>.</p><p>• En el teléfono: Ajustes → Ubicación <b>encendida</b>, y Ajustes → Aplicaciones → Chrome → Permisos → <b>Ubicación: Permitir</b> (ojalá «ubicación precisa»).</p>', 'GPS: ' + e.message);
+    ubiAyuda(e);
     terminarViaje(true);
   } else $('gpsEst').textContent = e.code === 3 ? 'Esperando señal de GPS…' : 'GPS sin señal (' + e.message + ')';
 }
@@ -5025,7 +5038,17 @@ const ng = { abierto: false, map: null, ml: null, vista: leerAj('ngMapa') || 'di
   rumbo: 0, rumboOk: false, tUlt: 0, siguiendo: true, rpmUlt: -1, tRuta: 0, tNum: 0, tFlecha: 0, cargando: false, aviso: '', gps: null, hd: null, hdRef: null, watch: null, dest: null,
   rpmModo: leerAj('ngRpm') || 'barra' };
 
-function ngDecirEstado(t) { const e = $('ngEstado'); if (!e) return; e.textContent = t || ''; e.style.display = t ? '' : 'none'; }
+function ngDecirEstado(t, bot, fn) { const e = $('ngEstado'); if (!e) return; e.textContent = t || ''; e.style.display = t ? '' : 'none'; if (bot) { const b = document.createElement('button'); b.textContent = bot; b.onclick = fn; e.appendChild(b); } }
+// El permiso se pide de nuevo con un toque; si el teléfono no pregunta, se explica dónde activarlo
+function ngPedirUbi() { ngDecirEstado('Buscando ubicación…'); navigator.geolocation.getCurrentPosition(() => { viaje.noSolo = false; ngMirarGps(false); ngMirarGps(true); }, e => { ngFallaGps(e); if (e.code === 1) ubiAyuda(e); }, { enableHighAccuracy: true, maximumAge: 60000, timeout: 20000 }); }
+function ngFallaGps(e) {
+  if (e.code === 1) { ngMirarGps(false); ng.sinUbi = true; ngDecirEstado('Falta permitir la ubicación', 'Activar ubicación', ngPedirUbi); }
+  else if (!ngPos()) ngDecirEstado('El GPS no encuentra señal. Prueba a cielo abierto', 'Reintentar', ngPedirUbi);
+}
+// al volver de los ajustes del teléfono, reintenta solo
+async function ngVolverUbi() { if (!ng.abierto || !ng.sinUbi || document.hidden || await ubiEstado() !== 'granted') return; ng.sinUbi = false; viaje.noSolo = false; ngMirarGps(false); ngMirarGps(true); }
+document.addEventListener('visibilitychange', ngVolverUbi);
+try { navigator.permissions.query({ name: 'geolocation' }).then(p => { p.onchange = ngVolverUbi; }, () => {}); } catch (e) {}
 
 // Con viaje en curso manda el GPS del viaje; si no, el mapa mira tu posición por su cuenta y no guarda nada
 const ngPos = () => viaje.activo ? viaje.ult : ng.gps || viaje.ult;
@@ -5035,11 +5058,11 @@ function ngMirarGps(si) {
   if (!ngPos()) ngDecirEstado('Buscando ubicación…');
   ng.watch = navigator.geolocation.watchPosition(e => {
     const c = e.coords, p = { la: c.latitude, lo: c.longitude, acc: c.accuracy, vg: c.speed != null && !isNaN(c.speed) ? c.speed * 3.6 : null, t: Date.now() };
-    if (!ng.gps && ng.listo) ngDecirEstado('');
+    ng.sinUbi = false; if (!ng.gps && ng.listo || $('ngEstado').querySelector('button')) ngDecirEstado('');
     if (c.accuracy > 60 && ng.gps) return;
     ng.gps = p;
     if (!ng.hdRef) ng.hdRef = p; else if (distM(ng.hdRef, p) > 15) { ng.hd = rumbo(ng.hdRef, p); ng.hdRef = p; }
-  }, e => ngDecirEstado(e.code === 1 ? 'Falta el permiso de ubicación: actívalo en el candado de la barra del navegador' : 'Buscando ubicación…'), { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+  }, ngFallaGps, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
 }
 
 // ---- Rumbo: el giroscopio manda al instante, el GPS corrige la deriva de a poco ----
