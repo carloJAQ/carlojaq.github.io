@@ -254,20 +254,6 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 #snLista button{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer;min-height:84px}
 #snLista b{display:block;font-size:16px;line-height:1.2}#snLista small{display:block;color:var(--ink2);font-size:12.5px;line-height:1.3;margin-top:3px}
 #snLista button.on{border-color:var(--sel);box-shadow:inset 0 0 0 1px var(--sel)}
-/* música: tira en Inicio y barra que aparece en Tablero y Mapa */
-#muInicio{display:flex;align-items:center;gap:10px;cursor:default;padding:9px 10px 9px 14px}#muInicio:active{background:var(--card)}
-.muT{flex:1;min-width:0}.muT b,.muT small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.muT b{font-size:16px;line-height:1.25}.muT small{font-size:13px;color:var(--ink2)}
-.muB{display:flex;gap:6px;flex:none}.muB button{width:48px;height:48px;padding:0;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
-.muB .tx{width:auto;padding:0 14px;font-weight:700;font-size:15px}.muB svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-@media(max-width:400px){#muInicio .muB{gap:4px}#muInicio .muB button:not(.tx){width:44px}}
-#muBar{display:none;position:absolute;z-index:12;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));box-sizing:border-box;align-items:center;gap:12px;padding:10px 10px 10px 16px;border-radius:18px;border:1px solid #4a4d52;background:#1b1d20;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.6)}
-#muBar.on{display:flex}#muBar .muT small{color:#c3c8cc}#muBar .muB button{height:60px;width:58px;background:#2c2f33;border-color:#4a4d52;color:#fff}#muBar .muB .tx{width:auto}#muBar .muB svg{width:30px;height:30px}
-#muBar .muB .pri{background:var(--sel);border-color:var(--sel)}
-#muBar.tablero{bottom:4%}#muBar.naveg{bottom:calc(268px + env(safe-area-inset-bottom))}
-@media (orientation:landscape){#muBar.naveg{bottom:94px;width:min(500px,calc(100% - 290px));left:calc(50% + 122px)}}
-@media(max-width:480px) and (orientation:portrait){#muBar.naveg{flex-direction:column;align-items:stretch;padding:12px}#muBar.naveg .muB button{flex:1}}
-#mMu ol{padding-left:20px;margin:8px 0;font-size:15px;line-height:1.45}#mMu li{margin-bottom:10px}#mMu code{display:block;background:var(--card2);padding:9px 10px;border-radius:8px;margin:6px 0;word-break:break-all;user-select:all;-webkit-user-select:all;font-size:13px}#mMu #muId{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:16px;width:100%;text-align:left;box-sizing:border-box}
-#muAv{color:#ffb4ae;font-size:14px;min-height:18px}
 #tbSon.on{color:#fff;border-color:#e32626;background:#8a1c1c}
 
 /* ================= Navegar: mapa real a pantalla completa ================= */
@@ -285,6 +271,8 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 #naveg .lab{font-size:13.5px;color:var(--ink2);font-weight:600}
 #naveg .u,#ngPie small{font-size:13px;color:var(--ink2);font-weight:500;margin-left:4px}
 #ngAuto{position:absolute;z-index:2;transform-origin:50% 58%;pointer-events:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+#ngMapa canvas{background:#131a24;border:0;border-radius:0}#naveg.dia #ngMapa canvas{background:#e6ebe8}
+#naveg #ngAuto3{background:none;border:0;border-radius:0;box-shadow:none;margin:0;padding:0;max-width:none}#ngAuto3{position:absolute;z-index:2;pointer-events:none;display:none}
 #ngFlecha{position:absolute;z-index:2;transform-origin:50% 50%;pointer-events:none;display:none}
 /* buscador y giro que viene */
 #ngBusca{position:absolute;z-index:8;top:calc(12px + env(safe-area-inset-top));left:12px;right:12px}
@@ -325,12 +313,15 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 #ngPildora{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:264px;display:none;align-items:center;gap:10px;height:52px;padding:0 24px;border:0;border-radius:26px;background:#3d87a9;color:#fff;font:700 17px system-ui,Roboto,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35)}#ngPildora.on{display:flex}
 #ngPildora svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linejoin:round}
 #ngMenu{position:absolute;z-index:9;right:70px;top:calc(258px + env(safe-area-inset-top));display:none;background:#f5f8f5;color:#182024;border-radius:16px;overflow:hidden;box-shadow:0 3px 14px rgba(0,0,0,.4)}#ngMenu.on{display:block}
+#ngCamP{position:absolute;z-index:9;right:70px;top:calc(138px + env(safe-area-inset-top));display:none;width:236px;background:#f5f8f5;color:#182024;border-radius:16px;padding:10px;box-shadow:0 3px 14px rgba(0,0,0,.4)}#ngCamP.on{display:block}
+#ngCamP button{border:0;border-radius:11px;background:#dfe4e1;color:#182024;min-height:48px;font:700 14.5px system-ui,Roboto,sans-serif;padding:0}#ngCamP button.on{background:#182024;color:#fff}
+#ngCamP .tres{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}#ngCamP .aj{display:grid;grid-template-columns:1fr 56px 56px;gap:6px;align-items:center;margin-top:8px;font-weight:600;font-size:15px}#ngCamP .aj button{font-size:22px}#ngCamP small{display:block;margin-top:8px;font-size:12.5px;color:#4d585c}
 #ngMenu button{display:block;width:100%;min-width:190px;min-height:48px;text-align:left;padding:0 18px;border:0;border-bottom:1px solid #dbe1dc;background:none;font-weight:600;font-size:15px}
 #ngEstado button.b2{background:#dfe4e1;color:#182024}#ngCruz{display:none;position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);z-index:5;pointer-events:none;fill:none;stroke:#c81e1e;stroke-width:3;filter:drop-shadow(0 0 2px #fff)}#naveg.elige #ngCruz{display:block}#naveg.elige #ngEstado{max-width:min(300px,calc(100% - 156px));top:calc(76px + env(safe-area-inset-top));transform:translate(-50%,0)}#naveg.elige #ngPildora,#naveg.elige #ngAuto,#naveg.elige #ngFlecha{display:none!important}
 #ngEstado button{display:block;width:100%;margin-top:9px;min-height:46px;border:0;border-radius:12px;background:#c81e1e;color:#fff;font:700 16px/1 inherit;font-family:inherit;cursor:pointer}
 #ngEstado{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:5;width:max-content;max-width:min(300px,80%);text-align:center;font-size:15.5px;font-weight:600;color:#182024;padding:11px 18px;background:#f5f8f5;border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.3)}
 @media (orientation:portrait){#ngGiro.on~#ngBotones{top:calc(118px + env(safe-area-inset-top))}#ngGiro.on~#ngMenu{top:calc(296px + env(safe-area-inset-top))}#ngGiro.on~#ngAviso{top:calc(118px + env(safe-area-inset-top))}}
-@media (orientation:portrait) and (max-height:760px){#ngBotones{gap:5px}#ngBotones button{width:44px;height:44px}}
+@media (orientation:portrait) and (max-height:760px){#ngBotones{gap:4px}#ngBotones button{width:44px;height:44px}}
 @media (orientation:landscape){
   #ngBusca,#ngGiro{left:50%;right:auto;transform:translateX(-50%);width:min(390px,100% - 530px);top:12px}#ngBusca form{height:50px}#ngRes{max-height:calc(100vh - 90px)}
   #ngAviso{left:50%;right:auto;transform:translateX(-50%);width:min(390px,100% - 530px);top:72px}
@@ -338,7 +329,7 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
   #ngTacho{width:88px;height:88px}#ngFichas{display:grid;gap:7px}#naveg .f{padding:5px 12px 7px}#naveg .f .n{font-size:18px}#naveg .lab{font-size:12.5px}
   #ngPie{right:calc(12px + env(safe-area-inset-right));top:12px;bottom:auto;width:246px;padding:9px 13px 11px}#ngPie .fila{grid-template-columns:1fr 1fr;row-gap:12px}#ngPie .solo-h{display:block}#ngPie .solo-v{display:none}#ngPie .anillo{right:28px;bottom:8px}
   #ngBotones{top:auto;right:calc(12px + env(safe-area-inset-right));bottom:34px;flex-direction:row}#ngMenu{top:auto;right:calc(12px + env(safe-area-inset-right));bottom:92px}
-  #ngSalir{display:flex;left:calc(12px + env(safe-area-inset-left))}#ngEsc{left:calc(74px + env(safe-area-inset-left));bottom:14px}#ngPildora{bottom:20px;height:48px}
+  #ngCamP{top:auto;right:calc(12px + env(safe-area-inset-right));bottom:92px}#ngSalir{display:flex;left:calc(12px + env(safe-area-inset-left))}#ngEsc{left:calc(74px + env(safe-area-inset-left));bottom:14px}#ngPildora{bottom:20px;height:48px}
 }
 
 /* ================= Inicio: todo de un vistazo ================= */
@@ -493,7 +484,7 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
    <div id="tbEcoAhora" class="apagado"><b id="tbEcoMk" style="left:50%;display:none"></b></div>
    <div id="tbEcoProm"><i id="tbEcoPromF"></i><em style="left:50%"></em><em style="left:75%"></em></div>
   </div>
-  <div id="tbBtns"><button id="tbSalir" title="Salir">✕</button><button id="tbPag" title="Cambiar pantalla">⇄</button><button id="tbModoB" title="Aviso de cambio" style="font-size:3.2cqh;font-weight:800">ECO</button><button id="tbSon" title="Sonido de motor">♪</button><button id="tbMus" title="Música">♫</button></div>
+  <div id="tbBtns"><button id="tbSalir" title="Salir">✕</button><button id="tbPag" title="Cambiar pantalla">⇄</button><button id="tbModoB" title="Aviso de cambio" style="font-size:3.2cqh;font-weight:800">ECO</button><button id="tbSon" title="Sonido de motor">♪</button></div>
  </div>
 </div>
 <div id="portada">
@@ -540,7 +531,6 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
   </div>
   <div class="seg" id="mnSeg"><button data-v="tablero">Tablero</button><button data-v="vivo">En vivo</button><button data-v="sonidos">Sonidos</button></div>
   <div class="bnGrid">
-    <div class="bn ancho" id="muInicio"></div>
 
     <div class="bn tercio" data-ir="ahorro"><div class="pie">Ahora</div><div class="n"><span id="bnGasto">–</span></div><div class="pie" id="bnGastoU">km/L</div></div>
     <div class="bn tercio" data-ir="ruta"><div class="pie">Viaje</div><div class="n"><span id="mnViaje">–</span></div><div class="pie">km/L</div></div>
@@ -1010,6 +1000,7 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
   <div id="ngMapa"></div>
   <div id="ngVelo"></div>
 
+  <canvas id="ngAuto3" width="2" height="2" aria-hidden="true"></canvas>
   <img id="ngAuto" src="modelos/alto-mapa.webp" alt="" width="64">
   <svg id="ngFlecha" width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><g opacity=".96">
     <path d="M28 6 L41 30 L28 24 L15 30 Z" fill="#fff" stroke="#0a1a10" stroke-width="2.5" stroke-linejoin="round"/>
@@ -1060,10 +1051,14 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
     <button id="ngGirar" title="Pantalla completa atravesada"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="11" height="11" rx="1"/><path d="M9 5h6a4 4 0 0 1 4 4v3M16.5 9.8L19 12.3l2.500-2.500"/></svg></button>
     <button id="ngVoz" title="Voz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18V6L7.500 9.500zM15 9.500a3.500 3.500 0 0 1 0 5M17.500 7a7 7 0 0 1 0 10"/></svg></button>
     <button id="ngCapas" title="Satélite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500l8.500 4.500-8.500 4.500L3.500 8zM3.500 12l8.500 4.500 8.500-4.500M3.500 16l8.500 4.500 8.500-4.500"/></svg></button>
+    <button id="ngCama" title="Cámara"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12.500" height="10.500" rx="2.500"/><path d="M15.500 11l5-3v8.500l-5-3"/></svg></button>
     <button id="ngLista" title="Viaje y rutas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h16M4 12h16M4 17.500h9"/></svg></button>
-    <button id="ngMus" title="Música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.500V5.500l10-2v12"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/></svg></button>
   </div>
   <div id="ngMenu"><button id="ngMViaje">Iniciar viaje</button><button id="ngMRutas">Rutas y viajes</button></div>
+  <div id="ngCamP"><div class="tres"><button data-cm="arriba">Arriba</button><button data-cm="normal">Normal</button><button data-cm="detras">Detrás</button></div>
+    <div class="aj"><span>Distancia</span><button data-cz="-0.5" aria-label="Alejar">−</button><button data-cz="0.5" aria-label="Acercar">+</button></div>
+    <div class="aj"><span>Altura</span><button data-cp="7" aria-label="Bajar la cámara">↓</button><button data-cp="-7" aria-label="Subir la cámara">↑</button></div>
+    <small>También con dos dedos: junta o separa, sube o baja, o gira.</small></div>
   <svg id="ngCruz" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="13"/><path d="M27 4v15M27 35v15M4 27h15M35 27h15"/></svg>
   <div id="ngEstado">Abriendo el mapa…</div>
 </div>
@@ -1099,7 +1094,6 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
   <div class="campo"><label>Avisos con voz<small>en la prueba de aceleración</small></label><select id="voz"><option value="si">Sí</option><option value="no">No</option></select></div>
   <div class="campo"><label>Velocidad de lectura<small>«Rápida» prueba ajustes más veloces y vuelve sola a lo probado si fallan. Se aplica al conectar.</small></label><select id="vel"><option value="normal">Normal (probada)</option><option value="rapida">Rápida (prueba)</option></select></div>
   <div class="campo"><label>Vueltas del motor en Navegar<small>la barra deja más mapa a la vista; el reloj se lee de reojo pero ocupa una esquina</small></label><select id="ngRpm"><option value="barra">Barra (dentro del velocímetro)</option><option value="arco">Arco a medias</option><option value="reloj">Reloj redondo</option></select></div>
-  <div class="campo"><label>Spotify<small>botones para cambiar de canción sin salir de la app</small></label><button class="btn" id="bMuAj">Configurar</button></div>
   <div class="campo"><label>Pantalla siempre encendida</label><select id="despierto"><option value="si">Sí</option><option value="no">No</option></select></div>
   <div class="fila" style="margin-top:14px">
     <button class="btn" id="bDemo">Modo demo (sin auto)</button>
@@ -1116,21 +1110,6 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
   <div class="fila" style="margin-top:12px"><button class="btn pri" id="bBtOk" style="margin-left:auto">Entendido</button></div>
 </div></div>
 
-<div class="modal" id="mMu"><div class="hoja">
-  <h3>Conectar Spotify</h3>
-  <p style="font-size:15px;color:var(--ink2);margin:6px 0">Se hace una sola vez y toma unos 5 minutos. Spotify pide cuenta <b>Premium</b> para cambiar canciones desde otra app.</p>
-  <ol>
-    <li>Abre la página de Spotify, entra con tu cuenta y toca <b>Create app</b>.<a class="btn" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener" style="display:block;text-align:center;margin-top:8px;padding:12px;color:var(--ink);text-decoration:none;font-weight:700">Abrir la página de Spotify</a></li>
-    <li>Ponle cualquier nombre y descripción. En <b>Redirect URIs</b> agrega esta dirección, igual, y toca Add:<code id="muUri"></code><button class="btn" id="muCopia">Copiar dirección</button></li>
-    <li>Marca <b>Web API</b> y guarda.</li>
-    <li>Copia el <b>Client ID</b> y pégalo aquí. El Client secret no se usa: no lo pegues en ninguna parte.<input id="muId" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Client ID" style="margin-top:8px"></li>
-  </ol>
-  <div id="muAv" role="status"></div>
-  <div class="fila" style="margin-top:10px"><button class="btn" id="muCerrar">Cerrar</button><button class="btn" id="muFuera">Desconectar</button><button class="btn pri" id="muOk" style="margin-left:auto">Conectar</button></div>
-  <p style="font-size:12.5px;color:var(--ink3);margin-top:12px">El permiso queda guardado solo en este teléfono. La app puede ver qué suena y mandar anterior, pausa y siguiente; nada más.</p>
-</div></div>
-
-<div id="muBar"></div>
 <div id="toast"></div>
 
 <script src="motores.js"></script>
@@ -1149,6 +1128,7 @@ function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.style.
 const AJ = ['snVol', 'snEsc', 'peso', 'cda', 'toff', 'kcal', 'voz', 'despierto', 'vel', 'precio', 'vozRuta', 'vmaxRuta', 'autoViaje', 'pcAuto', 'pcOct', 'pcModo', 'shiftRpm', 'tbFluido', 'tbBlur', 'tbModo', 'ecoRpm', 'tbVol', 'avVoz', 'avVmax', 'avKin', 'ngRpm', 'av_enc', 'av_vel', 'av_apag', 'av_gps', 'av_viaje'];
 function leerAj(k) { try { return localStorage.getItem('sa_' + k); } catch (e) { return null; } }
 function guardarAj(k, v) { try { localStorage.setItem('sa_' + k, v); return true; } catch (e) { return false; } }
+try { ['muTok', 'muId', 'muPaso'].forEach(k => localStorage.removeItem('sa_' + k)); } catch (e) {}      // restos de los botones de Spotify, que ya no están
 if (!leerAj('grabaSolo')) { guardarAj('grabaSolo', 'si'); guardarAj('autoViaje', 'si'); }   // desde la v45 graba al conectar
 AJ.forEach(k => { const v = leerAj(k); if (v != null && v !== '') $(k).value = v; $(k).onchange = () => { if ($(k).value.trim() === '') $(k).value = $(k).defaultValue; guardarAj(k, $(k).value); }; });
 const aj = k => +$(k).value;
@@ -2803,7 +2783,7 @@ function alGps(pos) {
     const d = distM(u, p);
     if (d > 0.5 && d < 400) { viaje.dist += d; viaje.pend.d += d; }
   }
-  viaje.ult = p;
+  p.vd = ngVelDe(u, p); viaje.ult = p;
   // rumbo por desplazamiento (más estable que el del GPS a baja velocidad)
   if (!viaje.hdRef) viaje.hdRef = p;
   else if (distM(viaje.hdRef, p) > 15) { viaje.hd = rumbo(viaje.hdRef, p); viaje.hdRef = p; }
@@ -4306,7 +4286,7 @@ function abrirTablero() {
   const el = document.documentElement;
   try { const f = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null; Promise.resolve(f).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (e) {}
   if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {});
-  window.addEventListener('devicemotion', alMovimiento);
+  oirGiro(true);
   audio(); pintarModo();
   despertar();
   if (cur) pintarTablero(cur); else pintarTablero(null);
@@ -4315,7 +4295,7 @@ function abrirTablero() {
 function cerrarTablero(desdeAtras) {
   if (!tb.abierto) return;
   tb.abierto = false; $('tablero').classList.remove('on');
-  window.removeEventListener('devicemotion', alMovimiento); cancelAnimationFrame(tb.raf);
+  oirGiro(false); cancelAnimationFrame(tb.raf);
   try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   if (tb.rec != null) pararRec();
@@ -4433,9 +4413,26 @@ function alMovimiento(e) {
   if (rr && rr.alpha != null && G.up) {
     const n = Math.hypot(...G.up) || 1, w = [rr.beta, rr.gamma, rr.alpha];
     const yaw = -(w[0] * G.up[0] + w[1] * G.up[1] + w[2] * G.up[2]) / n * Math.PI / 180;    // rad/s, + = giro a la derecha
-    G.yaw += (yaw - G.yaw) * 0.25;
+    // hay teléfonos que mandan el giroscopio en cero fijo: ese no cuenta
+    if (w[0] || w[1] || w[2]) G.tGiro = performance.now();
+    if (performance.now() - (G.tGiro || -1e9) < 500) { G.yaw += (yaw - G.yaw) * 0.25; G.tY = performance.now(); G.de = 'giroscopio'; }
   }
 }
+// Respaldo sin giroscopio: cuánto cambió la orientación del teléfono desde la lectura anterior, girando
+// alrededor de la vertical. Se compara la posición completa, así da lo mismo cómo vaya puesto en el soporte.
+function alOrientacion(e) {
+  if (e.alpha == null || e.beta == null || e.gamma == null) return;
+  const G = tb.g, t = performance.now(), r = Math.PI / 180, a = e.alpha * r, b = e.beta * r, g = e.gamma * r;
+  const cA = Math.cos(a), sA = Math.sin(a), cB = Math.cos(b), sB = Math.sin(b), cG = Math.cos(g), sG = Math.sin(g);
+  const M = [cA * cG - sA * sB * sG, -cB * sA, cA * sG + cG * sA * sB, cG * sA + cA * sB * sG, cA * cB, sA * sG - cA * cG * sB], U = G.oM, dt = (t - (G.oT || 0)) / 1000;
+  if (U && dt < 0.015) return;
+  G.oM = M; G.oT = t;
+  if (!U || dt > 0.5 || t - (G.tGiro || -1e9) < 500) return;       // con giroscopio de verdad manda él
+  const p = (i, j) => M[i] * U[j] + M[i + 1] * U[j + 1] + M[i + 2] * U[j + 2];
+  const yaw = clamp(-Math.atan2(p(3, 0) - p(0, 3), p(0, 0) + p(3, 3)) / dt, -3, 3);
+  G.yaw += (yaw - G.yaw) * (1 - Math.exp(-dt * 12)); G.tY = t; G.de = 'orientación';
+}
+function oirGiro(si) { const f = si ? 'addEventListener' : 'removeEventListener'; window[f]('devicemotion', alMovimiento); window[f]('deviceorientation', alOrientacion); if (!si) { tb.g.yaw = 0; tb.g.tY = tb.g.oM = null; } }
 // Dónde cae el motor en la barra de arriba: 0,40 a 0,60 es la zona verde (1.800 a 2.500 rpm, que es
 // donde este motor anda más barato). Más a la izquierda va forzado y pide bajar; más a la derecha
 // está girando de más y pide subir de marcha.
@@ -5038,6 +5035,7 @@ const NG_ESTILO = 'https://tiles.openfreemap.org/styles/liberty';
 const NG_SAT = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg';
 const ng = { abierto: false, map: null, ml: null, vista: leerAj('ngMapa') || 'dia', raf: 0, listo: false,
   rumbo: 0, rumboOk: false, tUlt: 0, siguiendo: true, rpmUlt: -1, tRuta: 0, tNum: 0, tFlecha: 0, cargando: false, aviso: '', gps: null, hd: null, hdRef: null, watch: null, dest: null,
+  cv: (() => { try { const c = JSON.parse(leerAj('ngCam')); if (c && (/^(arriba|normal|detras)$/.test(c.m) || c.m === 'mia' && [c.z, c.p, c.a].every(isFinite))) return c; } catch (e) {} return { m: 'normal' }; })(),
   rpmModo: leerAj('ngRpm') || 'barra' };
 
 function ngDecirEstado(t, ...bots) {
@@ -5076,7 +5074,7 @@ function ngMirarGps(si) {
     if (ng.elige) ngDejarElegir(); ng.falla = false;
     if (c.accuracy > 60 && ng.gps && !ng.gps.man) return;
     if (ng.gps && ng.gps.man) ng.hdRef = null;
-    ng.gps = p;
+    p.vg = ngVelDe(ng.gps, p); ng.gps = p;
     if (!ng.hdRef) ng.hdRef = p; else if (distM(ng.hdRef, p) > 15) { ng.hd = rumbo(ng.hdRef, p); ng.hdRef = p; }
   }, ngFallaGps, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
 }
@@ -5084,20 +5082,27 @@ function ngMirarGps(si) {
 // ---- Rumbo: el giroscopio manda al instante, el GPS corrige la deriva de a poco ----
 // El GPS llega una vez por segundo y bajo 8 km/h entrega basura; el giroscopio responde
 // al tiro pero se va corriendo. Juntos: mapa que gira apenas mueves el volante y no se va.
+// hay teléfonos que no informan la velocidad: se saca de cuánto avanzó entre dos posiciones
+function ngVelDe(a, p) {
+  if (p.vg != null) return p.vg;
+  const s = a && !a.man ? (p.t - a.t) / 1000 : 0; if (s < 0.3 || s > 10) return null;
+  const d = distM(a, p); return d < Math.max(3, Math.min(p.acc || 0, a.acc || 0) * 0.4) ? 0 : Math.min(160, d / s * 3.6);
+}
 function ngVelocidad() {
   if (cur && performance.now() - cur.t < 2500) return cur.v;
-  const p = ngPos(); return p && p.vg != null ? p.vg : 0;
+  const p = ngPos(); return p ? p.vg != null ? p.vg : p.vd || 0 : 0;
 }
 function ngRumboPaso(dt) {
-  const v = ngVelocidad();
-  if (v > 3) {
-    const G = tb.g;
-    if (G && G.yaw) ng.rumbo += G.yaw * dt * 180 / Math.PI;      // + = giro a la derecha
+  const v = ngVelocidad(), G = tb.g, ahora = performance.now(), ecu = cur && ahora - cur.t < 2500;
+  if (G.tY && ahora - G.tY > 600) { G.yaw = 0; G.tY = null; }          // el sensor se calló: no seguir girando solo
+  // Sin escáner la velocidad del GPS llega tarde o no llega: un giro claro (6°/s) cuenta igual
+  if (v > 3 || !ecu && Math.abs(G.yaw) > 0.1) {
+    if (G.yaw) ng.rumbo += G.yaw * dt * 180 / Math.PI;      // + = giro a la derecha
   }
   const p = ngPos(), hd = !viaje.activo && ng.gps ? ng.hd : viaje.hd;
   if (hd != null && v > 8 && p && (p.acc == null || p.acc < 25)) {
     if (!ng.rumboOk) { ng.rumbo = hd; ng.rumboOk = true; }
-    else { const d = ((hd - ng.rumbo + 540) % 360) - 180; ng.rumbo += d * 0.04; }
+    else { const d = ((hd - ng.rumbo + 540) % 360) - 180; ng.rumbo += d * (1 - Math.exp(-dt * (G.tY && ahora - G.tY < 600 ? 0.5 : 2.4))); }
   }
   ng.rumbo = (ng.rumbo % 360 + 360) % 360;
 }
@@ -5154,7 +5159,8 @@ function ngRelieve(st, v) {
   return st;
 }
 async function ngEstilo(v) {
-  const st = await (await fetch(NG_ESTILO)).json();
+  const st = await (await fetch(NG_ESTILO)).json(), no = v === 'noche';
+  st.sky = { 'sky-color': no ? '#0b1322' : '#7fb0dc', 'horizon-color': no ? '#26344a' : '#dfeaf1', 'fog-color': no ? '#131a24' : '#e6ebe8', 'fog-ground-blend': .6, 'horizon-fog-blend': .6, 'sky-horizon-blend': .8 };
   return v === 'sat' ? ngSatelital(st) : ngRelieve(v === 'noche' ? ngOscurecer(st) : ngRealzar(st), v);
 }
 
@@ -5194,8 +5200,9 @@ function ngPonerCapas() {
   const m = ng.map; if (!m) return;
   const capas = [['ngDestino', ngGeoDestino()], ['ngAdelante', ngGeoAdelante()], ['ngAtras', ngGeoAtras()]];
   for (const [id, data] of capas) {
-    if (m.getSource(id)) { m.getSource(id).setData(data); continue; }
-    m.addSource(id, { type: 'geojson', data });
+    const s = m.getSource(id), hu = JSON.stringify(data); if (s && s.hu === hu) continue;      // sin cambios no se vuelve a dibujar
+    if (s) { s.hu = hu; s.setData(data); continue; }
+    m.addSource(id, { type: 'geojson', data }); m.getSource(id).hu = hu;
     m.addLayer({ id: id + 'Borde', type: 'line', source: id,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': '#07080a', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 7, 18, 17], 'line-opacity': 0.85 } });
@@ -5301,26 +5308,79 @@ function ngRelleno() {
 }
 // Siguiéndote, el auto va fijo en su punto; si mueves el mapa, se queda parado en su lugar del mapa
 function ngPonerAuto() {
-  const { W, H, fx, fy, h } = ngFoco(), im = $('ngAuto'), p = ngPos();
+  const { W, H, fx, fy, h } = ngFoco(), im = $('ngAuto'), p = ngDonde();
   const ancho = h ? 54 : 64;
   im.style.width = ancho + 'px';
   const alto = im.naturalWidth ? im.naturalHeight / im.naturalWidth * ancho : ancho * 1.5;
   const q = !ng.siguiendo && p && ng.map && ng.listo ? ng.map.project([p.lo, p.la]) : { x: W * fx, y: H * fy };
-  im.style.left = (q.x - ancho / 2) + 'px';
-  im.style.top = (q.y - alto * 0.58) + 'px';
-  im.style.transform = !ng.siguiendo && ng.map ? 'rotate(' + (ng.rumbo - ng.map.getBearing()).toFixed(1) + 'deg)' : '';
-  im.style.display = p ? '' : 'none';
+  im.style.left = (q.x - ancho / 2).toFixed(1) + 'px';
+  im.style.top = (q.y - alto * 0.58).toFixed(1) + 'px';
+  // al doblar, el auto también se cruza un poco hacia el lado del giro
+  const dobla = clamp((ng.dobla || 0) * 40, -20, 20) + (ng.map && (!ng.siguiendo || ng.cv.a) ? ((ng.rumbo - ng.map.getBearing() + 540) % 360) - 180 : 0);
+  im.style.transform = Math.abs(dobla) > 0.3 ? 'rotate(' + dobla.toFixed(1) + 'deg)' : '';
+  // con la cámara movida la foto desde arriba no calza: se dibuja el Alto en 3D con esa misma inclinación
+  const c3 = $('ngAuto3'), E = window.escena3d, z = ng.map ? ng.map.getZoom() : 16, pi = ng.map ? ng.map.getPitch() : 47;
+  let en3 = !!(p && ng.map && ng.listo && E && E.retrato && (ng.cv.m !== 'normal' || Math.abs(pi - (h ? 52 : 47)) > 2));
+  if (en3) {
+    const an = (h ? 54 : 64) * clamp(1 + (z - 16.3) * .3, .7, 2), lado = Math.round(an * 3.4), gi = ng.map.getBearing() - ng.rumbo - clamp((ng.dobla || 0) * 40, -20, 20), t = performance.now(), u = ng.r3, rueda = pi > 55 && Math.abs(Math.sin(gi * Math.PI / 180)) > .3 && ngVelocidad() > 1;      // las ruedas solo se ven girar de lado
+    E.v = ngVelocidad();
+    if (!u || rueda || u.l !== lado || u.d !== E.dia || Math.abs(u.p - pi) > .4 || Math.abs(u.g - gi) > .4) { en3 = E.retrato(c3, lado * Math.min(2, devicePixelRatio || 1), pi, gi, u ? Math.min(.1, (t - u.t) / 1000) : 0); ng.r3 = en3 ? { l: lado, p: pi, g: gi, d: E.dia, t } : null; }
+    c3.style.width = c3.style.height = lado + 'px'; c3.style.left = (q.x - lado / 2).toFixed(1) + 'px'; c3.style.top = (q.y - lado / 2).toFixed(1) + 'px';
+  } else ng.r3 = null;
+  c3.style.display = en3 ? 'block' : '';
+  im.style.display = p && !en3 ? '' : 'none';
 }
 function ngMedir() {
   const v = innerWidth < innerHeight;        // parado se ven las pestañas de abajo; atravesado ocupa todo
   $('naveg').style.bottom = v ? $('nav').offsetHeight + 'px' : '0';
-  if (ng.map) ng.map.resize();
+  ng.cam = ng.cvA = null; if (ng.map) ng.map.resize();
   ngPonerAuto();
 }
+// El GPS llega una vez por segundo: entre medio el auto avanza con su velocidad, para que el mapa corra parejo
+function ngAvanzar(dt) {
+  const p = ngPos(); if (!p) { ng.vis = null; return; }
+  const v = ngVelocidad(), s = p.man || v < 3 ? 0 : v / 3.6 * clamp((Date.now() - p.t) / 1000, 0, 1.5), r = ng.rumbo * Math.PI / 180;
+  const q = { la: p.la + s * Math.cos(r) / 110950, lo: p.lo + s * Math.sin(r) / (111320 * Math.cos(p.la * Math.PI / 180)) }, u = ng.vis;
+  if (!u || p.man || distM(u, q) > 80) { ng.vis = q; return; }
+  const k = 1 - Math.exp(-dt * 4); u.la += (q.la - u.la) * k; u.lo += (q.lo - u.lo) * k;
+}
+const ngDonde = () => { const p = ngPos(); return p && ng.vis && !p.man && distM(ng.vis, p) < 150 ? ng.vis : p; };
+// Teléfono justo de fuerza: el mapa baja la nitidez, y si no basta, saca la sombra de los cerros
+function ngAliviar(ms) {
+  ng.lento = (ng.lento || 33) * 0.95 + Math.min(ms, 400) * 0.05;
+  if (++ng.nLento < 40 || ng.lento < 60) return;
+  ng.nLento = 0; ng.lento = 33; const r = ng.map.getPixelRatio();
+  if (r > 1.5) ng.map.setPixelRatio(1.5); else if (r > 1) ng.map.setPixelRatio(1); else { ng.sinSombra = true; if (ng.map.getLayer('ngSombra')) ng.map.removeLayer('ngSombra'); }
+}
+// ---- Cámara: arriba, normal, detrás del auto o como la dejes con los dedos ----
+function ngCamObj() {
+  const { h } = ngFoco(), m = ng.cv.m;
+  return m === 'mia' ? ng.cv : m === 'arriba' ? { z: 16.3, p: 0, a: 0 } : m === 'detras' ? { z: h ? 18.7 : 18.8, p: 72, a: 0 } : { z: h ? 16.45 : 16.15, p: h ? 52 : 47, a: 0 };
+}
+function ngCamPoner(c) {
+  ng.cv = c.m ? c : { m: 'mia', z: clamp(c.z, 13, 20.5), p: clamp(c.p, 0, 78), a: ((c.a + 540) % 360) - 180 };
+  guardarAj('ngCam', JSON.stringify(ng.cv)); ngCamBots();
+}
+function ngCamBots() { document.querySelectorAll('#ngCamP [data-cm]').forEach(b => b.classList.toggle('on', b.dataset.cm === ng.cv.m)); }
+function ngCamPaso(dt) {      // se acomoda de a poco, sin saltos
+  const o = ngCamObj(), u = ng.cvA; if (!u) { ng.cvA = { z: o.z, p: o.p, a: o.a }; return; }
+  if (u.z === o.z && u.p === o.p && u.a === o.a) return;
+  const k = 1 - Math.exp(-dt * 5), da = ((o.a - u.a + 540) % 360) - 180;
+  ng.cvA = Math.abs(o.z - u.z) < .01 && Math.abs(o.p - u.p) < .1 && Math.abs(da) < .2 ? { z: o.z, p: o.p, a: o.a } : { z: u.z + (o.z - u.z) * k, p: u.p + (o.p - u.p) * k, a: u.a + da * k };
+}
+// Con dos dedos manejas la cámara sin dejar de seguir al auto; con uno, mueves el mapa
+function ngGesto(e) {
+  if (e.touches.length > 1) { if (ng.gesto) return; if (performance.now() - (ng.tDrag || -1e9) < 400) ng.siguiendo = true; ng.gesto = ng.siguiendo; return; }
+  if (!ng.gesto) return; ng.gesto = false; const m = ng.map;
+  ng.cvA = { z: m.getZoom(), p: m.getPitch(), a: ((m.getBearing() - ng.rumbo + 540) % 360) - 180 }; ngCamPoner({ ...ng.cvA, a: Math.abs(ng.cvA.a) < 8 ? 0 : ng.cvA.a }); ng.siguiendo = true; ng.cam = null;
+}
 function ngCamara() {
-  const p = ngPos(); if (!p || !ng.map || !ng.listo) return;
-  const { h } = ngFoco();
-  ng.map.jumpTo({ center: [p.lo, p.la], zoom: h ? 16.45 : 16.15, pitch: h ? 52 : 47, bearing: ng.rumbo, padding: ngRelleno() });
+  const p = ngDonde(); if (!p || !ng.map || !ng.listo) return;
+  const { W, H } = ngFoco(), u = ng.cam, c = ng.cvA || ngCamObj(); if (ng.gesto) return;
+  // quieto no se redibuja nada: es lo que más calienta y frena el teléfono
+  if (u && u.W === W && u.H === H && u.z === c.z && u.p === c.p && u.a === c.a && distM(u, p) < 0.15 && Math.abs(((ng.rumbo - u.r + 540) % 360) - 180) < 0.1) return;
+  ng.cam = { la: p.la, lo: p.lo, r: ng.rumbo, W, H, z: c.z, p: c.p, a: c.a };
+  ng.map.jumpTo({ center: [p.lo, p.la], zoom: c.z, pitch: c.p, bearing: ng.rumbo + c.a, padding: ngRelleno() });
 }
 // La flecha va adelante en la ruta, no encima del auto
 function ngPonerFlecha() {
@@ -5463,15 +5523,18 @@ function ngSeguirDestino(ya) {
 // ---- Bucle ----
 function ngBucle() {
   if (!ng.abierto) return;
-  const ahora = performance.now(), dt = ng.tUlt ? Math.min(0.4, (ahora - ng.tUlt) / 1000) : 0;
+  ng.raf = requestAnimationFrame(ngBucle);
+  const ahora = performance.now(), ms = ng.tUlt ? ahora - ng.tUlt : 0, dt = Math.min(0.4, ms / 1000);
+  if (ms && ms < 30) return;                      // 30 cuadros bastan, aunque la pantalla sea de 144
   ng.tUlt = ahora;
-  ngRumboPaso(dt);
-  if (ng.siguiendo) ngCamara();
+  const r0 = ng.rumbo; ngRumboPaso(dt); ngAvanzar(dt); ngCamPaso(dt);
+  const w = dt ? clamp((((ng.rumbo - r0 + 540) % 360) - 180) / dt * Math.PI / 180, -1, 1) : 0; ng.dobla = (ng.dobla || 0) + (w - (ng.dobla || 0)) * Math.min(1, dt * 5);
+  if (ng.siguiendo) { const c = ng.cam; ngCamara(); if (c && c !== ng.cam && ng.listo) ngAliviar(ms); } else ng.cam = null;
+  if (ng.tSens && ahora - ng.tSens > 5000) { ng.tSens = 0; if (!tb.g.tY && !tb.g.up && !tb.g.oM) toast('Chrome no entrega el sensor de giro. Actívalo en Chrome: ⋮ → Configuración → Configuración de sitios → Sensores de movimiento', 9000); }
   ngPonerAuto();
   if (ahora - ng.tNum > 200) { ng.tNum = ahora; ngNumeros(); }
   if (ahora - ng.tFlecha > 400) { ng.tFlecha = ahora; ngPonerFlecha(); }
   if (ahora - ng.tRuta > 3000) { ng.tRuta = ahora; if (ng.listo) ngPonerCapas(); }
-  ng.raf = requestAnimationFrame(ngBucle);
 }
 
 // ---- Abrir y cerrar ----
@@ -5486,13 +5549,15 @@ async function ngArmarMapa() {
     }
     const st = await ngEstilo(ng.vista);
     const p = ngPos();
-    ng.map = new ng.ml.Map({ container: 'ngMapa', style: st, attributionControl: false, fadeDuration: 0,
-      center: p ? [p.lo, p.la] : [-72.955, -40.334], zoom: p ? 16.15 : 10.5, pitch: 47, bearing: ng.rumbo,
+    ng.map = new ng.ml.Map({ container: 'ngMapa', style: st, attributionControl: false, fadeDuration: 0, pixelRatio: Math.min(2, devicePixelRatio || 1),
+      center: p ? [p.lo, p.la] : [-72.955, -40.334], zoom: p ? 16.15 : 10.5, pitch: 47, maxPitch: 78, maxZoom: 21, bearing: ng.rumbo,
       interactive: true, dragRotate: false, pitchWithRotate: false, touchZoomRotate: true, keyboard: false });
     ng.map.addControl(new ng.ml.AttributionControl({ compact: false }), 'bottom-right');
     ng.map.on('load', () => { ng.listo = true; ngPonerCapas(); ngDecirEstado(ngPos() ? '' : demo || viaje.activo ? 'Inicia un viaje para que el mapa te siga' : 'Buscando ubicación…'); if (ng.falla && !ngPos()) ngFallaGps({ code: 2 }); });
     ng.map.on('styledata', () => { if (ng.listo) ngPonerCapas(); });
-    ng.map.on('dragstart', () => { ng.siguiendo = false; });
+    ng.map.on('zoom', e => { if (e.originalEvent) ng.cam = null; });
+    ng.map.on('dragstart', () => { if (ng.gesto) return; if (ng.siguiendo) ng.tDrag = performance.now(); ng.siguiendo = false; });
+    for (const t of ['touchstart', 'touchend', 'touchcancel']) ng.map.getCanvasContainer().addEventListener(t, ngGesto, { capture: true, passive: true });
     ng.map.on('error', e => { const m = e && e.error && e.error.message; if (m && !ng.listo) ngDecirEstado('No pude bajar el mapa: ' + m); });
   } catch (e) {
     ngDecirEstado('No se pudo abrir el mapa (¿sin internet?). El mapa dibujado de la pestaña Ruta funciona sin datos.');
@@ -5510,7 +5575,7 @@ async function ngPonerVista(v) {
   if (v === 'sat') toast('El satélite gratis llega a 10 m por pixel: de cerca se ve borroso');
   if (!ng.map) return;
   const n = ng.nVista = (ng.nVista || 0) + 1;
-  try { const st = await ngEstilo(v); if (n !== ng.nVista) return; ng.listo = false; ng.map.setStyle(st, { diff: false }); ng.map.once('style.load', () => { ng.listo = true; ngPonerCapas(); }); }
+  try { const st = await ngEstilo(v); if (n !== ng.nVista) return; ng.listo = false; if (ng.sinSombra) st.layers = st.layers.filter(c => c.id !== 'ngSombra'); ng.map.setStyle(st, { diff: false }); ng.map.once('style.load', () => { ng.listo = true; ngPonerCapas(); }); }
   catch (e) { toast('No pude cambiar la vista del mapa'); }
 }
 function abrirNaveg() {
@@ -5523,21 +5588,21 @@ function abrirNaveg() {
   ngPonerModoRpm($('ngRpm') && $('ngRpm').value ? $('ngRpm').value : ng.rpmModo);
   history.pushState({ ng: 1 }, '');
   if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {});
-  window.addEventListener('devicemotion', alMovimiento);
+  oirGiro(true);
   window.addEventListener('resize', ngMedir);
   despertar();
   ngMedir(); ngMirarGps(true); ngNumeros();
   ngArmarMapa();
-  ng.tUlt = 0;
+  ng.tUlt = 0; ng.cam = ng.vis = null; ng.nLento = 0; ng.tSens = demo || ng.avSens ? 0 : performance.now(); ng.avSens = true;
   ng.raf = requestAnimationFrame(ngBucle);
 }
 function cerrarNaveg(desdeAtras) {
   if (!ng.abierto) return;
   if (ng.elige) ngDejarElegir();
   ng.abierto = false;
-  $('naveg').classList.remove('on'); $('ngMenu').classList.remove('on'); ngCerrarBusca();
+  $('naveg').classList.remove('on'); $('ngMenu').classList.remove('on'); $('ngCamP').classList.remove('on'); ngCerrarBusca();
   cancelAnimationFrame(ng.raf); ngMirarGps(false);
-  window.removeEventListener('devicemotion', alMovimiento);
+  oirGiro(false);
   window.removeEventListener('resize', ngMedir);
   try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -5552,10 +5617,16 @@ $('ngGirar').onclick = async () => {
   if (document.fullscreenElement) { ng.girado = false; document.exitFullscreen().catch(() => {}); return; }
   try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); ng.girado = true; } catch (e) { toast('Gira el teléfono para verlo atravesado'); }
 };
-$('ngLista').onclick = () => $('ngMenu').classList.toggle('on');
+$('ngLista').onclick = () => { $('ngCamP').classList.remove('on'); $('ngMenu').classList.toggle('on'); };
 $('ngMViaje').onclick = () => { $('ngMenu').classList.remove('on'); $('bViaje').click(); ngNumeros(); };
 $('ngMRutas').onclick = () => irA('ruta');
 $('ngPildora').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500l6.500 16.500-6.500-3.500L5.500 20z"/></svg>Centrar';
+$('ngCama').onclick = () => { $('ngMenu').classList.remove('on'); ngCamBots(); $('ngCamP').classList.toggle('on'); };
+$('ngCamP').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const o = ngCamObj(), d = b.dataset;
+  if (!ng.siguiendo && ng.map && !d.cm) { ng.map.easeTo(d.cz ? { zoom: ng.map.getZoom() + +d.cz } : { pitch: clamp(ng.map.getPitch() + +d.cp, 0, 78) }); return; }
+  ng.siguiendo = !ng.elige; ngCamPoner(d.cm ? { m: d.cm } : { z: o.z + (+d.cz || 0), p: o.p + (+d.cp || 0), a: o.a });
+};
 $('ngPildora').onclick = () => { ng.siguiendo = true; ngCamara(); ngNumeros(); };
 $('ngAuto').onload = ngPonerAuto;
 $('bNavegar').onclick = () => abrirNaveg();
@@ -5856,7 +5927,6 @@ window.addEventListener('popstate', e => {
   if (tb.abierto) { cerrarTablero(true); return; }
   if (ng.abierto) { cerrarNaveg(true); return; }
   if ($('mAj').classList.contains('on')) { $('mAj').classList.remove('on'); return; }
-  if ($('mMu').classList.contains('on')) { $('mMu').classList.remove('on'); return; }
   if ($('mBt') && $('mBt').classList.contains('on')) { $('mBt').classList.remove('on'); return; }
   const st = e.state || {};
   if (st.v) { navSinHist = true; irA(st.v); }
@@ -6164,6 +6234,5 @@ function simPintar() {
 })();
 simPintar();
 </script>
-<script src="musica.js"></script>
 </body>
 </html>

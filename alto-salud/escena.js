@@ -21,7 +21,7 @@
   };
 
   function armar(cont) {
-    const ren = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+    const ren = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' });
     ren.setPixelRatio(Math.min(2, devicePixelRatio)); ren.outputEncoding = THREE.sRGBEncoding;
     ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.05;
     cont.prepend(ren.domElement);
@@ -155,6 +155,20 @@
       E.x = (E.x + E.v / 3.6 * s) % (LARGO * 60); ang += E.v / 3.6 * s / .266; const qz = new THREE.Quaternion();
       for (const r of ruedas) r.quaternion.copy(r.userData.q).multiply(qz.setFromAxisAngle(new THREE.Vector3(0, 0, 1), ang * r.userData.s));
       mover(); caer(t / 1000); mirar(); ren.render(esc, cam); sucio = false; E.cuadros = (E.cuadros || 0) + 1; E.llamadas = ren.info.render.calls;
+    };
+    // ---- retrato: solo el Alto, sin fondo, visto con la misma inclinación que el mapa (Viajes)
+    // pitch: 0 = desde arriba, 90 = a ras de suelo · gira: hacia dónde mira la cámara respecto del auto
+    const camF = new THREE.PerspectiveCamera(28, 1, .5, 60);
+    E.retrato = (lienzo, px, pitch, gira, s) => {
+      if (!E.listo || E.muerta || !W) return false;
+      const pr = ren.getPixelRatio(), n = Math.floor(Math.min(px / pr, W, H)), q = Math.round(n * pr), p = pitch * Math.PI / 180, g = gira * Math.PI / 180, mx = Math.cos(g), mz = Math.sin(g), D = 10;
+      camF.position.set(-mx * Math.sin(p) * D, .3 + Math.cos(p) * D, -mz * Math.sin(p) * D); camF.up.set(mx * Math.cos(p), Math.sin(p), mz * Math.cos(p)); camF.lookAt(0, .3, 0);
+      if (s) { ang += E.v / 3.6 * s / .266; const z = new THREE.Quaternion(); for (const u of ruedas) u.quaternion.copy(u.userData.q).multiply(z.setFromAxisAngle(new THREE.Vector3(0, 0, 1), ang * u.userData.s)); }
+      const tapa = esc.children.filter(o => o.visible && o !== auto && o !== sombra && !o.isLight).concat(E.dia ? luces.children.filter(o => o.isSprite && o.visible) : []), f = [esc.fog.near, esc.fog.far]; tapa.forEach(o => { o.visible = false; }); esc.fog.near = 900; esc.fog.far = 1000;
+      ren.setClearColor(0, 0); ren.setScissorTest(true); ren.setScissor(0, 0, n, n); ren.setViewport(0, 0, n, n); ren.render(esc, camF);
+      ren.setScissorTest(false); ren.setViewport(0, 0, W, H); tapa.forEach(o => { o.visible = true; }); [esc.fog.near, esc.fog.far] = f; sucio = true;
+      if (lienzo.width !== q) lienzo.width = lienzo.height = q;
+      const x = lienzo.getContext('2d'); x.clearRect(0, 0, q, q); x.drawImage(ren.domElement, 0, ren.domElement.height - q, q, q, 0, 0, q, q); return true;
     };
     E.encender = v => { E.activa = v; if (v && !E.muerta) { sucio = true; if (!E.raf) E.raf = requestAnimationFrame(paso); } };
     document.addEventListener('visibilitychange', () => { if (!document.hidden && E.activa) E.encender(true); });
