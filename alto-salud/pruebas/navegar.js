@@ -148,7 +148,7 @@ const pr = (n, c, det) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n
     ng.siguiendo = true; ngCamara(); ngPonerAuto();
     const im = $('ngAuto'), r = im.getBoundingClientRect();
     const q = ng.map.project([viaje.ult.lo, viaje.ult.la]);
-    return { cx: r.left + r.width / 2, w: r.width, foco: { x: ngFoco().W * 0.5, y: ngFoco().H * 0.6 },
+    return { cx: r.left + r.width / 2, w: r.width, foco: { x: ngFoco().W * 0.5, y: ngFoco().H * 0.62 },
       mapa: { x: q.x, y: q.y }, src: im.getAttribute('src'), nat: im.naturalWidth };
   });
   pr('el Alto está centrado a lo ancho', Math.abs(vert.cx - vert.foco.x) < 2, vert.cx.toFixed(1) + ' vs ' + vert.foco.x);
@@ -165,13 +165,13 @@ const pr = (n, c, det) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n
     ngCamara(); ngPonerAuto();
     const r = $('ngAuto').getBoundingClientRect(), q = ng.map.project([viaje.ult.lo, viaje.ult.la]);
     const t = $('ngTacho').getBoundingClientRect(), v = $('ngVbox').getBoundingClientRect(), p = $('ngPie').getBoundingClientRect();
-    return { cx: r.left + r.width / 2, w: r.width, esperado: innerWidth * 0.52, mapaX: q.x, mapaY: q.y, focoY: innerHeight * 0.72,
+    return { cx: r.left + r.width / 2, w: r.width, esperado: innerWidth * 0.52, mapaX: q.x, mapaY: q.y, focoY: innerHeight * 0.7,
       tachoIzq: $('ngFichas').getBoundingClientRect().left < innerWidth / 2, veloIzq: v.left < 60, pieDer: p.right > innerWidth - 60, pitch: ng.map.getPitch() };
   });
   pr('el Alto se corre a la izquierda del centro', Math.abs(apa.cx - apa.esperado) < 3, apa.cx.toFixed(0) + ' vs ' + apa.esperado.toFixed(0));
   pr('y el mapa lo sigue en apaisado', Math.abs(apa.mapaX - apa.esperado) < 3 && Math.abs(apa.mapaY - apa.focoY) < 3,
     '(' + apa.mapaX.toFixed(0) + ',' + apa.mapaY.toFixed(0) + ')');
-  pr('el Alto se achica (54 px en vez de 64)', Math.abs(apa.w - 54) < 1.5, apa.w.toFixed(0) + ' px');
+  pr('el Alto se achica (36 px en vez de 40)', Math.abs(apa.w - 36) < 1.5, apa.w.toFixed(0) + ' px');
   pr('velocidad y fichas a la izquierda, resumen a la derecha', apa.veloIzq && apa.tachoIzq && apa.pieDer);
   pr('se inclina más la cámara en apaisado (52°)', Math.abs(apa.pitch - 52) < 0.5, apa.pitch.toFixed(0) + '°');
   await pg.screenshot({ path: require('path').resolve(require('os').tmpdir(), 'app-apaisado.png') });
