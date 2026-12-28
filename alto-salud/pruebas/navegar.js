@@ -61,7 +61,7 @@ const pr = (n, c, det) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n
     for (let i = 0; i < 10; i++) ngRumboPaso(0.1);  // 1 segundo
     out.giro = ng.rumbo;
     // ahora el GPS dice 0° y debe corregir de a poco, no de un salto
-    tb.g.yaw = 0; viaje.hd = 0;
+    tb.g.yaw = 0; tb.g.tY = performance.now(); viaje.hd = 0;      // con el sensor vivo
     const antes = ng.rumbo;
     ngRumboPaso(0.1); out.unPaso = ng.rumbo;
     for (let i = 0; i < 200; i++) ngRumboPaso(0.1);
@@ -77,6 +77,34 @@ const pr = (n, c, det) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n
   pr('el GPS corrige suave, sin saltos (< 1° por lectura)', Math.abs(rum.unPaso - rum.antes) < 1, (rum.unPaso - rum.antes).toFixed(2) + '°');
   pr('y termina pegado al rumbo del GPS', Math.abs(rum.corregido) < 1.5, rum.corregido.toFixed(2) + '°');
   pr('detenido no se mueve solo', Math.abs(rum.quieto - 90) < 0.01, rum.quieto.toFixed(2) + '°');
+
+  console.log('\n■ el giro con otros sensores');
+  const gir = await pg.evaluate(async () => {
+    const G = tb.g, V = { cur, act: viaje.activo, hd: viaje.hd, gps: ng.gps, ult: viaje.ult }, out = {}, esp = ms => new Promise(r => setTimeout(r, ms));
+    cur = null; viaje.activo = false; viaje.hd = null; ng.gps = null; viaje.ult = null; ng.hd = null;
+    // gira el teléfono 30°/s a la derecha durante 1 s, en distintas posturas del soporte
+    // con reloj propio: así no depende de lo rápido que ande el computador ni del modo demo
+    const real = performance.now;
+    const gira = (inclina, sinGiro) => {
+      Object.assign(G, { yaw: 0, tY: null, tGiro: null, oM: null, oT: 0, up: null }); ng.rumbo = 100; cur = null; let T = real.call(performance); performance.now = () => T;
+      for (let t = 0; t <= 1000; t += 20) { T += 20; if (sinGiro === 'cero') alMovimiento({ accelerationIncludingGravity: { x: 0, y: 9, z: 3 }, rotationRate: { alpha: 0, beta: 0, gamma: 0 } });
+        alOrientacion({ alpha: (3600 - t * .03) % 360, beta: inclina, gamma: 0 }); ngRumboPaso(.02); }
+      out.dg = G.de; const g = ng.rumbo; T += 700; ngRumboPaso(.1); out.callado = ng.rumbo - g; performance.now = real; ng.rumbo = g;
+      return ng.rumbo - 100; };
+    out.plano = gira(0); out.parado = gira(80); out.cero = gira(60, 'cero'); out.de = out.dg;
+    // giroscopio normal: la orientación no se suma encima
+    Object.assign(G, { yaw: 0, tY: null, oM: null, up: [0, 0, 9.8] }); for (let i = 0; i < 40; i++) { alMovimiento({ accelerationIncludingGravity: { x: 0, y: 0, z: 9.8 }, rotationRate: { alpha: -30, beta: 0, gamma: 0 } }); alOrientacion({ alpha: 90, beta: 0, gamma: 0 }); await esp(5); }
+    out.normal = G.yaw * 180 / Math.PI; out.deN = G.de;
+    const A = { la: -33.42, lo: -70.66, acc: 5, vg: null, t: 0 }; out.vel = ngVelDe(A, { la: -33.42 + 10 / 110950, lo: -70.66, acc: 5, vg: null, t: 1000 }); out.quieto = ngVelDe(A, { la: -33.42 + 1.5 / 110950, lo: -70.66, acc: 5, vg: null, t: 1000 });
+    Object.assign(G, { yaw: 0, tY: null, tGiro: null, oM: null }); cur = V.cur; viaje.activo = V.act; viaje.hd = V.hd; ng.gps = V.gps; viaje.ult = V.ult; return out;
+  });
+  const cerca = (x, o, e) => Math.abs(x - o) < e;
+  pr('sin giroscopio gira con la orientación, teléfono acostado', cerca(gir.plano, 28, 5), gir.plano.toFixed(1) + '° de 30°');
+  pr('y con el teléfono parado en el soporte', cerca(gir.parado, 28, 5), gir.parado.toFixed(1) + '° de 30°');
+  pr('un giroscopio que manda puros ceros no lo bloquea', cerca(gir.cero, 28, 5) && gir.de === 'orientación', gir.cero.toFixed(1) + '°');
+  pr('si el sensor se calla, deja de girar', gir.callado === 0, gir.callado + '°');
+  pr('con giroscopio bueno manda el giroscopio', cerca(gir.normal, 30, 1) && gir.deN === 'giroscopio', gir.normal.toFixed(1) + '°/s');
+  pr('sin velocidad del GPS la calcula de las posiciones', cerca(gir.vel, 36, 1.5) && gir.quieto === 0, gir.vel.toFixed(1) + ' km/h · quieto ' + gir.quieto);
 
   console.log('\n■ la ruta pintada por lo que gastas');
   const col = await pg.evaluate(() => {

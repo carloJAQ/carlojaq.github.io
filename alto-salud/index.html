@@ -2772,7 +2772,7 @@ function alGps(pos) {
     const d = distM(u, p);
     if (d > 0.5 && d < 400) { viaje.dist += d; viaje.pend.d += d; }
   }
-  viaje.ult = p;
+  p.vd = ngVelDe(u, p); viaje.ult = p;
   // rumbo por desplazamiento (más estable que el del GPS a baja velocidad)
   if (!viaje.hdRef) viaje.hdRef = p;
   else if (distM(viaje.hdRef, p) > 15) { viaje.hd = rumbo(viaje.hdRef, p); viaje.hdRef = p; }
@@ -4275,7 +4275,7 @@ function abrirTablero() {
   const el = document.documentElement;
   try { const f = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null; Promise.resolve(f).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (e) {}
   if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {});
-  window.addEventListener('devicemotion', alMovimiento);
+  oirGiro(true);
   audio(); pintarModo();
   despertar();
   if (cur) pintarTablero(cur); else pintarTablero(null);
@@ -4284,7 +4284,7 @@ function abrirTablero() {
 function cerrarTablero(desdeAtras) {
   if (!tb.abierto) return;
   tb.abierto = false; $('tablero').classList.remove('on');
-  window.removeEventListener('devicemotion', alMovimiento); cancelAnimationFrame(tb.raf);
+  oirGiro(false); cancelAnimationFrame(tb.raf);
   try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   if (tb.rec != null) pararRec();
@@ -4402,9 +4402,26 @@ function alMovimiento(e) {
   if (rr && rr.alpha != null && G.up) {
     const n = Math.hypot(...G.up) || 1, w = [rr.beta, rr.gamma, rr.alpha];
     const yaw = -(w[0] * G.up[0] + w[1] * G.up[1] + w[2] * G.up[2]) / n * Math.PI / 180;    // rad/s, + = giro a la derecha
-    G.yaw += (yaw - G.yaw) * 0.25;
+    // hay teléfonos que mandan el giroscopio en cero fijo: ese no cuenta
+    if (w[0] || w[1] || w[2]) G.tGiro = performance.now();
+    if (performance.now() - (G.tGiro || -1e9) < 500) { G.yaw += (yaw - G.yaw) * 0.25; G.tY = performance.now(); G.de = 'giroscopio'; }
   }
 }
+// Respaldo sin giroscopio: cuánto cambió la orientación del teléfono desde la lectura anterior, girando
+// alrededor de la vertical. Se compara la posición completa, así da lo mismo cómo vaya puesto en el soporte.
+function alOrientacion(e) {
+  if (e.alpha == null || e.beta == null || e.gamma == null) return;
+  const G = tb.g, t = performance.now(), r = Math.PI / 180, a = e.alpha * r, b = e.beta * r, g = e.gamma * r;
+  const cA = Math.cos(a), sA = Math.sin(a), cB = Math.cos(b), sB = Math.sin(b), cG = Math.cos(g), sG = Math.sin(g);
+  const M = [cA * cG - sA * sB * sG, -cB * sA, cA * sG + cG * sA * sB, cG * sA + cA * sB * sG, cA * cB, sA * sG - cA * cG * sB], U = G.oM, dt = (t - (G.oT || 0)) / 1000;
+  if (U && dt < 0.015) return;
+  G.oM = M; G.oT = t;
+  if (!U || dt > 0.5 || t - (G.tGiro || -1e9) < 500) return;       // con giroscopio de verdad manda él
+  const p = (i, j) => M[i] * U[j] + M[i + 1] * U[j + 1] + M[i + 2] * U[j + 2];
+  const yaw = clamp(-Math.atan2(p(3, 0) - p(0, 3), p(0, 0) + p(3, 3)) / dt, -3, 3);
+  G.yaw += (yaw - G.yaw) * (1 - Math.exp(-dt * 12)); G.tY = t; G.de = 'orientación';
+}
+function oirGiro(si) { const f = si ? 'addEventListener' : 'removeEventListener'; window[f]('devicemotion', alMovimiento); window[f]('deviceorientation', alOrientacion); if (!si) { tb.g.yaw = 0; tb.g.tY = tb.g.oM = null; } }
 // Dónde cae el motor en la barra de arriba: 0,40 a 0,60 es la zona verde (1.800 a 2.500 rpm, que es
 // donde este motor anda más barato). Más a la izquierda va forzado y pide bajar; más a la derecha
 // está girando de más y pide subir de marcha.
@@ -5045,7 +5062,7 @@ function ngMirarGps(si) {
     if (ng.elige) ngDejarElegir(); ng.falla = false;
     if (c.accuracy > 60 && ng.gps && !ng.gps.man) return;
     if (ng.gps && ng.gps.man) ng.hdRef = null;
-    ng.gps = p;
+    p.vg = ngVelDe(ng.gps, p); ng.gps = p;
     if (!ng.hdRef) ng.hdRef = p; else if (distM(ng.hdRef, p) > 15) { ng.hd = rumbo(ng.hdRef, p); ng.hdRef = p; }
   }, ngFallaGps, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
 }
@@ -5053,20 +5070,27 @@ function ngMirarGps(si) {
 // ---- Rumbo: el giroscopio manda al instante, el GPS corrige la deriva de a poco ----
 // El GPS llega una vez por segundo y bajo 8 km/h entrega basura; el giroscopio responde
 // al tiro pero se va corriendo. Juntos: mapa que gira apenas mueves el volante y no se va.
+// hay teléfonos que no informan la velocidad: se saca de cuánto avanzó entre dos posiciones
+function ngVelDe(a, p) {
+  if (p.vg != null) return p.vg;
+  const s = a && !a.man ? (p.t - a.t) / 1000 : 0; if (s < 0.3 || s > 10) return null;
+  const d = distM(a, p); return d < Math.max(3, Math.min(p.acc || 0, a.acc || 0) * 0.4) ? 0 : Math.min(160, d / s * 3.6);
+}
 function ngVelocidad() {
   if (cur && performance.now() - cur.t < 2500) return cur.v;
-  const p = ngPos(); return p && p.vg != null ? p.vg : 0;
+  const p = ngPos(); return p ? p.vg != null ? p.vg : p.vd || 0 : 0;
 }
 function ngRumboPaso(dt) {
-  const v = ngVelocidad();
-  if (v > 3) {
-    const G = tb.g;
-    if (G && G.yaw) ng.rumbo += G.yaw * dt * 180 / Math.PI;      // + = giro a la derecha
+  const v = ngVelocidad(), G = tb.g, ahora = performance.now(), ecu = cur && ahora - cur.t < 2500;
+  if (G.tY && ahora - G.tY > 600) { G.yaw = 0; G.tY = null; }          // el sensor se calló: no seguir girando solo
+  // Sin escáner la velocidad del GPS llega tarde o no llega: un giro claro (6°/s) cuenta igual
+  if (v > 3 || !ecu && Math.abs(G.yaw) > 0.1) {
+    if (G.yaw) ng.rumbo += G.yaw * dt * 180 / Math.PI;      // + = giro a la derecha
   }
   const p = ngPos(), hd = !viaje.activo && ng.gps ? ng.hd : viaje.hd;
   if (hd != null && v > 8 && p && (p.acc == null || p.acc < 25)) {
     if (!ng.rumboOk) { ng.rumbo = hd; ng.rumboOk = true; }
-    else { const d = ((hd - ng.rumbo + 540) % 360) - 180; ng.rumbo += d * 0.04; }
+    else { const d = ((hd - ng.rumbo + 540) % 360) - 180; ng.rumbo += d * (1 - Math.exp(-dt * (G.tY && ahora - G.tY < 600 ? 0.5 : 2.4))); }
   }
   ng.rumbo = (ng.rumbo % 360 + 360) % 360;
 }
@@ -5163,8 +5187,9 @@ function ngPonerCapas() {
   const m = ng.map; if (!m) return;
   const capas = [['ngDestino', ngGeoDestino()], ['ngAdelante', ngGeoAdelante()], ['ngAtras', ngGeoAtras()]];
   for (const [id, data] of capas) {
-    if (m.getSource(id)) { m.getSource(id).setData(data); continue; }
-    m.addSource(id, { type: 'geojson', data });
+    const s = m.getSource(id), hu = JSON.stringify(data); if (s && s.hu === hu) continue;      // sin cambios no se vuelve a dibujar
+    if (s) { s.hu = hu; s.setData(data); continue; }
+    m.addSource(id, { type: 'geojson', data }); m.getSource(id).hu = hu;
     m.addLayer({ id: id + 'Borde', type: 'line', source: id,
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: { 'line-color': '#07080a', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 7, 18, 17], 'line-opacity': 0.85 } });
@@ -5270,25 +5295,46 @@ function ngRelleno() {
 }
 // Siguiéndote, el auto va fijo en su punto; si mueves el mapa, se queda parado en su lugar del mapa
 function ngPonerAuto() {
-  const { W, H, fx, fy, h } = ngFoco(), im = $('ngAuto'), p = ngPos();
+  const { W, H, fx, fy, h } = ngFoco(), im = $('ngAuto'), p = ngDonde();
   const ancho = h ? 54 : 64;
   im.style.width = ancho + 'px';
   const alto = im.naturalWidth ? im.naturalHeight / im.naturalWidth * ancho : ancho * 1.5;
   const q = !ng.siguiendo && p && ng.map && ng.listo ? ng.map.project([p.lo, p.la]) : { x: W * fx, y: H * fy };
-  im.style.left = (q.x - ancho / 2) + 'px';
-  im.style.top = (q.y - alto * 0.58) + 'px';
-  im.style.transform = !ng.siguiendo && ng.map ? 'rotate(' + (ng.rumbo - ng.map.getBearing()).toFixed(1) + 'deg)' : '';
+  im.style.left = (q.x - ancho / 2).toFixed(1) + 'px';
+  im.style.top = (q.y - alto * 0.58).toFixed(1) + 'px';
+  // al doblar, el auto también se cruza un poco hacia el lado del giro
+  const dobla = clamp((ng.dobla || 0) * 40, -20, 20) + (!ng.siguiendo && ng.map ? ng.rumbo - ng.map.getBearing() : 0);
+  im.style.transform = Math.abs(dobla) > 0.3 ? 'rotate(' + dobla.toFixed(1) + 'deg)' : '';
   im.style.display = p ? '' : 'none';
 }
 function ngMedir() {
   const v = innerWidth < innerHeight;        // parado se ven las pestañas de abajo; atravesado ocupa todo
   $('naveg').style.bottom = v ? $('nav').offsetHeight + 'px' : '0';
-  if (ng.map) ng.map.resize();
+  ng.cam = null; if (ng.map) ng.map.resize();
   ngPonerAuto();
 }
+// El GPS llega una vez por segundo: entre medio el auto avanza con su velocidad, para que el mapa corra parejo
+function ngAvanzar(dt) {
+  const p = ngPos(); if (!p) { ng.vis = null; return; }
+  const v = ngVelocidad(), s = p.man || v < 3 ? 0 : v / 3.6 * clamp((Date.now() - p.t) / 1000, 0, 1.5), r = ng.rumbo * Math.PI / 180;
+  const q = { la: p.la + s * Math.cos(r) / 110950, lo: p.lo + s * Math.sin(r) / (111320 * Math.cos(p.la * Math.PI / 180)) }, u = ng.vis;
+  if (!u || p.man || distM(u, q) > 80) { ng.vis = q; return; }
+  const k = 1 - Math.exp(-dt * 4); u.la += (q.la - u.la) * k; u.lo += (q.lo - u.lo) * k;
+}
+const ngDonde = () => { const p = ngPos(); return p && ng.vis && !p.man && distM(ng.vis, p) < 150 ? ng.vis : p; };
+// Teléfono justo de fuerza: el mapa baja la nitidez, y si no basta, saca la sombra de los cerros
+function ngAliviar(ms) {
+  ng.lento = (ng.lento || 33) * 0.95 + Math.min(ms, 400) * 0.05;
+  if (++ng.nLento < 40 || ng.lento < 60) return;
+  ng.nLento = 0; ng.lento = 33; const r = ng.map.getPixelRatio();
+  if (r > 1.5) ng.map.setPixelRatio(1.5); else if (r > 1) ng.map.setPixelRatio(1); else { ng.sinSombra = true; if (ng.map.getLayer('ngSombra')) ng.map.removeLayer('ngSombra'); }
+}
 function ngCamara() {
-  const p = ngPos(); if (!p || !ng.map || !ng.listo) return;
-  const { h } = ngFoco();
+  const p = ngDonde(); if (!p || !ng.map || !ng.listo) return;
+  const { h, W, H } = ngFoco(), u = ng.cam;
+  // quieto no se redibuja nada: es lo que más calienta y frena el teléfono
+  if (u && u.W === W && u.H === H && distM(u, p) < 0.15 && Math.abs(((ng.rumbo - u.r + 540) % 360) - 180) < 0.1) return;
+  ng.cam = { la: p.la, lo: p.lo, r: ng.rumbo, W, H };
   ng.map.jumpTo({ center: [p.lo, p.la], zoom: h ? 16.45 : 16.15, pitch: h ? 52 : 47, bearing: ng.rumbo, padding: ngRelleno() });
 }
 // La flecha va adelante en la ruta, no encima del auto
@@ -5432,15 +5478,18 @@ function ngSeguirDestino(ya) {
 // ---- Bucle ----
 function ngBucle() {
   if (!ng.abierto) return;
-  const ahora = performance.now(), dt = ng.tUlt ? Math.min(0.4, (ahora - ng.tUlt) / 1000) : 0;
+  ng.raf = requestAnimationFrame(ngBucle);
+  const ahora = performance.now(), ms = ng.tUlt ? ahora - ng.tUlt : 0, dt = Math.min(0.4, ms / 1000);
+  if (ms && ms < 30) return;                      // 30 cuadros bastan, aunque la pantalla sea de 144
   ng.tUlt = ahora;
-  ngRumboPaso(dt);
-  if (ng.siguiendo) ngCamara();
+  const r0 = ng.rumbo; ngRumboPaso(dt); ngAvanzar(dt);
+  const w = dt ? clamp((((ng.rumbo - r0 + 540) % 360) - 180) / dt * Math.PI / 180, -1, 1) : 0; ng.dobla = (ng.dobla || 0) + (w - (ng.dobla || 0)) * Math.min(1, dt * 5);
+  if (ng.siguiendo) { const c = ng.cam; ngCamara(); if (c && c !== ng.cam && ng.listo && ng.map.loaded()) ngAliviar(ms); } else ng.cam = null;
+  if (ng.tSens && ahora - ng.tSens > 5000) { ng.tSens = 0; if (!tb.g.tY && !tb.g.up && !tb.g.oM) toast('Chrome no entrega el sensor de giro. Actívalo en Chrome: ⋮ → Configuración → Configuración de sitios → Sensores de movimiento', 9000); }
   ngPonerAuto();
   if (ahora - ng.tNum > 200) { ng.tNum = ahora; ngNumeros(); }
   if (ahora - ng.tFlecha > 400) { ng.tFlecha = ahora; ngPonerFlecha(); }
   if (ahora - ng.tRuta > 3000) { ng.tRuta = ahora; if (ng.listo) ngPonerCapas(); }
-  ng.raf = requestAnimationFrame(ngBucle);
 }
 
 // ---- Abrir y cerrar ----
@@ -5455,12 +5504,13 @@ async function ngArmarMapa() {
     }
     const st = await ngEstilo(ng.vista);
     const p = ngPos();
-    ng.map = new ng.ml.Map({ container: 'ngMapa', style: st, attributionControl: false, fadeDuration: 0,
+    ng.map = new ng.ml.Map({ container: 'ngMapa', style: st, attributionControl: false, fadeDuration: 0, pixelRatio: Math.min(2, devicePixelRatio || 1),
       center: p ? [p.lo, p.la] : [-72.955, -40.334], zoom: p ? 16.15 : 10.5, pitch: 47, bearing: ng.rumbo,
       interactive: true, dragRotate: false, pitchWithRotate: false, touchZoomRotate: true, keyboard: false });
     ng.map.addControl(new ng.ml.AttributionControl({ compact: false }), 'bottom-right');
     ng.map.on('load', () => { ng.listo = true; ngPonerCapas(); ngDecirEstado(ngPos() ? '' : demo || viaje.activo ? 'Inicia un viaje para que el mapa te siga' : 'Buscando ubicación…'); if (ng.falla && !ngPos()) ngFallaGps({ code: 2 }); });
     ng.map.on('styledata', () => { if (ng.listo) ngPonerCapas(); });
+    ng.map.on('zoom', e => { if (e.originalEvent) ng.cam = null; });
     ng.map.on('dragstart', () => { ng.siguiendo = false; });
     ng.map.on('error', e => { const m = e && e.error && e.error.message; if (m && !ng.listo) ngDecirEstado('No pude bajar el mapa: ' + m); });
   } catch (e) {
@@ -5479,7 +5529,7 @@ async function ngPonerVista(v) {
   if (v === 'sat') toast('El satélite gratis llega a 10 m por pixel: de cerca se ve borroso');
   if (!ng.map) return;
   const n = ng.nVista = (ng.nVista || 0) + 1;
-  try { const st = await ngEstilo(v); if (n !== ng.nVista) return; ng.listo = false; ng.map.setStyle(st, { diff: false }); ng.map.once('style.load', () => { ng.listo = true; ngPonerCapas(); }); }
+  try { const st = await ngEstilo(v); if (n !== ng.nVista) return; ng.listo = false; if (ng.sinSombra) st.layers = st.layers.filter(c => c.id !== 'ngSombra'); ng.map.setStyle(st, { diff: false }); ng.map.once('style.load', () => { ng.listo = true; ngPonerCapas(); }); }
   catch (e) { toast('No pude cambiar la vista del mapa'); }
 }
 function abrirNaveg() {
@@ -5492,12 +5542,12 @@ function abrirNaveg() {
   ngPonerModoRpm($('ngRpm') && $('ngRpm').value ? $('ngRpm').value : ng.rpmModo);
   history.pushState({ ng: 1 }, '');
   if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {});
-  window.addEventListener('devicemotion', alMovimiento);
+  oirGiro(true);
   window.addEventListener('resize', ngMedir);
   despertar();
   ngMedir(); ngMirarGps(true); ngNumeros();
   ngArmarMapa();
-  ng.tUlt = 0;
+  ng.tUlt = 0; ng.cam = ng.vis = null; ng.nLento = 0; ng.tSens = demo || ng.avSens ? 0 : performance.now(); ng.avSens = true;
   ng.raf = requestAnimationFrame(ngBucle);
 }
 function cerrarNaveg(desdeAtras) {
@@ -5506,7 +5556,7 @@ function cerrarNaveg(desdeAtras) {
   ng.abierto = false;
   $('naveg').classList.remove('on'); $('ngMenu').classList.remove('on'); ngCerrarBusca();
   cancelAnimationFrame(ng.raf); ngMirarGps(false);
-  window.removeEventListener('devicemotion', alMovimiento);
+  oirGiro(false);
   window.removeEventListener('resize', ngMedir);
   try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
