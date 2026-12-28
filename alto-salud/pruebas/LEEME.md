@@ -9,7 +9,7 @@ Simulan el Ediag Elite BLE en Chrome (Playwright) para probar la app sin ir al a
 - `navegar.js`: la pantalla Navegar (mapa real, rumbo con giroscopio + GPS, el Alto encima, las tres formas de las vueltas). Levanta su propio servidor: el mapa es un módulo ESM y no carga abriendo el archivo directo.
 - `inicio.js`: la pantalla Inicio (los recuadros, el mapa chico, los códigos guardados, qué se muestra sin escáner).
 - `sonidos.js`: los sonidos de motor (cada motor sano y en su nota, el pedal de prueba y el seguimiento de las lecturas del escáner).
-- `ubicacion.js`: el permiso de ubicación, elegir el punto a mano y la ubicación aproximada. Levanta su propio servidor.
+- `ubicacion.js`: el permiso de ubicación, elegir el punto a mano, la ubicación aproximada, que el mapa vaya liviano y la cámara (botones y dos dedos). Levanta su propio servidor.
 - `manejar.js`: el Alto en 3D de la pantalla Manejar y el clima (servicio simulado). Con `--capturas=carpeta` guarda PNG.
 - `rendimiento.js`: mide cuánto cuesta cada lectura con la CPU 6 veces más lenta (como un teléfono barato) y la memoria tras 30 min y 4 h.
 
