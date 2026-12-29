@@ -119,6 +119,7 @@
 
     // ---- clima y hora
     E.ambiente = function () {
+      if (E.prestado) return;
       const c = CIELOS[E.clima] || CIELOS.despejado, d = E.dia ? c : NOCHE, moj = /llovizna|lluvia/.test(E.clima);
       uC.a.value.setHex(d[0]).convertSRGBToLinear(); uC.h.value.setHex(d[1]).convertSRGBToLinear(); esc.fog.color.copy(uC.h.value); esc.fog.far = Math.min(d[5], c[5] * (E.dia ? 1 : .8)); esc.fog.near = esc.fog.far * .16;
       pasto.material.color.setHex(d[2]).convertSRGBToLinear(); mCerro.color.setHex(E.dia ? (E.clima === 'nieve' ? 0xc3ccd2 : 0x71876f) : 0x202a35).convertSRGBToLinear();
@@ -136,7 +137,7 @@
       if (E.dentro) { const g = (E.az - 50) * Math.PI / 180; cam.fov = 62; cam.position.set(auto.position.x - 1.42, 1.16, -.33); cam.lookAt(cam.position.x + Math.cos(g) * 5, .92, cam.position.z + Math.sin(g) * 5); }
       else { const a = E.az * Math.PI / 180, d = W / H > 1.45 ? 7.5 : 8.4; cam.fov = 28; cam.position.set(Math.cos(a) * d, 1.75, -Math.sin(a) * d); cam.lookAt(0, .78, 0); }
       cam.updateProjectionMatrix(); };
-    const medir = () => { const r = cont.getBoundingClientRect(); if (!r.width) return; W = r.width; H = r.height; ren.setSize(W, H, false); cam.aspect = W / H; sucio = true; };
+    const medir = () => { if (E.prestado) return; const r = cont.getBoundingClientRect(); if (!r.width) return; W = r.width; H = r.height; ren.setSize(W, H, false); cam.aspect = W / H; sucio = true; };
     new ResizeObserver(medir).observe(cont); medir();
     E.porDentro = v => { E.dentro = v; E.az = 50; if (mVidrio) mVidrio.opacity = v ? .07 : E.op; sucio = true; };
     let toque = null; const cv = ren.domElement; cv.style.touchAction = 'pan-y';
@@ -156,11 +157,14 @@
       for (const r of ruedas) r.quaternion.copy(r.userData.q).multiply(qz.setFromAxisAngle(new THREE.Vector3(0, 0, 1), ang * r.userData.s));
       mover(); caer(t / 1000); mirar(); ren.render(esc, cam); sucio = false; E.cuadros = (E.cuadros || 0) + 1; E.llamadas = ren.info.render.calls;
     };
+    // ---- préstamo: Paisaje (en Viajes) usa este mismo dibujante y este mismo auto
+    E.prestar = () => { E.activa = false; E.prestado = true; return { ren, auto, luces, foco, mRojo, rodar: (v, s) => { ang += v / 3.6 * s / .266; const z = new THREE.Quaternion(); for (const u of ruedas) u.quaternion.copy(u.userData.q).multiply(z.setFromAxisAngle(new THREE.Vector3(0, 0, 1), ang * u.userData.s)); } }; };
+    E.devolver = () => { if (!E.prestado) return; E.prestado = false; esc.add(auto); auto.position.set(1.18, 0, 0); auto.rotation.set(0, 0, 0); cont.prepend(ren.domElement); ren.setPixelRatio(Math.min(2, devicePixelRatio)); if (W) ren.setSize(W, H, false); E.ambiente(); medir(); };
     // ---- retrato: solo el Alto, sin fondo, visto con la misma inclinación que el mapa (Viajes)
     // pitch: 0 = desde arriba, 90 = a ras de suelo · gira: hacia dónde mira la cámara respecto del auto
     const camF = new THREE.PerspectiveCamera(28, 1, .5, 60);
     E.retrato = (lienzo, px, pitch, gira, s) => {
-      if (!E.listo || E.muerta || !W) return false;
+      if (!E.listo || E.muerta || E.prestado || !W) return false;
       const pr = ren.getPixelRatio(), n = Math.floor(Math.min(px / pr, W, H)), q = Math.round(n * pr), p = pitch * Math.PI / 180, g = gira * Math.PI / 180, mx = Math.cos(g), mz = Math.sin(g), D = 10;
       camF.position.set(-mx * Math.sin(p) * D, .3 + Math.cos(p) * D, -mz * Math.sin(p) * D); camF.up.set(mx * Math.cos(p), Math.sin(p), mz * Math.cos(p)); camF.lookAt(0, .3, 0);
       if (s) { ang += E.v / 3.6 * s / .266; const z = new THREE.Quaternion(); for (const u of ruedas) u.quaternion.copy(u.userData.q).multiply(z.setFromAxisAngle(new THREE.Vector3(0, 0, 1), ang * u.userData.s)); }
@@ -170,7 +174,7 @@
       if (lienzo.width !== q) lienzo.width = lienzo.height = q;
       const x = lienzo.getContext('2d'); x.clearRect(0, 0, q, q); x.drawImage(ren.domElement, 0, ren.domElement.height - q, q, q, 0, 0, q, q); return true;
     };
-    E.encender = v => { E.activa = v; if (v && !E.muerta) { sucio = true; if (!E.raf) E.raf = requestAnimationFrame(paso); } };
+    E.encender = v => { if (E.prestado) return; E.activa = v; if (v && !E.muerta) { sucio = true; if (!E.raf) E.raf = requestAnimationFrame(paso); } };
     document.addEventListener('visibilitychange', () => { if (!document.hidden && E.activa) E.encender(true); });
     E.ambiente(); E.encender(E.activa !== false);
   }

@@ -315,7 +315,7 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 #ngMenu{position:absolute;z-index:9;right:70px;top:calc(258px + env(safe-area-inset-top));display:none;background:#f5f8f5;color:#182024;border-radius:16px;overflow:hidden;box-shadow:0 3px 14px rgba(0,0,0,.4)}#ngMenu.on{display:block}
 #ngCamP{position:absolute;z-index:9;right:70px;top:calc(138px + env(safe-area-inset-top));display:none;width:236px;background:#f5f8f5;color:#182024;border-radius:16px;padding:10px;box-shadow:0 3px 14px rgba(0,0,0,.4)}#ngCamP.on{display:block}
 #ngCamP button{border:0;border-radius:11px;background:#dfe4e1;color:#182024;min-height:48px;font:700 14.5px system-ui,Roboto,sans-serif;padding:0}#ngCamP button.on{background:#182024;color:#fff}
-#ngCamP .tres{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}#ngCamP .aj{display:grid;grid-template-columns:1fr 56px 56px;gap:6px;align-items:center;margin-top:8px;font-weight:600;font-size:15px}#ngCamP .aj button{font-size:22px}#ngCamP small{display:block;margin-top:8px;font-size:12.5px;color:#4d585c}
+#ngCamP [data-cm=paisaje]{grid-column:1/-1}canvas.paisaje{position:absolute!important;inset:0;width:100%!important;height:100%!important;z-index:1;background:#9fb4c2;border:0;border-radius:0;touch-action:none}#naveg.paisaje .maplibregl-ctrl-attrib{text-shadow:0 0 3px #000,0 0 2px #000}#naveg.paisaje #ngVelo,#naveg.paisaje #ngEsc,#naveg.paisaje #ngFlecha{display:none!important}#ngCamP .tres{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}#ngCamP .aj{display:grid;grid-template-columns:1fr 56px 56px;gap:6px;align-items:center;margin-top:8px;font-weight:600;font-size:15px}#ngCamP .aj button{font-size:22px}#ngCamP small{display:block;margin-top:8px;font-size:12.5px;color:#4d585c}
 #ngMenu button{display:block;width:100%;min-width:190px;min-height:48px;text-align:left;padding:0 18px;border:0;border-bottom:1px solid #dbe1dc;background:none;font-weight:600;font-size:15px}
 #ngEstado button.b2{background:#dfe4e1;color:#182024}#ngCruz{display:none;position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);z-index:5;pointer-events:none;fill:none;stroke:#c81e1e;stroke-width:3;filter:drop-shadow(0 0 2px #fff)}#naveg.elige #ngCruz{display:block}#naveg.elige #ngEstado{max-width:min(300px,calc(100% - 156px));top:calc(76px + env(safe-area-inset-top));transform:translate(-50%,0)}#naveg.elige #ngPildora,#naveg.elige #ngAuto,#naveg.elige #ngFlecha{display:none!important}
 #ngEstado button{display:block;width:100%;margin-top:9px;min-height:46px;border:0;border-radius:12px;background:#c81e1e;color:#fff;font:700 16px/1 inherit;font-family:inherit;cursor:pointer}
@@ -1055,7 +1055,7 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
     <button id="ngLista" title="Viaje y rutas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h16M4 12h16M4 17.500h9"/></svg></button>
   </div>
   <div id="ngMenu"><button id="ngMViaje">Iniciar viaje</button><button id="ngMRutas">Rutas y viajes</button></div>
-  <div id="ngCamP"><div class="tres"><button data-cm="arriba">Arriba</button><button data-cm="normal">Normal</button><button data-cm="detras">Detrás</button></div>
+  <div id="ngCamP"><div class="tres"><button data-cm="arriba">Arriba</button><button data-cm="normal">Normal</button><button data-cm="detras">Detrás</button><button data-cm="paisaje">Paisaje 3D</button></div>
     <div class="aj"><span>Distancia</span><button data-cz="-0.5" aria-label="Alejar">−</button><button data-cz="0.5" aria-label="Acercar">+</button></div>
     <div class="aj"><span>Altura</span><button data-cp="7" aria-label="Bajar la cámara">↓</button><button data-cp="-7" aria-label="Subir la cámara">↑</button></div>
     <small>También con dos dedos: junta o separa, sube o baja, o gira.</small></div>
@@ -5035,7 +5035,7 @@ const NG_ESTILO = 'https://tiles.openfreemap.org/styles/liberty';
 const NG_SAT = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2020_3857/default/g/{z}/{y}/{x}.jpg';
 const ng = { abierto: false, map: null, ml: null, vista: leerAj('ngMapa') || 'dia', raf: 0, listo: false,
   rumbo: 0, rumboOk: false, tUlt: 0, siguiendo: true, rpmUlt: -1, tRuta: 0, tNum: 0, tFlecha: 0, cargando: false, aviso: '', gps: null, hd: null, hdRef: null, watch: null, dest: null,
-  cv: (() => { try { const c = JSON.parse(leerAj('ngCam')); if (c && (/^(arriba|normal|detras)$/.test(c.m) || c.m === 'mia' && [c.z, c.p, c.a].every(isFinite))) return c; } catch (e) {} return { m: 'normal' }; })(),
+  cv: (() => { try { const c = JSON.parse(leerAj('ngCam')); if (c && (/^(arriba|normal|detras|paisaje)$/.test(c.m) || c.m === 'mia' && [c.z, c.p, c.a].every(isFinite))) return c; } catch (e) {} return { m: 'normal' }; })(),
   rpmModo: leerAj('ngRpm') || 'barra' };
 
 function ngDecirEstado(t, ...bots) {
@@ -5369,11 +5369,22 @@ function ngAliviar(ms) {
 // ---- Cámara: arriba, normal, detrás del auto o como la dejes con los dedos ----
 function ngCamObj() {
   const { h } = ngFoco(), m = ng.cv.m;
-  return m === 'mia' ? ng.cv : m === 'arriba' ? { z: 16.3, p: 0, a: 0 } : m === 'detras' ? { z: h ? 19.1 : 19.3, p: 70, a: 0 } : { z: h ? 16.45 : 16.15, p: h ? 52 : 47, a: 0 };
+  return m === 'mia' ? ng.cv : m === 'arriba' ? { z: 16.3, p: 0, a: 0 } : m === 'detras' || m === 'paisaje' ? { z: h ? 19.1 : 19.3, p: 70, a: 0 } : { z: h ? 16.45 : 16.15, p: h ? 52 : 47, a: 0 };
 }
 function ngCamPoner(c) {
   ng.cv = c.m ? c : { m: 'mia', z: clamp(c.z, 13, 20.5), p: clamp(c.p, 0, 78), a: ((c.a + 540) % 360) - 180 };
   guardarAj('ngCam', JSON.stringify(ng.cv)); ngCamBots();
+}
+// Paisaje: si no se puede (falta el modelo, el sitio o la fuerza) sigue la cámara de siempre
+function ngPaisaje(dt, ms) {
+  const L = window.paisaje3d, p = ngDonde(), quiere = ng.cv.m === 'paisaje' && ng.siguiendo && !ng.elige && !!p && !!ng.map && ng.listo;
+  if (quiere && !L && !ng.pidePai) { ng.pidePai = true; const s = document.createElement('script'); s.src = 'paisaje.js'; s.onerror = () => { ng.pidePai = false; ngCamPoner({ m: 'detras' }); toast('No se pudo cargar el paisaje'); }; document.body.appendChild(s); }
+  if (!L) return false;
+  const ya = quiere && L.prender(); $('naveg').classList.toggle('paisaje', !!ya);
+  if (!ya) { if (L.activo) { L.apagar(); L.mv = null; ng.cam = ng.cvA = null; } if (quiere && L.error) { ngCamPoner({ m: 'detras' }); toast('Este teléfono no pudo con el paisaje 3D'); } return false; }
+  $('ngAuto').style.display = 'none'; $('ngAuto3').style.display = ''; const { W, H } = ngFoco();
+  if (L.cuadro(p, ng.rumbo, ngVelocidad(), clamp((ng.dobla || 0) * 14, -9, 9), dt, W, H, ms) === 'lento') { L.apagar(); L.mv = null; L.nivel = 0; ngCamPoner({ m: 'detras' }); ng.cam = ng.cvA = null; $('naveg').classList.remove('paisaje'); toast('El paisaje 3D iba muy pesado: volví a la cámara Detrás', 5000); return false; }
+  L.ruta(ng.dest ? ng.dest.pts : null); return true;
 }
 function ngCamBots() { document.querySelectorAll('#ngCamP [data-cm]').forEach(b => b.classList.toggle('on', b.dataset.cm === ng.cv.m)); }
 function ngCamPaso(dt) {      // se acomoda de a poco, sin saltos
@@ -5543,6 +5554,7 @@ function ngBucle() {
   ng.tUlt = ahora;
   const r0 = ng.rumbo; ngRumboPaso(dt); ngAvanzar(dt); ngCamPaso(dt);
   const w = dt ? clamp((((ng.rumbo - r0 + 540) % 360) - 180) / dt * Math.PI / 180, -1, 1) : 0; ng.dobla = (ng.dobla || 0) + (w - (ng.dobla || 0)) * Math.min(1, dt * 5);
+  if (ngPaisaje(dt, ms)) { if (ahora - ng.tNum > 200) { ng.tNum = ahora; ngNumeros(); } return; }
   if (ng.siguiendo) { const c = ng.cam; ngCamara(); if (c && c !== ng.cam && ng.listo) ngAliviar(ms); } else ng.cam = null;
   if (ng.tSens && ahora - ng.tSens > 5000) { ng.tSens = 0; if (!tb.g.tY && !tb.g.up && !tb.g.oM) toast('Chrome no entrega el sensor de giro. Actívalo en Chrome: ⋮ → Configuración → Configuración de sitios → Sensores de movimiento', 9000); }
   ngPonerAuto();
@@ -5613,7 +5625,7 @@ function abrirNaveg() {
 function cerrarNaveg(desdeAtras) {
   if (!ng.abierto) return;
   if (ng.elige) ngDejarElegir();
-  ng.abierto = false;
+  ng.abierto = false; if (window.paisaje3d) { paisaje3d.apagar(); paisaje3d.mv = null; $('naveg').classList.remove('paisaje'); }
   $('naveg').classList.remove('on'); $('ngMenu').classList.remove('on'); $('ngCamP').classList.remove('on'); ngCerrarBusca();
   cancelAnimationFrame(ng.raf); ngMirarGps(false);
   oirGiro(false);
@@ -5638,6 +5650,8 @@ $('ngPildora').innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d=
 $('ngCama').onclick = () => { $('ngMenu').classList.remove('on'); ngCamBots(); $('ngCamP').classList.toggle('on'); };
 $('ngCamP').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const o = ngCamObj(), d = b.dataset;
+  if (ng.cv.m === 'paisaje' && window.paisaje3d && paisaje3d.activo && !d.cm) { paisaje3d.ajustar(-(+d.cz || 0) * 4.4, -(+d.cp || 0) / 7 * .7); return; }
+  if (d.cm === 'paisaje' && window.paisaje3d) paisaje3d.az = 0;
   if (!ng.siguiendo && ng.map && !d.cm) { ng.map.easeTo(d.cz ? { zoom: ng.map.getZoom() + +d.cz } : { pitch: clamp(ng.map.getPitch() + +d.cp, 0, 78) }); return; }
   ng.siguiendo = !ng.elige; ngCamPoner(d.cm ? { m: d.cm } : { z: o.z + (+d.cz || 0), p: o.p + (+d.cp || 0), a: o.a });
 };
