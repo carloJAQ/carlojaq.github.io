@@ -48,3 +48,14 @@ await page.evaluate(() => { __ediag.sim.pedido = '0100'; __ediag.quieto = false;
 ```
 
 Las demás fallas están en `__ediag.falla`: `diag`, `perder` + `perderTrozo` (−1 = el trozo que trae `>`), `basura` (+ `basuraSoloLargo`), `saltoSec`, `lenta` + `lentaMs` (+ `lentaSoloLargo`) y `cuelgaLargo`. Los comandos recibidos quedan en `__ediag.log`. `__ediag.enviados` guarda lo que se mandó, para detectar si la app aceptó datos corridos.
+
+## casas/
+
+Edificios detectados en fotos satelitales, para que el mapa muestre las casas que OpenStreetMap no tiene. Salen de Overture Maps 2026-12-16.0 (Google Open Buildings y Microsoft ML Buildings, licencia ODbL), entre las latitudes −41,6 y −39,6 y las longitudes −73,9 y −72,2. Un archivo por cada 0,1° (`lon×10_lat×10.bin`): `CASAS001` y 8 bytes por casa: x y (0,1°/65536), largo y ancho ((v/255)²·160 m), giro (180°/256) y uno libre. La altura no viene en los datos.
+
+## Sonido: de dónde sale el atraso (medido el 29-12-2026)
+
+- Con el registro real del auto (22.810 lecturas) el escáner entrega un dato cada 160 ms. La ECU no acepta el modo 01, así que no se puede pedir sólo rpm y mariposa: ese es el límite de verdad.
+- Seguir la mitad de la tendencia es lo que mejor predice la rpm siguiente; más que eso aumenta el error. La inyección y la admisión no anticipan mejor. No subir ese factor "para que se sienta más rápido".
+- Con el sonido encendido la app usa `2100 7` y `ATS0` si el escáner los acepta, y deja la batería y la lectura larga para cuando el motor va parejo.
+- `motores.js` recibe `{ med, edad, sal, dt }`: cuándo midió el motor, cuánto tarda el parlante y cada cuánto llega un dato.

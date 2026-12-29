@@ -8,7 +8,7 @@ let ok = 0, mal = 0; const pr = (n, c, d) => { console.log('  ' + (c ? 'PASA' : 
   await new Promise(r => srv.listen(0, r)); const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }), errs = [];
   const c = await b.newContext({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, serviceWorkers: 'block', geolocation: { latitude: -40.33095, longitude: -72.95084, accuracy: 6 }, permissions: ['geolocation'] }), p = await c.newPage();
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (/THREE.*(error|shader)|WebGL.*INVALID/i.test(m.text())) errs.push(m.text().slice(0, 300)); });
-  await p.goto('http://localhost:' + srv.address().port + '/'); await p.waitForFunction(() => window.escena3d && escena3d.listo, null, { timeout: 25000 });
+  await p.goto('http://localhost:' + srv.address().port + '/'); await p.waitForFunction(() => window.escena3d && escena3d.listo, null, { timeout: 25000 }); await p.evaluate(() => { window.ngCielo = () => ng.man ? ng.man.v : 'dia'; window.pedirClima = async () => {}; });
   pr('no se carga si no la usas', await p.evaluate(() => !window.paisaje3d));
   await p.evaluate(() => { irA('navegar'); ng.tSens = 0; }); await p.waitForFunction(() => ng.listo && ng.gps, null, { timeout: 25000 });
   await p.evaluate(() => { ngMirarGps(false); ng.hd = null; ng.rumbo = 86.7; ng.gps = { la: -40.33095, lo: -72.95084, acc: 5, vg: 0, t: Date.now() }; mnAmbiente = () => {}; });

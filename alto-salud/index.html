@@ -248,6 +248,10 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 .snBt{grid-column:1/-1;display:flex;justify-content:space-between;color:var(--ink2);font-size:13px;margin-top:-4px}
 #snProbar{display:grid;gap:8px;margin-bottom:10px}#snProbar .btn{min-height:46px;width:100%}
 #snPedal{min-height:92px;border:1px solid var(--line);border-radius:14px;background:var(--card2);color:var(--ink);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#snPedal.on{background:linear-gradient(0deg,var(--sel) calc(var(--g,1)*100%),var(--card2) 0)!important}
+#sdCaja summary{cursor:pointer;font-weight:600;font-size:16px;min-height:44px;display:flex;align-items:center}#sdGraf{width:100%;height:150px;display:block;margin:4px 0 6px;--sdT:var(--ink2);--sdR:var(--line);--sdL:#4aa3ff;--sdP:#ffd616;--sdG:#3ecf6e55}
+.sdLey{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin-bottom:10px}.sdLey span{display:flex;align-items:center;gap:6px}.sdLey .p{width:8px;height:8px;border-radius:50%;background:#ffd616}.sdLey .l{width:16px;height:3px;background:#4aa3ff}.sdLey .g{width:12px;height:10px;background:#3ecf6e88}
+.sdDatos{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px 14px;margin-bottom:10px}.sdDatos small{display:block;color:var(--ink2);font-size:13px}.sdDatos b{font-size:17px;font-variant-numeric:tabular-nums}#sdDice{font-size:14px;color:var(--ink2)}#sdCaja .btn{margin-top:4px}
 #snPedal b{display:block;font-size:19px}#snPedal small{color:var(--ink2);font-size:13px}#snPedal.on{background:var(--sel);border-color:var(--sel)}#snPedal.on small{color:#fff}
 #snLista{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 @media(min-width:700px){#snLista{grid-template-columns:repeat(3,1fr)}}
@@ -262,8 +266,9 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 #naveg.on{display:block}
 #ngMapa{position:absolute!important;inset:0}
 #naveg .maplibregl-ctrl-bottom-right{z-index:2;right:6px;bottom:3px}
-#naveg .maplibregl-ctrl-attrib{margin:0;padding:0;background:none;color:#d5d9dc;font:9.5px/1.25 system-ui,Roboto,sans-serif;text-align:right;max-width:calc(100vw - 135px)}#naveg .maplibregl-ctrl-attrib a{color:#d5d9dc}
+#naveg .maplibregl-ctrl-attrib{margin:0;padding:0;background:none;color:#d5d9dc;font:9.5px/1.25 system-ui,Roboto,sans-serif;text-align:right;max-width:calc(100vw - 135px)}#naveg .maplibregl-ctrl-attrib a{color:#d5d9dc}@media(max-width:400px){#naveg .maplibregl-ctrl-attrib{font-size:8.5px;max-width:calc(100vw - 110px)}}
 /* Los bordes del mapa se funden a negro; las cajas van por encima y no se oscurecen */
+#ngTiempo{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;background:none;border:0;border-radius:0;display:none}#naveg.niebla #ngVelo{background:linear-gradient(rgba(214,220,223,.95),rgba(214,220,223,.55) 45%,rgba(214,220,223,.25))}#naveg.paisaje #ngTiempo,#naveg.elige #ngTiempo{display:none!important}
 #ngVelo{position:absolute;inset:0;pointer-events:none;z-index:1;background:
  linear-gradient(180deg,rgba(0,0,0,.92) 0,rgba(0,0,0,.6) 5%,rgba(0,0,0,.27) 11%,rgba(0,0,0,.07) 17%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 72%,rgba(0,0,0,.08) 79%,rgba(0,0,0,.32) 87%,rgba(0,0,0,.72) 95%,rgba(0,0,0,.94) 100%),
  linear-gradient(90deg,rgba(0,0,0,.85) 0,rgba(0,0,0,.48) 4%,rgba(0,0,0,.18) 10%,rgba(0,0,0,.05) 15%,rgba(0,0,0,0) 20%,rgba(0,0,0,0) 80%,rgba(0,0,0,.05) 85%,rgba(0,0,0,.18) 90%,rgba(0,0,0,.48) 96%,rgba(0,0,0,.85) 100%)}
@@ -943,10 +948,18 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
   </div>
   <div class="seg" id="snModo"><button data-k="auto">Con mi auto</button><button data-k="probar">Probar aquí</button></div>
   <div id="snProbar">
-    <button id="snPedal"><b>Acelerador</b><small>mantén apretado y suelta</small></button>
+    <button id="snPedal"><b>Acelerador</b><small>mantén apretado; desliza hacia abajo para pisar menos</small></button>
     <button class="btn" id="snPasada">Oír una pasada con cambios</button>
   </div>
   <div id="snLista"></div>
+  <details class="card" id="sdCaja">
+    <summary>Diagnóstico: ¿el sonido sigue al motor?</summary>
+    <canvas id="sdGraf" height="150" role="img" aria-label="Rpm del motor y rpm del sonido en los últimos 8 segundos"></canvas>
+    <div class="sdLey"><span><i class="p"></i>lectura del escáner</span><span><i class="l"></i>lo que suena</span><span><i class="g"></i>pie</span></div>
+    <div class="sdDatos" id="sdDatos"></div>
+    <p id="sdDice"></p>
+    <button class="btn" id="sdCopia">Copiar el último minuto</button>
+  </details>
   <div class="card">
     <h2>Ajustes del sonido</h2>
     <div class="campo"><label>Volumen<small id="snVolT"></small></label><input id="snVol" type="range" min="5" max="100" step="5" value="70" class="rango"></div>
@@ -998,7 +1011,7 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
 <!-- ================= Navegar: mapa real a pantalla completa ================= -->
 <div id="naveg">
   <div id="ngMapa"></div>
-  <div id="ngVelo"></div>
+  <div id="ngVelo"></div><canvas id="ngTiempo"></canvas>
 
   <canvas id="ngAuto3" width="2" height="2" aria-hidden="true"></canvas>
   <img id="ngAuto" src="modelos/alto-mapa.webp" alt="" width="64">
@@ -1250,7 +1263,7 @@ function drenar() {
   sucio = false;
   return new Promise(r => { const t = setTimeout(() => { drenarFin = null; r(); }, 1200); drenarFin = () => { clearTimeout(t); drenarFin = null; setTimeout(r, 30); }; });
 }
-let ultMs = 0;
+let ultMs = 0, tPide = 0;
 async function enviar(cmd, timeout = 6000, opt = {}) {
   if (sucio) await drenar();
   return new Promise((res, rej) => {
@@ -1269,8 +1282,8 @@ async function enviar(cmd, timeout = 6000, opt = {}) {
       rej(new Error('sin respuesta a ' + cmd));
     }, timeout);
     if (pending) logC('!', 'comando cruzado: ' + cmd);
-    pending = p; rx = ''; SN.antes = false;
-    if (opt.log !== false) logC('>', cmd);
+    pending = p; rx = ''; SN.antes = false; SN.solto = false;
+    if (opt.log !== false) logC('>', cmd); else tPide = t0;
     escribir(cmd + '\r').catch(err => { clearTimeout(t); if (pending === p) pending = null; logC('!', 'escritura ' + cmd + ': ' + err.message); rej(err); });
   });
 }
@@ -1534,7 +1547,7 @@ async function bucle() {
   let fallos = 0, raros = 0, timeouts = 0, n = 0, largoOk = true, bsMal = false;
   const cadaLargo = $('vel').value === 'rapida' ? 40 : 10;   // lectura larga (combustible): normal = cada 10, como se probó
   let rapOk = 0, rapMal = 0;
-  let eraLargo = false;
+  let eraLargo = false, nLargo = 0, nVolt = 0;
   while (sigue()) {
     if (tareas.length) {
       const t = tareas.shift();
@@ -1544,13 +1557,15 @@ async function bucle() {
     }
     try {
       if (bsMal) { await enviar('ATFCSD300600', 2000); bsMal = false; }   // no seguir leyendo el bloque largo si falló la vuelta a BS=6
-      if (n % (snOye() ? 240 : 40) === 0 || (fallos > 3 && n % 6 === 0)) {   // voltaje de la batería (lo mide el propio escáner)
+      if ((snOye() ? !n || n - nVolt >= 240 && snCalmo(n - nVolt) : n % 40 === 0) || (fallos > 3 && n % 6 === 0)) {   // voltaje de la batería (lo mide el propio escáner)
+        nVolt = n;
         try { const v = parseFloat(limpia(await enviar('ATRV', 2000)).replace(/[^0-9.]/g, '')); if (v > 5 && v < 20) volt = v; } catch (e) {}
       }
-      const largo = eraLargo = largoOk && fallos === 0 && n % (snOye() ? 80 : cadaLargo) === 0;
+      const largo = eraLargo = largoOk && fallos === 0 && (snOye() ? !n || n - nLargo >= 80 && snCalmo(n - nLargo) : n % cadaLargo === 0); if (largo) nLargo = n;      // con sonido, lo que no es urgente espera a que el motor esté parejo
       n++;
       if (snOye() && !VEL.cnt && VEL.probe !== loopId && !fallos) {   // con sonido: que el escáner conteste apenas llega la última trama (gana ~60 ms); si no lo acepta, sigue como siempre
-        VEL.probe = loopId; try { const p = leer2100(await enviar('21007', 1500)); if (p.d) { VEL.cnt = '7'; procesar(p.d); } logC('*', 'sonido: "2100 7" ' + (p.d ? 'aceptado' : 'no aceptado')); } catch (e) { logC('*', 'sonido: "2100 7" sin respuesta'); }
+        VEL.probe = loopId; try { if (!VEL.s0 && /OK/.test(await enviar('ATS0', 1500))) VEL.s0 = true; } catch (e) {}      // sin espacios: un tercio menos de letras por Bluetooth
+        try { const p = leer2100(await enviar('21007', 1500)); if (p.d) { VEL.cnt = '7'; procesar(p.d); } logC('*', 'sonido: "2100 7" ' + (p.d ? 'aceptado' : 'no aceptado')); } catch (e) { logC('*', 'sonido: "2100 7" sin respuesta'); }
       }
       if (largo) { await enviar('ATFCSD300F00', 2000); bsMal = true; }
       let r;
@@ -4531,8 +4546,14 @@ function snMandar(e) {
 function snAire(v) { if (!SN.nodo || !snM().aire) return; if (SN.tipo === 'hilo') SN.nodo.port.postMessage({ aire: v }); else SN.nodo.dsp.aire(v); }
 // Las tramas que traen rpm, admisión e inyección llegan antes de que el escáner cierre su respuesta:
 // con sonido se usan apenas aparecen. La lectura completa sigue igual y pasa por todas sus revisiones.
+const snCalmo = n => n > 600 || !SN.real || (Math.abs(SN.vr || 0) < 250 && Math.abs(SN.vg || 0) < 0.15);
 function snCambio(f) { if (!SN.nodo) return; if (SN.tipo === 'hilo') SN.nodo.port.postMessage({ cambio: f }); else SN.nodo.dsp.cambio(f); }
 function snAntes(t) {
+  // Al soltar, la inyección en cero viene dos tramas antes que la admisión: no hace falta esperar el resto para callar el pie
+  if (cur && SN.gas > 0.05 && !SN.solto && /7E8\s*25\s*(?:[0-9A-F]{2}\s*){7}[\r\n>]/i.test(t) && !/7E8\s*26/i.test(t)) {
+    const L = mensajes(t), m = L[L.length - 1], d = m && m.ok && m.total === totalRef && m.d[0] === 0x61 && m.d[1] === 0 && m.d.length >= 41 ? m.d.slice(2) : null;
+    if (d && d[23] * 256 + d[24] < 50) { const rpm = (d[35] * 256 + d[36]) / 4; if (rpm > 450 && rpm < 8000) { SN.solto = true; snMandar(Object.assign({}, SN.e, { rpm: snRpm(clamp(rpm, 500, 6500), snM()), gas: 0, forz: 0, corta: false })); } }
+  }
   if (!cur || !/7E8\s*26\s*(?:[0-9A-F]{2}\s*){7}[\r\n>]/i.test(t)) return;
   const L = mensajes(t), m = L[L.length - 1];
   if (!m || !m.ok || m.d[0] !== 0x61 || m.d[1] !== 0 || m.d.length < 48 || m.total !== totalRef) return;
@@ -4553,11 +4574,14 @@ function snLectura(s) {
   if (dt > 0.02 && dt < 1.5) SN.dt += (dt - SN.dt) * 0.3;
   if (s.rpm < 60) { snMandar({ rpm: 0, gas: 0, on: false }); return; }
   if (s.rpm < 450) { snMandar({ rpm: 260, gas: 0, on: true, arr: true, en: 0.1 }); return; }     // motor de partida
-  // El escáner avisa tarde: la rpm se lleva por adelantado siguiendo la tendencia, y el pie entra de inmediato
-  const g = snGas(s), hay = dt > 0.02 && dt < 1.5 && ant.rpm > 450; let va = hay ? clamp((s.rpm - ant.rpm) / dt * (0.1 + SN.dt), -700, 700) : 0;
-  if (g < 0.05 && va > 0) va = 0; if (g > 0.5 && va < 0 && s.g === ant.g) va = 0;
-  snMandar({ rpm: snRpm(Math.max(500, Math.min(6500, s.rpm + va)), m), gas: g, on: true, corta: s.rpm > 6350, mar: s.g || 0, frio: s.ect > -30 ? clamp((68 - s.ect) / 45, 0, 1) : 0, forz: s.g >= 2 ? clamp((g - 0.45) / 0.35, 0, 1) * clamp((2300 - s.rpm) / 800, 0, 1) : 0, en: clamp(SN.dt, 0.05, 0.5), enG: 0.03 });
+  // El dato llega con una edad (viaje por el auto y por Bluetooth) y el parlante agrega la suya: el motor de sonido lo lleva al presente
+  // con la tendencia medida en este auto. Lo que pasa entre una lectura y otra no lo sabe nadie, y no se inventa.
+  const g = snGas(s), hay = dt > 0.02 && dt < 1.5 && ant.rpm > 450; SN.vr = hay ? (s.rpm - ant.rpm) / dt : 0; SN.vg = hay ? (g - (SN.gr || 0)) / dt : 0; SN.gr = g;
+  SN.edad = demo || !tPide ? 0.03 : clamp((s.t - tPide) / 1000 - 0.02, 0.02, 0.25);
+  SN.e = { rpm: snRpm(clamp(s.rpm, 500, 6500), m), gas: g, on: true, med: true, edad: SN.edad, sal: Math.min(0.15, snSalida()), dt: SN.dt, cambia: ant && s.g !== ant.g, corta: s.rpm > 6350, mar: s.g || 0, frio: s.ect > -30 ? clamp((68 - s.ect) / 45, 0, 1) : 0, forz: s.g >= 2 ? clamp((g - 0.45) / 0.35, 0, 1) * clamp((2300 - s.rpm) / 800, 0, 1) : 0 };
+  snMandar(SN.e); sdDato(s.rpm, g, s.t);
 }
+const snSalida = () => audioCtx ? (audioCtx.baseLatency || 0) + (audioCtx.outputLatency || 0) : 0;      // lo que tarda el teléfono en sacar el sonido, según él mismo
 async function snArmar() {
   const ctx = audio(); if (!ctx) return false;
   if (!SN.nodo) {
@@ -4566,9 +4590,9 @@ async function snArmar() {
       if (!ctx.audioWorklet) throw 0;
       await ctx.audioWorklet.addModule('motores.js');
       const N = SN.nodo = new AudioWorkletNode(ctx, 'motor-alto', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { id: SN.id } }); SN.tipo = 'hilo'; SN.lat = performance.now();
-      N.port.onmessage = () => { if (SN.nodo === N) SN.lat = performance.now(); }; N.onprocessorerror = () => { if (SN.nodo === N) SN.lat = -1e9; };
+      N.port.onmessage = e => { if (SN.nodo === N) { SN.lat = performance.now(); sdHilo(e.data); } }; if (SD.ver) N.port.postMessage({ ver: true }); N.onprocessorerror = () => { if (SN.nodo === N) SN.lat = -1e9; };
     } catch (e) {   // teléfonos antiguos: se calcula en la misma página
-      const n = ctx.createScriptProcessor(2048, 0, 2); n.dsp = new MotorDSP(ctx.sampleRate, SN.id);
+      const n = ctx.createScriptProcessor(1024, 0, 2); n.dsp = new MotorDSP(ctx.sampleRate, SN.id);
       n.onaudioprocess = v => n.dsp.bloque(v.outputBuffer.getChannelData(0), v.outputBuffer.getChannelData(1), v.outputBuffer.length);
       SN.nodo = n; SN.tipo = 'pagina';
     }
@@ -4588,7 +4612,7 @@ async function snVigilar() {
     if (audioCtx.state === 'closed') { audioCtx = null; SN.nodo = null; }
     else if (audioCtx.state !== 'running') { SN.lat = performance.now(); await Promise.race([audioCtx.resume(), new Promise(r => setTimeout(r, 800))]); }
     if (SN.nodo && SN.tipo === 'hilo' && audioCtx.state === 'running' && performance.now() - SN.lat > 4000) { try { SN.nodo.disconnect(); SN.gan.disconnect(); } catch (e) {} SN.nodo = null; }
-    if (!SN.nodo && SN.on) { await snArmar(); if (SN.on) { snVolumen(); snMandar({ rpm: SN.rpm, gas: SN.gas, on: SN.rpm > 0 }); } logC('*', 'sonido: se rearmó'); }
+    if (!SN.nodo && SN.on) { SD.rearmes++; await snArmar(); if (SN.on) { snVolumen(); snMandar({ rpm: SN.rpm, gas: SN.gas, on: SN.rpm > 0 }); } logC('*', 'sonido: se rearmó'); }
   } catch (e) {}
   SN.vig = false;
 }
@@ -4617,7 +4641,7 @@ function snElegir(id, igual) {
 function snTic() {
   if (!SN.on) return; const m = snM(), S = SN.sim, a = performance.now(), dt = Math.min(0.12, (a - S.t) / 1000); S.t = a;
   if (SN.modo === 'probar') {
-    const ran = m.max - m.idle; let gas = S.pie ? 1 : 0, corta = false;
+    const ran = m.max - m.idle; let gas = S.pie ? S.g : 0, corta = false;
     if (S.pas) {
       const P = S.pas; P.t += dt;
       const T = m.marchas || [1.5, 1.8, 2.4], ult = T.length - 1, baja = m.baja || 0.6, k = m.cambio || (m.tiron ? 0.05 : 0.17), piso = m.idle + ran * baja;
@@ -4627,12 +4651,49 @@ function snTic() {
       // bajada con freno de motor: cae, rebaja con un toque de acelerador, y vuelve a frenar
       else if (P.f === 'frena') { gas = 0; S.rpm -= ran * 0.2 * dt; if (P.t > 2.4) { P.t = 0; if (P.g < 2) { P.f = 'rebaja'; P.de = S.rpm; snAire(0.8); } else { S.pas = null; snAire(1.3); } } }
       else if (P.f === 'rebaja') { gas = P.t > 0.12 ? 0.6 : 0; S.rpm = P.de + (m.max * 0.97 - P.de) * Math.min(1, Math.max(0, P.t - 0.12) / 0.4); if (P.t > 0.52) { P.f = 'frena'; P.t = 0; P.g++; } }
-    } else if (S.pie) { S.rpm += ran / m.gira * (0.45 + 0.55 * Math.min(1, (S.rpm - m.idle) / ran * 3)) * dt; if (S.rpm >= m.max) { S.rpm = m.max; corta = true; } }
+    } else if (S.pie && S.g < 0.97) { const va = m.idle + ran * Math.pow(S.g, 1.15); S.rpm += clamp((va - S.rpm) / (ran * 0.12), -1, 1) * ran / m.gira * (va > S.rpm ? S.g * 0.9 + 0.1 : 0.7) * dt; }
+    else if (S.pie) { S.rpm += ran / m.gira * (0.45 + 0.55 * Math.min(1, (S.rpm - m.idle) / ran * 3)) * dt; if (S.rpm >= m.max) { S.rpm = m.max; corta = true; } }
     else S.rpm += (m.idle - S.rpm) * (1 - Math.exp(-dt / (m.gira * 1.3)));
-    snMandar({ rpm: S.rpm, gas, on: true, corta, en: 0.03, mar: S.pas ? (S.pas.f === 'cambio' ? 0 : S.pas.g + 1) : 3 });
+    sdDato(S.rpm, gas, a); snMandar({ rpm: S.rpm, gas, on: true, corta, en: 0.03, enG: 0.008, mar: S.pas ? (S.pas.f === 'cambio' ? 0 : S.pas.g + 1) : 3 });
   } else if (!snConAuto()) { if (SN.rpm) snMandar({ rpm: 0, gas: 0, on: false }); }
   if (a - SN.ult > 90) { SN.ult = a; snVolumen(); if (a - (SN.tv || 0) > 1000) { SN.tv = a; snVigilar(); } if (vista === 'sonidos') snAguja(); }
+  sdPinta(a);
 }
+// ---- Diagnóstico: lo que mandó el escáner contra lo que de verdad está sonando ----
+const SD = { ver: false, dat: [], son: [], rearmes: 0, cortes: 0, ult: 0, base: null, act: null };
+const sdAlto = r => { const m = snM(); return SN.modo === 'probar' || ($('snEsc').value === 'igual' && m.max > 5000) ? r : 850 + (r - m.idle) / (m.max - m.idle) * 5450; };      // de vuelta a rpm del Alto, para compararlas
+function sdDato(rpm, gas, t) { if (!SD.ver) return; SD.dat.push([t, rpm, gas]); if (SD.dat.length > 2400) SD.dat.shift(); }
+function sdHilo(e) {
+  if (!e || e.rpm == null) return; const a = performance.now(); SD.act = e;
+  // si el reloj del audio se queda atrás del reloj de verdad, hubo un corte
+  const dif = a / 1000 - e.seg; if (SD.base == null || dif < SD.base || dif > SD.base + 3) SD.base = dif; else if (dif > SD.base + 0.12) { SD.cortes++; SD.base = dif; }
+  if (SD.ver) { SD.son.push([a, sdAlto(e.rpm), e.gas]); if (SD.son.length > 1800) SD.son.shift(); }
+}
+function sdLat() { const au = SN.modo === 'auto', viaje = au ? (SN.edad || 0) * 1000 : 0, espera = au ? SN.dt * 500 : 17, calc = 14, sale = snSalida() * 1000; return { viaje, espera, calc, sale, total: viaje + espera + calc + sale }; }
+function sdPinta(a) {
+  if (!SD.ver || vista !== 'sonidos' || a - SD.ult < 66) return; SD.ult = a;
+  const c = $('sdGraf'), q = Math.min(2, devicePixelRatio || 1), W = c.clientWidth, H = 150; if (!W) return; if (c.width !== Math.round(W * q)) { c.width = Math.round(W * q); c.height = H * q; }
+  const x = c.getContext('2d'), est = getComputedStyle(c), col = k => est.getPropertyValue(k).trim(); x.setTransform(q, 0, 0, q, 0, 0); x.clearRect(0, 0, W, H);
+  const T = 8000, X = t => W - (a - t) / T * W, D = SD.dat.filter(p => a - p[0] < T + 500), S = SD.son.filter(p => a - p[0] < T), tope = Math.max(3000, ...D.map(p => p[1]), ...S.map(p => p[1])) * 1.08, Y = r => 116 - r / tope * 110;
+  x.font = '11px system-ui'; x.fillStyle = col('--sdT'); x.strokeStyle = col('--sdR'); x.lineWidth = 1; for (let r = 0; r < tope; r += tope > 9000 ? 4000 : 2000) { x.beginPath(); x.moveTo(0, Y(r)); x.lineTo(W, Y(r)); x.stroke(); if (r) x.fillText(r.toLocaleString('es-CL'), 2, Y(r) - 3); }
+  x.fillStyle = col('--sdG'); for (let i = 0; i < D.length; i++) { const x0 = X(D[i][0]), x1 = i + 1 < D.length ? X(D[i + 1][0]) : W; x.fillRect(x0, 148 - D[i][2] * 26, Math.max(1, x1 - x0 + 0.5), D[i][2] * 26); }
+  x.strokeStyle = col('--sdL'); x.lineWidth = 2; x.lineJoin = 'round'; x.beginPath(); S.forEach((p, i) => i ? x.lineTo(X(p[0]), Y(p[1])) : x.moveTo(X(p[0]), Y(p[1]))); x.stroke();
+  if (SN.modo === 'auto') { x.fillStyle = col('--sdP'); D.forEach(p => { x.beginPath(); x.arc(X(p[0]), Y(p[1]), 2.6, 0, 7); x.fill(); }); }
+  if (a - (SD.ut || 0) < 250) return; SD.ut = a;
+  const L = sdLat(), au = SN.modo === 'auto', u = SD.dat[SD.dat.length - 1], vivoD = u && a - u[0] < 4500, ms = v => Math.round(v) + ' ms', act = SN.on && SD.act, nom = { running: 'sonando', suspended: 'dormido', closed: 'cerrado', interrupted: 'interrumpido' };
+  const F = [['Rpm recibidas', vivoD ? Math.round(u[1]) : '–'], ['Rpm que suenan', act ? Math.round(sdAlto(SD.act.rpm)) : '–'], ['Pie', vivoD ? Math.round(u[2] * 100) + ' %' : '–'], ['Pie que suena', act ? Math.round(SD.act.gas * 100) + ' %' : '–'],
+    ['Lecturas', au ? vivoD ? (1 / SN.dt).toFixed(1).replace('.', ',') + ' por s' : '–' : 'pedal'], ['Último dato', vivoD ? 'hace ' + ms(a - u[0]) : '–'], ['Viaje del dato', au ? ms(L.viaje) : '–'], ['Espera promedio', ms(L.espera)], ['Cálculo', ms(L.calc)], ['Salida del teléfono', ms(L.sale)],
+    ['Atraso estimado', ms(L.total)], ['Audio', !SN.on || !audioCtx ? 'apagado' : (nom[audioCtx.state] || audioCtx.state) + ' · ' + SD.cortes + (SD.cortes === 1 ? ' corte' : ' cortes')], ['Tono del motor', act ? Math.round(SD.act.rpm / 120 * snM().cil) + ' Hz' : '–']];
+  $('sdDatos').innerHTML = F.map(f => '<div><small>' + f[0] + '</small><b>' + f[1] + '</b></div>').join('');
+  pon('sdDice', !au ? 'Con el pedal de prueba no hay escáner: esto es lo más rápido que puede reaccionar tu teléfono.' : !vivoD ? 'Conecta el escáner y enciende el sonido para medir.' : 'El límite es el escáner: tarda ' + ms(SN.dt * 1000) + ' entre un dato y el siguiente, y lo que hace el motor en ese rato no se puede saber. La radio por Bluetooth suma otro atraso que el teléfono no siempre informa.');
+}
+function sdVer(v) { SD.ver = v; SD.dat = []; SD.son = []; SD.cortes = 0; SD.base = null; if (SN.nodo && SN.tipo === 'hilo') SN.nodo.port.postMessage({ ver: v }); }
+$('sdCaja').addEventListener('toggle', () => sdVer($('sdCaja').open));
+$('sdCopia').onclick = async () => {
+  const a = performance.now(), L = sdLat(), f = P => P.filter(p => a - p[0] < 60000).map(p => ((p[0] - a) / 1000).toFixed(2) + ';' + Math.round(p[1]) + ';' + Math.round(p[2] * 100)).join('\n');
+  const t = 'Diagnóstico del sonido · ' + snM().nom + ' · ' + SN.modo + '\nviaje ' + Math.round(L.viaje) + ' ms · entre lecturas ' + Math.round(SN.dt * 1000) + ' ms · salida ' + Math.round(L.sale) + ' ms · cortes ' + SD.cortes + ' · rearmes ' + SD.rearmes + ' · S0=' + VEL.s0 + ' cnt=' + (VEL.cnt || '-') + '\nLECTURAS (s;rpm;pie)\n' + f(SD.dat) + '\nSONIDO (s;rpm;pie)\n' + f(SD.son.filter((_, i) => i % 3 === 0));
+  try { await navigator.clipboard.writeText(t); toast('Copiado: pégalo donde quieras enviarlo'); } catch (e) { toast('No se pudo copiar'); }
+};
 function snAguja() {
   const m = snM(); if (!m) return; const au = SN.modo === 'auto', hay = snConAuto(), oye = SN.on && SN.rpm > 0;
   pon('snRpmA', hay && cur.rpm != null ? Math.round(cur.rpm / 10) * 10 : '–');
@@ -4658,8 +4719,10 @@ function snPintar() {
   $('tbSon').onclick = () => { if (SN.on) { snApagar(); toast('Sonido de motor apagado'); } else { SN.modo = 'auto'; snEncender(); toast('Suena: ' + snM().nom + '. Se cambia en Sonidos'); } };
   $('snModo').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.k === SN.modo) return; SN.modo = b.dataset.k; SN.sim.pie = false; SN.sim.pas = null; SN.sim.rpm = snM().idle;
     if (SN.modo === 'auto') { snMandar({ rpm: 0, gas: 0, on: false }); if (snConAuto()) snLectura(cur); } snPintar(); };
-  const P = $('snPedal'), pisa = on => { if (on && !SN.on) snEncender(); if (on) SN.sim.pas = null; SN.sim.pie = on; P.classList.toggle('on', on); };
-  P.addEventListener('pointerdown', e => { try { P.setPointerCapture(e.pointerId); } catch (x) {} pisa(true); });
+  const P = $('snPedal'), pisa = on => { if (on && !SN.on) snEncender(); if (on) SN.sim.pas = null; SN.sim.pie = on; if (on) SN.sim.g = 1; P.classList.toggle('on', on); P.style.setProperty('--g', on ? 1 : 0); if (SN.on && SN.nodo && SN.modo === 'probar') snTic(); };
+  let y0 = 0;
+  P.addEventListener('pointerdown', e => { y0 = e.clientY; try { P.setPointerCapture(e.pointerId); } catch (x) {} pisa(true); });
+  P.addEventListener('pointermove', e => { if (!SN.sim.pie) return; SN.sim.g = clamp(1 - Math.max(0, e.clientY - y0 - 8) / 110, 0.03, 1); P.style.setProperty('--g', SN.sim.g); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => P.addEventListener(t, () => pisa(false)));
   P.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); pisa(true); } }); P.addEventListener('keyup', () => pisa(false)); P.addEventListener('blur', () => pisa(false));
   P.oncontextmenu = e => e.preventDefault();
@@ -5409,7 +5472,7 @@ function ngCamara() {
   ng.cam = { la: p.la, lo: p.lo, r: ng.rumbo, W, H, z: c.z, p: c.p, a: c.a };
   ng.map.jumpTo({ center: [p.lo, p.la], zoom: c.z, pitch: c.p, bearing: ng.rumbo + c.a, padding: ngRelleno() });
 }
-function ngPlantar() { if (!window.terreno || !ng.listo || ng.vista === 'sat' || $('naveg').classList.contains('paisaje')) return; const c = ng.map.getCenter(), p = ng.siguiendo && ngDonde() || { la: c.lat, lo: c.lng }; terreno.plantar(ng.map, p); }
+function ngPlantar() { if (!window.terreno || !ng.listo || !ng.abierto || ng.vista === 'sat' || $('naveg').classList.contains('paisaje')) return; const c = ng.map.getCenter(), p = ng.siguiendo && ngDonde() || { la: c.lat, lo: c.lng }; terreno.llego = () => setTimeout(ngPlantar); terreno.construir(ng.map, p); terreno.plantar(ng.map, p); }
 // La flecha va adelante en la ruta, no encima del auto
 function ngPonerFlecha() {
   const fl = $('ngFlecha'), R = viaje.ruta;
@@ -5470,7 +5533,7 @@ function ngNumeros() {
   // escala: el número redondo que mejor cabe
   if (ng.map && ng.listo) {
     const c0 = ng.map.getCenter(), a = ng.map.project([c0.lng, c0.lat]), b = ng.map.project([c0.lng + 1e-3 * Math.cos(ng.map.getBearing() * Math.PI / 180), c0.lat - 1e-3 * Math.sin(ng.map.getBearing() * Math.PI / 180) * Math.cos(c0.lat * Math.PI / 180)]);
-    const pxm = Math.hypot(b.x - a.x, b.y - a.y) / (111.32 * Math.cos(c0.lat * Math.PI / 180)), m = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000].find(k => k * pxm > 38) || 1e6;
+    const pxm = Math.hypot(b.x - a.x, b.y - a.y) / (111.32 * Math.cos(c0.lat * Math.PI / 180)), m = [5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000].find(k => k * pxm > (innerWidth < 430 ? 19 : 38)) || 1e6;
     $('ngEscI').style.width = Math.min(120, m * pxm).toFixed(0) + 'px'; $('ngEscT').textContent = m < 1000 ? m + ' m' : m / 1000 + ' km';
   }
 }
@@ -5557,10 +5620,11 @@ function ngBucle() {
   ng.tUlt = ahora;
   const r0 = ng.rumbo; ngRumboPaso(dt); ngAvanzar(dt); ngCamPaso(dt);
   const w = dt ? clamp((((ng.rumbo - r0 + 540) % 360) - 180) / dt * Math.PI / 180, -1, 1) : 0; ng.dobla = (ng.dobla || 0) + (w - (ng.dobla || 0)) * Math.min(1, dt * 5);
+  if (ahora - (ng.tCielo || 0) > 30000) { ng.tCielo = ahora; ngRevisarCielo(); }
   if (ngPaisaje(dt, ms)) { if (ahora - ng.tNum > 200) { ng.tNum = ahora; ngNumeros(); } return; }
   if (ng.siguiendo) { const c = ng.cam; ngCamara(); if (c && c !== ng.cam && ng.listo) ngAliviar(ms); } else ng.cam = null;
   if (ng.tSens && ahora - ng.tSens > 5000) { ng.tSens = 0; if (!tb.g.tY && !tb.g.up && !tb.g.oM) toast('Chrome no entrega el sensor de giro. Actívalo en Chrome: ⋮ → Configuración → Configuración de sitios → Sensores de movimiento', 9000); }
-  ngPonerAuto();
+  ngPonerAuto(); ngTiempo(dt);
   if (ahora - ng.tNum > 200) { ng.tNum = ahora; ngNumeros(); }
   if (ahora - ng.tFlecha > 400) { ng.tFlecha = ahora; ngPonerFlecha(); }
   if (ahora - ng.tRuta > 3000) { ng.tRuta = ahora; if (ng.listo) { ngPonerCapas(); ngPlantar(); } }
@@ -5577,6 +5641,7 @@ async function ngArmarMapa() {
       ng.ml = await import('./mapa/maplibre-gl.mjs');
     }
     if (!window.terreno) await new Promise(l => { const s = document.createElement('script'); s.src = 'terreno.js'; s.onload = s.onerror = l; document.body.appendChild(s); });
+    if (ng.vista !== 'sat') ng.vista = ngCielo(); ngBotonesVista();
     const st = await ngEstilo(ng.vista);
     const p = ngPos();
     ng.map = new ng.ml.Map({ container: 'ngMapa', style: st, attributionControl: false, fadeDuration: 0, pixelRatio: Math.min(2, devicePixelRatio || 1),
@@ -5603,8 +5668,25 @@ function ngBotonesVista() {
   $('ngVoz').classList.toggle('on', $('vozRuta').value === 'si' && $('voz').value === 'si');
   $('naveg').classList.toggle('dia', ng.vista === 'dia');
 }
-async function ngPonerVista(v) {
-  ng.vista = v; guardarAj('ngMapa', v); ngBotonesVista();
+// Día o noche según el sol, y lluvia según el clima de donde estás. Si tocas Día/Noche manda tu botón hasta el próximo amanecer o atardecer
+function ngCielo() {
+  const T = window.terreno, p = ngPos() || { la: -40.33, lo: -72.95 }; if (!T) return ng.vista; const no = T.esNoche(p.la, p.lo), fresco = clima && Date.now() - clima.t < 3 * 3600e3;
+  T.clima = fresco ? CLIMAS(clima.c)[0] : 'despejado'; $('naveg').classList.toggle('niebla', T.clima === 'niebla' && ng.vista !== 'sat'); if (ng.man && ng.man.no !== no) ng.man = null; return ng.man ? ng.man.v : no ? 'noche' : 'dia';
+}
+function ngRevisarCielo() {
+  if (!ng.abierto || !ng.map || !ng.listo || !window.terreno) return; const a = terreno.clima, v = ngCielo(); if (ng.vista === 'sat') return; if (v !== ng.vista || a !== terreno.clima) ngPonerVista(v, true);
+}
+// Gotas, copos y la luz de los focos, encima del mapa
+function ngTiempo(dt) {
+  const cv = $('ngTiempo'), T = window.terreno, k = T && ng.vista !== 'sat' ? T.clima : '', cae = k === 'lluvia' ? 130 : k === 'llovizna' ? 50 : k === 'nieve' ? 90 : 0, foco = ng.vista === 'noche' && ng.siguiendo && !!ngPos() && ng.map; if (!cae && !foco) { if (ng.tq) { cv.style.display = 'none'; ng.tq = null; } return; }
+  const { W, H, fx, fy } = ngFoco(), z = ng.map ? ng.map.getZoom() : 16, pi = ng.map ? ng.map.getPitch() : 47, gi = foco ? ((ng.rumbo - ng.map.getBearing()) * Math.PI / 180) : 0, q = [W, H, z.toFixed(1), pi.toFixed(0), gi.toFixed(2), foco].join(); if (!cae && q === ng.tq) return; ng.tq = q; cv.style.display = 'block'; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const c = cv.getContext('2d'); c.clearRect(0, 0, W, H);
+  if (foco) { const l = clamp(110 + (z - 16) * 60, 90, 330), y0 = H * fy; c.save(); c.translate(W * fx, y0); c.scale(1, Math.max(.45, Math.cos(pi * Math.PI / 180) + .1)); c.rotate(gi); for (const s of [-1, 1]) { const x = s * 9, g = c.createRadialGradient(x, -18, 4, x, -18, l); g.addColorStop(0, 'rgba(255,240,200,.1)'); g.addColorStop(.5, 'rgba(255,232,180,.045)'); g.addColorStop(1, 'rgba(255,230,170,0)'); c.fillStyle = g; for (let a = .06; a < .42; a += .06) { c.beginPath(); c.moveTo(x, -14); c.arc(x, -18, l, -Math.PI / 2 - a + s * .06, -Math.PI / 2 + a + s * .06); c.closePath(); c.fill(); } } c.restore(); }
+  if (!cae) return; const G = ng.gotas = ng.gotas || Array.from({ length: 130 }, () => [Math.random(), Math.random(), .5 + Math.random()]), v = ngVelocidad(), nieve = k === 'nieve'; c.lineWidth = 1.3; c.strokeStyle = ng.vista === 'noche' ? 'rgba(190,206,224,.42)' : 'rgba(236,242,248,.6)'; c.fillStyle = 'rgba(255,255,255,.85)'; c.beginPath();
+  for (let i = 0; i < cae; i++) { const g = G[i]; g[1] += dt * (nieve ? .16 : 1.5) * g[2]; if (g[1] > 1) { g[1] -= 1.05; g[0] = Math.random(); } const x = g[0] * W, y = g[1] * H; if (nieve) { const x2 = x + Math.sin(y / 40 + i) * 10; c.moveTo(x2 + 2, y); c.arc(x2, y, 1 + g[2], 0, 7); continue; } const l = 15 * g[2] + v * .1, s = (g[0] - .5) * v * .12 - 2; c.moveTo(x, y); c.lineTo(x + s, y + l); }
+  if (nieve) c.fill(); else { c.stroke(); c.lineWidth = 1; c.beginPath(); for (let i = 0; i < cae / 4; i++) { const f = (performance.now() / 420 + i * .37) % 1, n = Math.floor(performance.now() / 420 + i * .37) * 7 + i, x = Math.abs(Math.sin(n * 12.9) * 43758) % 1 * W, y = (.25 + .75 * (Math.abs(Math.sin(n * 78.2) * 43758) % 1)) * H, r = f * 7; c.moveTo(x + r, y); c.ellipse(x, y, r, r * .5, 0, 0, 7); } c.stroke(); }
+}
+async function ngPonerVista(v, solo) {
+  ng.vista = v; if (!solo) { guardarAj('ngMapa', v); const p = ngPos() || { la: -40.33, lo: -72.95 }; ng.man = v === 'sat' || !window.terreno ? null : { v, no: terreno.esNoche(p.la, p.lo) }; ngCielo(); } ngBotonesVista();
   if (v === 'sat') toast('El satélite gratis llega a 10 m por pixel: de cerca se ve borroso');
   if (!ng.map) return;
   const n = ng.nVista = (ng.nVista || 0) + 1;
@@ -5626,7 +5708,8 @@ function abrirNaveg() {
   despertar();
   ngMedir(); ngMirarGps(true); ngNumeros();
   ngArmarMapa();
-  ng.tUlt = 0; ng.cam = ng.vis = null; ng.nLento = 0; ng.tSens = demo || ng.avSens ? 0 : performance.now(); ng.avSens = true;
+  if (!demo && (!clima || Date.now() - clima.t > 1200e3)) setTimeout(() => { if (ng.abierto && ngPos()) { guardarAj('climaOk', 'si'); pedirClima(false); } }, 6000);
+  ng.tCielo = 0; ng.tUlt = 0; ng.cam = ng.vis = null; ng.nLento = 0; ng.tSens = demo || ng.avSens ? 0 : performance.now(); ng.avSens = true;
   ng.raf = requestAnimationFrame(ngBucle);
 }
 function cerrarNaveg(desdeAtras) {
@@ -5813,15 +5896,15 @@ function mnAmbiente() {
   document.body.classList.toggle('claro', vista === 'inicio' && dia);
   const E = window.escena3d; if (E && (E.dia !== dia || E.clima !== k)) { E.dia = dia; E.clima = k; if (E.ambiente) E.ambiente(); }
 }
-// Solo si tú lo pides. A Open-Meteo le llega un punto redondeado a ~10 km, nunca tu posición exacta ni el recorrido.
+// Al tocar el clima o al abrir Viajes. A Open-Meteo le llega un punto redondeado a ~10 km, nunca tu posición exacta ni el recorrido.
 async function pedirClima(aviso) {
   try {
-    const u = viaje.ult && viaje.ult.la != null ? viaje.ult : await new Promise((ok, mal) => navigator.geolocation.getCurrentPosition(p => ok({ la: p.coords.latitude, lo: p.coords.longitude }), mal, { maximumAge: 1800e3, timeout: 15000 }));
+    const u = ng.gps || (viaje.ult && viaje.ult.la != null) ? ng.gps || viaje.ult : await new Promise((ok, mal) => navigator.geolocation.getCurrentPosition(p => ok({ la: p.coords.latitude, lo: p.coords.longitude }), mal, { maximumAge: 1800e3, timeout: 15000 }));
     const j = await (await fetch('https://api.open-meteo.com/v1/forecast?latitude=' + u.la.toFixed(1) + '&longitude=' + u.lo.toFixed(1) + '&current=temperature_2m,weather_code,is_day')).json();
     clima = { c: j.current.weather_code, g: j.current.temperature_2m, dia: j.current.is_day, t: Date.now() };
     guardarAj('clima', JSON.stringify(clima));
   } catch (e) { if (aviso) toast('No pude ver el clima: revisa la ubicación y la señal'); }
-  mnAmbiente();
+  mnAmbiente(); ngRevisarCielo();
 }
 $('mnClima').onclick = () => { guardarAj('climaOk', 'si'); $('mnClima').textContent = 'Buscando…'; pedirClima(true); };
 $('mnDentro').onclick = () => { const E = window.escena3d; if (!E || !E.listo) return; E.porDentro(!E.dentro); $('mnDentro').textContent = E.dentro ? 'Por fuera' : 'Por dentro'; };
