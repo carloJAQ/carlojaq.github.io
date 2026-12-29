@@ -344,6 +344,7 @@ body.claro{--bg:#e0e5e1;--card:#f5f8f5;--card2:#e8ede9;--line:#cfd6d1;--ink:#182
  --mnR:#c5ccc8;--mnU:#7d8a8c;--mnV:#76997f;--mnX:#b06a64;--sel:#3d87a9;background:var(--bg)}
 body.claro header{background:var(--bg);border-color:transparent;box-shadow:none}
 body.claro header h1,body.claro header h1 span{background:none;color:var(--ink)}
+body.claro .hoja{background:var(--card)}
 body.claro .btn.pri{background:#182024;border-color:#182024;box-shadow:none;color:#fff}
 body.claro nav{background:var(--card);border-color:var(--line)}
 body.claro nav button.on{color:var(--ink);text-shadow:none}body.claro nav button.on b{color:var(--sel);background:none;border-color:transparent;box-shadow:none;filter:none}body.claro nav button.on svg{filter:none}body.claro nav button.on::before{background:var(--sel);box-shadow:none}
@@ -1388,7 +1389,7 @@ function sinBluetoothWeb() {
 }
 function errorBt(err) {
   const m = (err && err.message) || '', n = (err && err.name) || '';
-  if (err && err.enlace) return avisoBt('El escáner no contesta', '<p>El teléfono lo ve, pero no logró hablar con él. En este orden:</p><p>1. <b>Cierra la app de Ediag</b> y apaga el Bluetooth de otros celulares o computadores que lo hayan usado: el escáner acepta un solo aparato a la vez.</p><p>2. <b>Desenchúfalo 10 segundos</b>, vuelve a enchufarlo y pon el contacto.</p><p>3. Apaga y enciende el <b>Bluetooth</b> del teléfono.</p><p>4. Quédate al lado del escáner y toca <b>Conectar</b>.</p>', m);
+  if (err && err.enlace) return avisoBt('El escáner no contesta', '<p>El teléfono lo ve, pero no logró hablar con él. En este orden:</p><p>1. <b>Apaga el Bluetooth del otro celular</b> o computador donde lo hayas usado, y cierra la app de Ediag: el escáner acepta un solo aparato a la vez.</p><p>2. En los ajustes de Bluetooth de este teléfono, si el escáner aparece guardado, tócalo y elige <b>Olvidar</b>.</p><p>3. <b>Desenchúfalo 10 segundos</b>, vuelve a enchufarlo y pon el contacto.</p><p>4. Apaga y enciende el <b>Bluetooth</b> y toca <b>Conectar</b> al lado del escáner. Si sale dos veces en la lista, prueba con el otro.</p>', m);
   if (n === 'NotFoundError' && /cancel/i.test(m)) { estado('Sin conexión'); return; }   // el usuario cerró la lista
   if (/adapter|not available|unavailable|apagado|turned off/i.test(m)) return avisoBt('El Bluetooth está apagado', '<p>Enciende el <b>Bluetooth</b> del teléfono y vuelve a tocar <b>Conectar</b>.</p>', n + ': ' + m);
   if (n === 'NotFoundError') return avisoBt('No se encontró el escáner', '<p>• Revisa que el Ediag esté enchufado y el contacto puesto (se enciende su luz).</p><p>• Enciende la <b>ubicación</b> (GPS) del teléfono: Android la pide para buscar Bluetooth.</p><p>• En Ajustes → Aplicaciones → Chrome → Permisos, permite <b>Dispositivos cercanos</b> y <b>Ubicación</b>.</p><p>• Si el Ediag está conectado a otra app (la de Ediag), ciérrala.</p>', n + ': ' + m);
@@ -1414,7 +1415,7 @@ async function conectar() {
     dev = d;
     dev.removeEventListener('gattserverdisconnected', alDesconectar);
     dev.addEventListener('gattserverdisconnected', alDesconectar);
-    await abrirGatt(3);
+    await abrirGatt(2);
   } catch (err) {
     if (manualDesc) { estado('Desconectado'); return; }
     logC('!', 'conectar: ' + err.name + ' ' + err.message);
@@ -1440,8 +1441,8 @@ async function abrirVarias(veces) {
 async function abrirUna(d, k) {
   const nom = (d.name || 'escáner') + (k > 1 ? ' (intento ' + k + ')' : '');
   estado('Conectando a ' + nom + '…');
-  logC('*', 'conectando GATT a ' + nom);
-  const server = await conTiempo(d.gatt.connect(), 12000, 'el escáner no contestó al conectar');
+  logC('*', 'conectando GATT a ' + nom);      // el primer plazo es corto; el segundo deja que Android llegue a su propio límite de 30 s, que hay teléfonos lentos para enlazar
+  const server = await conTiempo(d.gatt.connect(), k === 1 ? 15000 : 32000, 'el escáner no contestó al conectar');
   estado('Enlazado, buscando los datos…');
   if (chN) { chN.removeEventListener('characteristicvaluechanged', alNotificar); }   // evita oyentes duplicados (texto doble)
   let n = null, w = null, n2 = null, w2 = null;
