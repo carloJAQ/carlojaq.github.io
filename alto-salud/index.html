@@ -4759,7 +4759,7 @@ function snPintar() {
 // ================= Sonidos de aviso de cambio (generados, sin archivos) =================
 let audioCtx = null;
 function audio() {
-  try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: ['interactive', 0.06, 0.12][+leerAj('snCol') || 0] || 'interactive' }); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) { audioCtx = null; }
+  try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: ['interactive', 0.02, 0.04][+leerAj('snCol') || 0] || 'interactive' }); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) { audioCtx = null; }
   return audioCtx;
 }
 // Una nota con ataque suave y caída natural
