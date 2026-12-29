@@ -32,6 +32,7 @@ const pr = (n, c, det) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n
   pg.on('requestfailed', r => { if (!/openfreemap|eox\.at|elevation-tiles|openstreetmap\.org/.test(r.url())) errs.push('REQ ' + r.failure().errorText + ' ' + r.url().slice(0, 100)); });
   await pg.goto('http://127.0.0.1:' + PUERTO + '/index.html#demo');
   await pg.waitForFunction(() => typeof ng === 'object' && typeof abrirNaveg === 'function', null, { timeout: 30000 });
+  await pg.evaluate(() => { window.ngCielo = () => ng.man ? ng.man.v : 'dia'; window.pedirClima = async () => {}; });      // siempre de día y sin clima: el mapa se oscurece solo de noche
 
   console.log('\n■ el tacómetro analógico');
   const tac = await pg.evaluate(() => {

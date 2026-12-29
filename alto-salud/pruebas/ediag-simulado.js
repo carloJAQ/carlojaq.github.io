@@ -62,7 +62,7 @@
 
   // ---------- estado del ELM ----------
   let fcBS = 0;            // block size del flow control: ATFCSD300600 -> 6, ATFCSD300F00 -> 15, ATFCSD300000 -> 0 (sin límite)
-  let headers = true;
+  let headers = true, espacios = true;
   let ocupado = null;      // timers de la respuesta en curso
   let linea = '';
 
@@ -151,7 +151,7 @@
     E.log.push({ t: performance.now(), c });
     const F = E.falla, lat = () => rnd(E.cfg.latMin, E.cfg.latMax);
     if (F.diag) return responder('Tip: Diag mode', E.cfg.latAT);
-    if (c === 'ATZ') { fcBS = 0; headers = true; return responder('\r\rELM327 v1.4b', 300); }
+    if (c === 'ATZ') { fcBS = 0; headers = true; espacios = true; return responder('\r\rELM327 v1.4b', 300); }
     if (c === 'ATRV') {
       const rpm = E.sim ? E.sim.rpm : 0;
       const v = F.noData ? E.cfg.voltOff : rpm > 1200 ? E.cfg.voltOn : E.cfg.voltRal;
@@ -159,6 +159,7 @@
     }
     if (c === 'ATI') return responder('ELM327 v1.4b', E.cfg.latAT);
     if (c.startsWith('ATFCSD')) { const bs = parseInt(c.slice(8, 10), 16); fcBS = isNaN(bs) ? 0 : bs; return responder('OK', E.cfg.latAT); }   // FC = 30 BS ST
+    if (c === 'ATS0') espacios = false; if (c === 'ATS1') espacios = true;
     if (c === 'ATH1') headers = true; if (c === 'ATH0') headers = false;
     if (c.startsWith('AT')) return responder('OK', E.cfg.latAT);
     if (!/^[0-9A-F]+$/.test(c) || (c.length % 2 && !(c === '21007' && E.cfg.cuenta))) return responder('?', E.cfg.latAT);
@@ -178,7 +179,7 @@
       if (F.saltoSec > 0 && largo) { F.saltoSec--; E.stats.saltos++; fr.splice(4, 1); }   // se pierde la trama 24
       E.enviados.add(((d[35] << 8) | d[36]) + '|' + d[40] + '|' + d[41]);
       E.ultTramas = fr;
-      const txt = (headers ? fr : fr.map(l => l.split(' ').slice(1).join(' '))).join('\r');
+      const txt = (headers ? fr : fr.map(l => l.split(' ').slice(1).join(' '))).map(l => espacios ? l : l.replace(/ /g, '')).join('\r');
       const opc = {};
       if (F.perder > 0 && largo) { F.perder--; E.stats.perdidas++; opc.perderTrozo = F.perderTrozo; }
       let demora = lat(); if (!largo && c !== '21007') opc.espera = 64;   // con BS=6 el ELM espera ATST (64 ms) a la trama que nunca llega
