@@ -1388,6 +1388,7 @@ function sinBluetoothWeb() {
 }
 function errorBt(err) {
   const m = (err && err.message) || '', n = (err && err.name) || '';
+  if (err && err.enlace) return avisoBt('El escáner no contesta', '<p>El teléfono lo ve, pero no logró hablar con él. En este orden:</p><p>1. <b>Cierra la app de Ediag</b> y apaga el Bluetooth de otros celulares o computadores que lo hayan usado: el escáner acepta un solo aparato a la vez.</p><p>2. <b>Desenchúfalo 10 segundos</b>, vuelve a enchufarlo y pon el contacto.</p><p>3. Apaga y enciende el <b>Bluetooth</b> del teléfono.</p><p>4. Quédate al lado del escáner y toca <b>Conectar</b>.</p>', m);
   if (n === 'NotFoundError' && /cancel/i.test(m)) { estado('Sin conexión'); return; }   // el usuario cerró la lista
   if (/adapter|not available|unavailable|apagado|turned off/i.test(m)) return avisoBt('El Bluetooth está apagado', '<p>Enciende el <b>Bluetooth</b> del teléfono y vuelve a tocar <b>Conectar</b>.</p>', n + ': ' + m);
   if (n === 'NotFoundError') return avisoBt('No se encontró el escáner', '<p>• Revisa que el Ediag esté enchufado y el contacto puesto (se enciende su luz).</p><p>• Enciende la <b>ubicación</b> (GPS) del teléfono: Android la pide para buscar Bluetooth.</p><p>• En Ajustes → Aplicaciones → Chrome → Permisos, permite <b>Dispositivos cercanos</b> y <b>Ubicación</b>.</p><p>• Si el Ediag está conectado a otra app (la de Ediag), ciérrala.</p>', n + ': ' + m);
@@ -1401,7 +1402,7 @@ async function conectar() {
   manualDesc = false;
   if (dev) {   // ya elegido antes: reconecta directo, sin volver a mostrar la lista
     reintentos = 0;
-    try { await abrirGatt(); return; } catch (e) { logC('!', 'reconexión directa falló: ' + e.message); dev = null; estado('Toca Conectar para elegir el escáner'); toast('No se pudo reconectar: toca Conectar otra vez para elegir el escáner', 5000); return; }
+    try { await abrirGatt(2); return; } catch (e) { logC('!', 'reconexión directa falló: ' + e.message); dev = null; if (manualDesc) { estado('Desconectado'); return; } estado('No contestó. Toca Conectar'); errorBt(e); return; }
   }
   try {
     estado('Elige el Ediag…');
@@ -1413,24 +1414,39 @@ async function conectar() {
     dev = d;
     dev.removeEventListener('gattserverdisconnected', alDesconectar);
     dev.addEventListener('gattserverdisconnected', alDesconectar);
-    await abrirGatt();
+    await abrirGatt(3);
   } catch (err) {
+    if (manualDesc) { estado('Desconectado'); return; }
     logC('!', 'conectar: ' + err.name + ' ' + err.message);
-    estado(err.name === 'NotFoundError' ? 'Sin conexión' : 'Error: ' + err.message);
+    if (err.enlace) dev = null; estado(err.enlace ? 'No contestó. Toca Conectar' : err.name === 'NotFoundError' ? 'Sin conexión' : 'Error: ' + err.message);
     errorBt(err);
   }
 }
 const UUID_N = '49535343-1e4d-4bd9-ba61-23c647249616', UUID_W = '49535343-8841-43f4-a8d4-ecbe34729bb3';
-async function abrirGatt() {
-  estado('Conectando a ' + (dev.name || 'escáner') + '…');
-  logC('*', 'conectando GATT a ' + (dev.name || '?'));
-  let server;
-  try { server = await conTiempo(dev.gatt.connect(), 12000, 'el escáner no contestó al conectar'); }
-  catch (e) { try { dev.gatt.disconnect(); } catch (_) {} throw e; }
+// Una sola conexión a la vez (dos se pisan y el Bluetooth queda trabado) y ningún paso puede esperar para siempre
+let abriendo = null;
+function abrirGatt(veces = 1) { return abriendo || (abriendo = abrirVarias(veces).finally(() => { abriendo = null; })); }
+async function abrirVarias(veces) {
+  const d = dev;
+  for (let k = 1; ; k++) {
+    try { return await abrirUna(d, k); }
+    catch (e) {
+      logC('!', 'conexión, intento ' + k + ': ' + e.message); try { d.gatt.disconnect(); } catch (_) {}
+      if (k >= veces || manualDesc) { e.enlace = true; throw e; }
+      estado('El escáner no contestó. Pruebo otra vez…'); await sleep(1200 * k); if (manualDesc) { e.enlace = true; throw e; }
+    }
+  }
+}
+async function abrirUna(d, k) {
+  const nom = (d.name || 'escáner') + (k > 1 ? ' (intento ' + k + ')' : '');
+  estado('Conectando a ' + nom + '…');
+  logC('*', 'conectando GATT a ' + nom);
+  const server = await conTiempo(d.gatt.connect(), 12000, 'el escáner no contestó al conectar');
+  estado('Enlazado, buscando los datos…');
   if (chN) { chN.removeEventListener('characteristicvaluechanged', alNotificar); }   // evita oyentes duplicados (texto doble)
   let n = null, w = null, n2 = null, w2 = null;
-  for (const sv of await server.getPrimaryServices()) {
-    for (const c of await sv.getCharacteristics()) {
+  for (const sv of await conTiempo(server.getPrimaryServices(), 9000, 'el escáner no mostró sus servicios')) {
+    for (const c of await conTiempo(sv.getCharacteristics(), 6000, 'el escáner no mostró sus canales')) {
       const p = c.properties;
       if (c.uuid === UUID_N) n = c;
       if (c.uuid === UUID_W) w = c;
@@ -1441,7 +1457,8 @@ async function abrirGatt() {
   chN = n || n2; chW = w || w2;
   if (!chN || !chW) throw new Error('No encontré el canal de datos del escáner');
   chN.addEventListener('characteristicvaluechanged', alNotificar);
-  await chN.startNotifications();
+  await conTiempo(chN.startNotifications(), 6000, 'el escáner no quiso mandar datos');
+  if (!d.gatt.connected) throw new Error('el enlace se cortó');
   rx = ''; pending = null; sucio = false; colaEsc = Promise.resolve();
   conectado = true; viaje.noSolo = false; $('bCon').textContent = 'Conectado'; $('bCon').disabled = true;
   logC('*', 'conectado (' + (chN.uuid || '').slice(4, 8) + '/' + (chW.uuid || '').slice(4, 8) + ')');
@@ -1450,6 +1467,7 @@ async function abrirGatt() {
 }
 let reintentos = 0, reconT = null, manualDesc = false;
 function alDesconectar() {
+  if (abriendo && !conectado && !manualDesc) return;      // se cortó a medio conectar: de eso se encarga el mismo intento
   const estaba = conectado;
   conectado = false; loopId++; chW = null; grabarBajar(); $('mnRec').className = ''; $('mnRec').textContent = '';
   if (estaba && AVM.on) { AVM.on = false; if (AVM.rpm < 1500) eventoVoz('apag'); }

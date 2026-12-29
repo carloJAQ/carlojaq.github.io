@@ -59,3 +59,5 @@ Edificios detectados en fotos satelitales, para que el mapa muestre las casas qu
 - Seguir la mitad de la tendencia es lo que mejor predice la rpm siguiente; más que eso aumenta el error. La inyección y la admisión no anticipan mejor. No subir ese factor "para que se sienta más rápido".
 - Con el sonido encendido la app usa `2100 7` y `ATS0` si el escáner los acepta, y deja la batería y la lectura larga para cuando el motor va parejo.
 - `motores.js` recibe `{ med, edad, sal, dt }`: cuándo midió el motor, cuánto tarda el parlante y cada cuánto llega un dato.
+
+- `conexion.js`: conectar cuando el escáner enlaza y no contesta, dos toques seguidos, y cuando nunca contesta.
