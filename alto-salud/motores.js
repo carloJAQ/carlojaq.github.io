@@ -9,6 +9,9 @@
   const MOTORES = [
     { id: 'l3t', nom: '3 en línea turbo', des: 'Ronco y corto, con soplido', cil: 3, idle: 850, max: 7000, gira: .75, fue: parejo(3, [0], [1.1, 1.9, 1.4]),
       suelto: .10, caida: 3.6, prim: .55, tubo: 2.5, reb: .55, corte: [1035, 3900, .20], res: [[118, 2.2, .9], [330, 2, .7], [980, 1.6, .35]], filo: .55, sucio: 1.5, adm: [210, 2, .25], turbo: { n: 1, desde: 1700, lleno: 3000, demora: .38, tono: 1.1, v: .8, escape: 'soplo' }, pop: .10 },
+    // mismo rango de vueltas del Alto (850 a 6.300): el cambio de levas cae en la rpm de verdad, a las 4.000, donde su motor deja el torque (69 Nm a 3.000) y empieza la potencia (47 HP a 6.000)
+    { id: 'l3v', nom: '3 en línea VTEC', des: 'Aspirado: suave abajo, grita desde las 4.000', cil: 3, idle: 850, max: 6300, gira: .7, fue: parejo(3, [0], [.9, 1.5, 1.15]), peso: [1, .92, 1.06],
+      suelto: .07, caida: 2.7, prim: .62, tubo: 2.2, reb: .6, corte: [1100, 5200, .36], res: [[140, 2.2, .75], [420, 2.3, 1], [1350, 1.9, .6]], filo: .68, sucio: 1.3, adm: [300, 2.4, .95], leva: 4000, brama: 1, grito: .04, pop: .3 },
     { id: 'l5t', nom: '5 en línea turbo', des: 'El canto disparejo de rally', cil: 5, idle: 850, max: 7800, gira: .8, fue: parejo(5, [0], [.8, 2.6, 1.3, 3.1, 1.9]), peso: [1, .8, 1.12, .78, 1.06],
       suelto: .07, caida: 2.7, prim: .7, tubo: 3.0, reb: .62, corte: [1150, 5700, .28], res: [[150, 2.4, .8], [430, 2.3, 1], [1250, 1.7, .55]], filo: .7, sucio: 2, adm: [260, 2, .3], turbo: { n: 1, desde: 2400, lleno: 4000, demora: .6, tono: .9, v: 1, escape: 'aleteo' }, pop: .5 },
     { id: 'l6t', nom: '6 en línea turbo', des: 'Parejo, grita arriba, con aleteo', cil: 6, idle: 900, max: 8200, gira: .8, fue: parejo(6, [0], [.9, 1.5, 1.1, 1.7, 1.2, 1.4]), peso: [1, .93, 1.05, .95, 1.04, .97],
@@ -236,7 +239,7 @@ this.lp = 1 - (1 - this.lp) * (1 - .55 * this.lv); this.dr *= 1 + 1.1 * this.lv;
         }
         if (eng) { for (let k = 0; k < 2; k++) { this.fG[k] += this.rpm / 60 * [9.37, 14.2][k] / sr; this.fG[k] -= Math.floor(this.fG[k]); } c += (Math.sin(6.2832 * this.fG[0]) + .6 * Math.sin(6.2832 * this.fG[1])) * eng * .045 * this.n; }
         const mono = (sal[0] + sal[1]) * .5 + c; this.nivel += (Math.abs(mono) * 1.2 - this.nivel) * this.kn * (this.on ? 1 : 0);
-        const gm = this.g * (m.solo || 1) * (1 + .32 * this.lv) * this.corte1 * this.empuja * (1 + .12 * this.forz) * (1 + .18 * this.sc); let l = (sal[0] * .72 + sal[1] * .28 + c) * gm, r = (sal[1] * .72 + sal[0] * .28 + c) * gm;
+        const gm = this.g * (m.solo || 1) * (1 + (m.grito || .32) * this.lv) * this.corte1 * this.empuja * (1 + .12 * this.forz) * (1 + .18 * this.sc); let l = (sal[0] * .72 + sal[1] * .28 + c) * gm, r = (sal[1] * .72 + sal[0] * .28 + c) * gm;
         // compresor: los lóbulos cortan el aire. Un tono que tiembla, envuelto en el soplido de la admisión
         if (this.scA > .001) {
           const K = m.comp, w = this.rpm * this.vai / 60 * K.vueltas / sr * (1 + .055 * this.scD); this.scF += w; if (this.scF >= 1) this.scF -= 1;
