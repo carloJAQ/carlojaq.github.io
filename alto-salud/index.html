@@ -4608,7 +4608,7 @@ async function snArmar() {
     try {
       if (!ctx.audioWorklet) throw 0;
       await ctx.audioWorklet.addModule('motores.js');
-      const N = SN.nodo = new AudioWorkletNode(ctx, 'motor-alto', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { id: SN.id } }); SN.tipo = 'hilo'; SN.lat = performance.now();
+      const N = SN.nodo = new AudioWorkletNode(ctx, 'motor-alto', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { id: SN.id } }); SN.tipo = 'hilo'; SN.lat = performance.now(); SD.vistos = 0;
       N.port.onmessage = e => { if (SN.nodo === N) { SN.lat = performance.now(); sdHilo(e.data); } }; if (SD.ver) N.port.postMessage({ ver: true }); N.onprocessorerror = () => { if (SN.nodo === N) SN.lat = -1e9; };
     } catch (e) {   // teléfonos antiguos: se calcula en la misma página
       const n = ctx.createScriptProcessor(1024, 0, 2); n.dsp = new MotorDSP(ctx.sampleRate, SN.id);
@@ -4618,6 +4618,12 @@ async function snArmar() {
     SN.nodo.connect(SN.gan);
   }
   return true;
+}
+// Si el teléfono no alcanza a entregar el sonido a tiempo se le da más colchón (unos milisegundos más de atraso, a cambio de que no se trabe), y se acuerda
+async function snColchon() {
+  const c = +leerAj('snCol') || 0; SD.tc = []; if (c >= 2 || !SN.on || SN.vig) return; SN.vig = true; guardarAj('snCol', String(c + 1)); logC('*', 'sonido: se trababa, colchón ' + (c + 1));
+  try { const v = audioCtx; try { SN.nodo.disconnect(); if (SN.tipo === 'hilo') SN.nodo.port.postMessage({ fin: true }); } catch (e) {} SN.nodo = null; audioCtx = null; SD.vistos = 0; try { v.close(); } catch (e) {} await snArmar(); if (SN.on) { snVolumen(); snMandar(SN.modo === 'auto' && SN.e && SN.rpm > 0 ? SN.e : { rpm: SN.rpm, gas: SN.gas, on: SN.rpm > 0 }); } } catch (e) {}
+  SN.vig = false;
 }
 function snVolumen() {
   if (!SN.gan) return; const v = aj('snVol') / 100, baja = performance.now() < SN.baja, q = SN.on ? v * v * (baja ? 0.18 : 1) : 0;
@@ -4673,19 +4679,19 @@ function snTic() {
     } else if (S.pie && S.g < 0.97) { const va = m.idle + ran * Math.pow(S.g, 1.15); S.rpm += clamp((va - S.rpm) / (ran * 0.12), -1, 1) * ran / m.gira * (va > S.rpm ? S.g * 0.9 + 0.1 : 0.7) * dt; }
     else if (S.pie) { S.rpm += ran / m.gira * (0.45 + 0.55 * Math.min(1, (S.rpm - m.idle) / ran * 3)) * dt; if (S.rpm >= m.max) { S.rpm = m.max; corta = true; } }
     else S.rpm += (m.idle - S.rpm) * (1 - Math.exp(-dt / (m.gira * 1.3)));
-    sdDato(S.rpm, gas, a); snMandar({ rpm: S.rpm, gas, on: true, corta, en: 0.03, enG: 0.008, mar: S.pas ? (S.pas.f === 'cambio' ? 0 : S.pas.g + 1) : 3 });
+    sdDato(S.rpm, gas, a); S.dt = (S.dt || 0.033) * 0.8 + dt * 0.2; snMandar({ rpm: S.rpm, gas, on: true, corta, med: true, fe: 1, edad: 0, dt: S.dt * 1.5, mar: S.pas ? (S.pas.f === 'cambio' ? 0 : S.pas.g + 1) : 3 });
   } else if (!snConAuto()) { if (SN.rpm) snMandar({ rpm: 0, gas: 0, on: false }); }
   if (a - SN.ult > 90) { SN.ult = a; snVolumen(); if (a - (SN.tv || 0) > 1000) { SN.tv = a; snVigilar(); } if (vista === 'sonidos') snAguja(); }
   sdPinta(a);
 }
 // ---- Diagnóstico: lo que mandó el escáner contra lo que de verdad está sonando ----
-const SD = { ver: false, dat: [], son: [], rearmes: 0, cortes: 0, ult: 0, base: null, act: null };
+const SD = { ver: false, dat: [], son: [], rearmes: 0, cortes: 0, vistos: 0, tc: [], ult: 0, act: null };
 const sdAlto = r => { const m = snM(); return SN.modo === 'probar' || ($('snEsc').value === 'igual' && m.max > 5000) ? r : 850 + (r - m.idle) / (m.max - m.idle) * 5450; };      // de vuelta a rpm del Alto, para compararlas
 function sdDato(rpm, gas, t) { if (!SD.ver) return; SD.dat.push([t, rpm, gas]); if (SD.dat.length > 2400) SD.dat.shift(); }
 function sdHilo(e) {
   if (!e || e.rpm == null) return; const a = performance.now(); SD.act = e;
-  // si el reloj del audio se queda atrás del reloj de verdad, hubo un corte
-  const dif = a / 1000 - e.seg; if (SD.base == null || dif < SD.base || dif > SD.base + 3) SD.base = dif; else if (dif > SD.base + 0.12) { SD.cortes++; SD.base = dif; }
+  if (e.cortes > SD.vistos) { SD.cortes += e.cortes - SD.vistos; SD.tc.push(a); } SD.vistos = e.cortes || 0;
+  SD.tc = SD.tc.filter(t => a - t < 20000); if (SD.tc.length >= 3) snColchon();
   if (SD.ver) { SD.son.push([a, sdAlto(e.rpm), e.gas]); if (SD.son.length > 1800) SD.son.shift(); }
 }
 function sdLat() { const au = SN.modo === 'auto', viaje = au ? (SN.edad || 0) * 1000 : 0, espera = au ? SN.dt * 500 : 17, calc = 14, sale = snSalida() * 1000; return { viaje, espera, calc, sale, total: viaje + espera + calc + sale }; }
@@ -4706,7 +4712,7 @@ function sdPinta(a) {
   $('sdDatos').innerHTML = F.map(f => '<div><small>' + f[0] + '</small><b>' + f[1] + '</b></div>').join('');
   pon('sdDice', !au ? 'Con el pedal de prueba no hay escáner: esto es lo más rápido que puede reaccionar tu teléfono.' : !vivoD ? 'Conecta el escáner y enciende el sonido para medir.' : 'El límite es el escáner: tarda ' + ms(SN.dt * 1000) + ' entre un dato y el siguiente, y lo que hace el motor en ese rato no se puede saber. La radio por Bluetooth suma otro atraso que el teléfono no siempre informa.');
 }
-function sdVer(v) { SD.ver = v; SD.dat = []; SD.son = []; SD.cortes = 0; SD.base = null; if (SN.nodo && SN.tipo === 'hilo') SN.nodo.port.postMessage({ ver: v }); }
+function sdVer(v) { SD.ver = v; SD.dat = []; SD.son = []; SD.cortes = 0; if (SN.nodo && SN.tipo === 'hilo') SN.nodo.port.postMessage({ ver: v }); }
 $('sdCaja').addEventListener('toggle', () => sdVer($('sdCaja').open));
 $('sdCopia').onclick = async () => {
   const a = performance.now(), L = sdLat(), f = P => P.filter(p => a - p[0] < 60000).map(p => ((p[0] - a) / 1000).toFixed(2) + ';' + Math.round(p[1]) + ';' + Math.round(p[2] * 100)).join('\n');
@@ -4753,7 +4759,7 @@ function snPintar() {
 // ================= Sonidos de aviso de cambio (generados, sin archivos) =================
 let audioCtx = null;
 function audio() {
-  try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) { audioCtx = null; }
+  try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: ['interactive', 0.02, 0.04][+leerAj('snCol') || 0] || 'interactive' }); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) { audioCtx = null; }
   return audioCtx;
 }
 // Una nota con ataque suave y caída natural
