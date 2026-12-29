@@ -187,7 +187,7 @@
   P.prender = () => { const E = window.escena3d; if (P.activo || !E || !E.listo || E.muerta || !E.prestar) return P.activo; prest = E.prestar(); ren = prest.ren; auto = prest.auto; try { if (!esc) armar(); } catch (e) { P.error = String(e); E.devolver(); return false; }
     const c = ren.domElement; c.classList.add('paisaje'); $('ngMapa').after(c); S.coche.add(auto); ren.shadowMap.type = T.PCFSoftShadowMap; P.activo = true; W = 0; P.lento = 33; P.nL = 0; S.clave = ''; P.t0 = 0; return true; };
   P.apagar = () => { if (!P.activo) return; P.activo = false; ren.shadowMap.enabled = false; ren.domElement.classList.remove('paisaje'); ren.toneMappingExposure = 1.05; window.escena3d.devolver(); };
-  function medir(w, h) { const pr = Math.min(NIVEL[P.nivel][0], devicePixelRatio || 1); if (w === W && h === H && ren.getPixelRatio() === pr) return; W = w; H = h; ren.setPixelRatio(pr); ren.setSize(w, h, false); cam.aspect = w / h; P.sucio = true; }
+  function medir(w, h) { const pr = Math.min(NIVEL[P.nivel][0], devicePixelRatio || 1); if (w === W && h === H && ren.getPixelRatio() === pr) return; W = w; H = h; ren.setPixelRatio(pr); ren.setSize(w, h, false); cam.aspect = w / h; P.tope = w > h ? h : $('ngIzq').offsetTop || h; P.sucio = true; }
   const giro = (a, b) => ((b - a + 540) % 360) - 180;
   // El GPS cae a unos metros de la calle: el auto se arrima a su pista
   function pista(x, z, r) { let m = [14 * 14], f = Math.sin(r * RAD), g = -Math.cos(r * RAD); for (const v of datos ? datos.vias : []) for (let i = 1; i < v.p.length; i++) { const A = v.p[i - 1], B = v.p[i], ux = B[0] - A[0], uz = B[1] - A[1], l = ux * ux + uz * uz; if (!l) continue; const t = lim(((x - A[0]) * ux + (z - A[1]) * uz) / l, 0, 1), px = A[0] + ux * t, pz = A[1] + uz * t, L = Math.sqrt(l), c = (ux * f + uz * g) / L; if (Math.abs(c) < .7) continue; const d = (x - px) ** 2 + (z - pz) ** 2 + (1 - Math.abs(c)) * 60; if (d < m[0]) { const s = c < 0 ? -1 : 1, k = v.uno ? 0 : v.an / 4; m = [d, px - uz / L * s * k, pz + ux / L * s * k, Math.atan2(ux * s, -uz * s) / RAD, v]; } } return m.length > 1 ? m : null; }
@@ -207,7 +207,9 @@
     // auto
     prest.rodar(v, dt); S.coche.position.set(x, 0, z); S.coche.rotation.y = (90 - P.yaw - dobla) * RAD; const tr = rip ? Math.min(1, v / 50) : .15 * Math.min(1, v / 90); auto.position.y = (azar(Math.floor(a / 45), 1, 2) - .5) * .022 * tr; auto.rotation.z = (azar(Math.floor(a / 60), 2, 2) - .5) * .008 * tr;
     // cámara
-    const r = (P.yaw + P.az) * RAD, fx = Math.sin(r), fz = -Math.cos(r), an = w > h; cam.fov = an ? 40 : 54; cam.position.set(x - fx * P.d, P.h, z - fz * P.d); cam.lookAt(x + fx * 5, an ? .9 : .35, z + fz * 5); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const r = (P.yaw + P.az) * RAD, fx = Math.sin(r), fz = -Math.cos(r), an = w > h; cam.fov = an ? 40 : 54; cam.position.set(x - fx * P.d, P.h, z - fz * P.d); cam.lookAt(x + fx * 5, an ? .9 : .35, z + fz * 5); cam.clearViewOffset(); cam.updateMatrixWorld();
+    // que los cuadros de abajo no tapen el auto: la imagen se sube lo que falte
+    let ab = 0; for (const [i, j] of [[-1.800, -.75], [-1.800, .75], [1.800, -.75], [1.800, .75]]) { const y = P.yaw * RAD, q = new T.Vector3(x + Math.sin(y) * i + Math.cos(y) * j, 0, z - Math.cos(y) * i + Math.sin(y) * j).project(cam); ab = Math.max(ab, (1 - q.y) / 2 * h); } P.sube = lim(ab + 14 - P.tope, 0, h * .3); if (P.sube) cam.setViewOffset(w, h, 0, P.sube, w, h); P.abajo = ab - P.sube;
     S.cielo.position.set(cam.position.x, 0, cam.position.z); S.cerros.position.copy(S.cielo.position); S.suelo.position.set(x, 0, z);
     const cx = x + fx * 20, cz = z + fz * 20, g = 76 / 1024; S.sol.target.position.set(Math.round(cx / g) * g, 0, Math.round(cz / g) * g); S.sol.position.copy(S.sol.target.position).addScaledVector(S.dir, 95); U.uSolV.value.copy(S.dir).transformDirection(cam.matrixWorldInverse);
     const N = NIVEL[P.nivel], som = !!N[1] && S.sol.intensity > .7; if (ren.shadowMap.enabled !== som || S.sol.castShadow !== som) { ren.shadowMap.enabled = S.sol.castShadow = som; esc.traverse(o => { if (o.material && !Array.isArray(o.material)) o.material.needsUpdate = true; }); }
@@ -221,7 +223,7 @@
   // El agua refleja lo que hay al frente: se mira la escena desde abajo, como en un espejo. Solo si hay agua cerca
   function espejo(x, z, N) {
     let hay = false; if (P.nivel < 2 && datos) for (const o of datos.agua) { for (const q of o.a[0]) if (Math.hypot(q[0] - x, q[1] - z) < 170) { hay = true; break; } if (hay) break; }
-    U.uHay.value = hay ? 1 : 0; if (!hay) return; const c = S.cam2, v = new T.Vector3(); cam.getWorldDirection(v); c.copy(cam, false); c.position.y *= -1; c.lookAt(c.position.x + v.x, c.position.y - v.y, c.position.z + v.z); c.updateMatrixWorld();
+    U.uHay.value = hay ? 1 : 0; if (!hay) return; const c = S.cam2, v = new T.Vector3(); cam.getWorldDirection(v); c.copy(cam, false); if (P.sube) c.setViewOffset(W, H, 0, -P.sube, W, H); else c.clearViewOffset(); c.position.y *= -1; c.lookAt(c.position.x + v.x, c.position.y - v.y, c.position.z + v.z); c.updateMatrixWorld();
     const oc = [S.suelo, S.zonas, S.agua, S.berma, S.ripio, S.pav, S.ruta, S.som, S.pasto, S.polvo, S.lluvia], a = oc.map(o => o.visible), so = ren.shadowMap.autoUpdate; oc.forEach(o => { o.visible = false; }); ren.shadowMap.autoUpdate = false; const pr = ren.getPixelRatio(); U.uTam.value.set(Math.floor(W * pr), Math.floor(H * pr));
     ren.setRenderTarget(S.esp); ren.clear(); ren.render(esc, c); ren.setRenderTarget(null); ren.shadowMap.autoUpdate = so; oc.forEach((o, i) => { o.visible = a[i]; });
   }
