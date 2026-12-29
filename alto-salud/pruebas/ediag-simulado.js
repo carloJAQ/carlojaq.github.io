@@ -77,7 +77,7 @@
     async connect() {
       await new Promise(r => setTimeout(r, 80));
       if (performance.now() < disponibleDesde) throw Object.assign(new Error('Connection attempt failed.'), { name: 'NetworkError' });
-      this.connected = true; E.stats.conexiones++;
+      E.stats.intentos = (E.stats.intentos || 0) + 1; this.connected = true; E.stats.conexiones++;
       return servidor();
     },
     disconnect() { cortar(); }
@@ -103,7 +103,7 @@
     w.writeValue = async d => recibir(d);
     chN = n; chW = w;
     const sv = { uuid: '49535343-fe7d-4ae5-8fa9-9fafd205e455', getCharacteristics: async () => [n, w] };
-    return { connected: true, device: dev, getPrimaryServices: async () => [sv], getPrimaryService: async () => sv };
+    return { connected: true, device: dev, getPrimaryServices: async () => { if (E.falla.mudoGatt > 0) { E.falla.mudoGatt--; await new Promise(() => {}); } return [sv]; }, getPrimaryService: async () => sv };
   }
 
   // notificación BLE (máx 20 bytes)
