@@ -329,7 +329,7 @@ const RES = (() => {   // números del viaje que no dependen del plan
     if (p.rpm > 0) { rpmS += p.rpm * dt; rpmT += dt; } if (tt > 0) gT[p.g >= 1 && p.g <= 5 ? p.g : 0] += tt; });
   if (V.movT > 30) { mov = V.movT; cut = V.cutT || 0; if (V.ralT != null) ral = V.ralT; }
   const load = pts.filter(p => p.load != null && p.tt > 0);
-  return { mov, ral, cut, rpm: rpmT ? rpmS / rpmT : null, gT, ect: mm('ect'), volt: mm('volt'), load: load.length ? load.reduce((a, p) => a + p.load * p.tt, 0) / load.reduce((a, p) => a + p.tt, 0) : null };
+  return { mov, ral, cut, rpm: rpmT ? rpmS / rpmT : null, gT, ect: mm('ect'), hp: mm('hp'), nm: mm('nm'), volt: mm('volt'), load: load.length ? load.reduce((a, p) => a + p.load * p.tt, 0) / load.reduce((a, p) => a + p.tt, 0) : null };
 })();
 function resumen() {
   const R = RES, kml = totKm / totL, ah = Math.max(0, totL - PL.Lcal), dmin = Math.round((PL.tot - tReal) / 60), tot = R.mov + R.ral;
@@ -345,6 +345,7 @@ function resumen() {
     + k('RPM media', R.rpm ? Math.round(R.rpm).toLocaleString('es-CL') : '–', '', 'motor encendido')
     + k('En ralentí', tot > 30 ? pct(R.ral / tot) : '–', '', tot > 30 ? 'detenido ' + Math.round(R.ral / 60) + ' min' : '')
     + k('Sin inyectar', R.mov > 30 ? pct(R.cut / R.mov) : '–', '', 'al soltar, andando')
+    + (R.hp ? k('Potencia máx.', Math.round((VIAJE || {}).hpM || R.hp[1]), 'HP', 'de fábrica 47') + k('Torque máx.', Math.round((VIAJE || {}).nmM || R.nm[1]), 'Nm', 'de fábrica 69') : '')
     + `</div><label class="precio">Bencina 93: $ <input id="inPrecio" type="number" inputmode="numeric" min="100" step="10" value="${PRECIO}"> por litro</label>`;
   const gs = R.gT.reduce((a, b) => a + b, 0);
   if (gs > 60) { const mx = Math.max(...R.gT);
@@ -1062,7 +1063,7 @@ function hud(e, g) {
     + `${c1('km/L ahora', kmlA, colA)}${c1('L/100 km ahora', enCorte ? '0' : nn(a.l100, 1))}${c('km/L viaje', kmLt, kmLp)}</div>`;
   if (hudMas) $('hudMas').innerHTML = `<div class="fila">${c1('L/h ahora', nn(a.lh, 2))}${c1('Sin inyectar', pCut, CUT)}${c('RPM tú / plan', Math.round(p.rpm).toLocaleString('es-CL'), gp ? Math.round(vp * REL[gp]).toLocaleString('es-CL') : '–')}`
     + `${c('Km', fmt(e.km, 1), fmt(g.km, 1))}${c('Litros', fmt(Lt, 2), fmt(Lp, 2))}${c1('Tiempo', Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0'))}`
-    + (HAY.load ? c1('Carga motor', nn(p.load, 0, '%')) : '') + (HAY.map ? c1('Admisión', nn(p.map, 0, 'kPa')) : '') + (p.temp ? c1('Temp. motor', nn(p.temp, 0, '°C')) : '') + (HAY.volt ? c1('Batería', nn(p.volt, 1, 'V')) : '') + '</div>';
+    + (p.hp != null ? c1('Potencia', nn(p.hp, 0, 'HP')) + c1('Torque', nn(p.nm, 0, 'Nm')) : '') + (HAY.load ? c1('Carga motor', nn(p.load, 0, '%')) : '') + (HAY.map ? c1('Admisión', nn(p.map, 0, 'kPa')) : '') + (p.temp ? c1('Temp. motor', nn(p.temp, 0, '°C')) : '') + (HAY.volt ? c1('Batería', nn(p.volt, 1, 'V')) : '') + '</div>';
   $('consejo').textContent = '💡 ' + consejo(sg);
 }
 function ir(tt, mover) {
