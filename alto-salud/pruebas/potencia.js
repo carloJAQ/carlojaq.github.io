@@ -33,8 +33,8 @@ const srv = http.createServer((q, r) => { const f = path.join(raiz, decodeURICom
   await pg.evaluate(() => irA('ruta')); await pg.waitForTimeout(700);
   const ver = id => pg.evaluate(async id => { verViaje((await DB.todos('viajes')).find(v => v.id === id)); await new Promise(r => setTimeout(r, 500)); const c = $('cFz'), D = datosViaje((await DB.todos('viajes')).find(v => v.id === id)); return { txt: $('mapaDet').innerText, gr: !!c && c.getContext('2d').getImageData(0, 0, c.width, c.height).data.some(x => x > 200), hp: D.puntos[10].potencia_hp, nm: D.puntos[10].torque_nm }; }, id);
   const n = await ver(ids[0]), o = await ver(ids[1]);
-  pr('el viaje guardado muestra máximos y gráfico', /31 HP/.test(n.txt) && /58 Nm/.test(n.txt) && n.gr); await pg.evaluate(() => $('cFz').scrollIntoView({ block: 'center' })); await foto('4-viaje');
-  pr('los viajes antiguos también, calculados', /\d+ HP/.test(o.txt) && o.gr && Math.abs(o.hp - n.hp) < .2 && o.nm > 0, o.hp + ' HP · ' + o.nm + ' Nm');
+  pr('el viaje guardado muestra máximos y gráfico', /31\s*HP/.test(n.txt) && /58\s*Nm/.test(n.txt) && n.gr); await pg.evaluate(() => $('cFz').scrollIntoView({ block: 'center' })); await foto('4-viaje');
+  pr('los viajes antiguos también, calculados', /\d+\s*HP/.test(o.txt) && o.gr && Math.abs(o.hp - n.hp) < .2 && o.nm > 0, o.hp + ' HP · ' + o.nm + ' Nm');
   // grabación: fecha del viaje en el nombre y en cada fila; el REC lleva a la lista
   await pg.evaluate(async () => { clearInterval(__iv); irA('inicio'); await grabarBajar(); }); await pg.waitForTimeout(400); await pg.click('#mnRec'); await pg.waitForTimeout(1300);
   pr('tocar REC abre la lista de grabaciones', await pg.evaluate(() => { const r = $('grCaja').getBoundingClientRect(); return vista === 'ruta' && r.top < innerHeight - 60 && r.bottom > 0; }));
