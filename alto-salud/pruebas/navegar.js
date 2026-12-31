@@ -11,6 +11,7 @@ const srv = http.createServer((q, r) => {
   r.writeHead(200, { 'Content-Type': TIPO[path.extname(f)] || 'application/octet-stream' });
   fs.createReadStream(f).pipe(r);
 });
+const cap = (process.argv.find(a => a.startsWith('--capturas=')) || '').slice(11);
 let ok = 0, mal = 0;
 const pr = (n, c, det) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n + (det ? '  — ' + det : '')); c ? ok++ : mal++; };
 
@@ -217,12 +218,16 @@ const pr = (n, c, det) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n
   pr('la bencina sale en litros (50 % del medidor son 13 L)', /^13$/.test(mov.fuel), mov.fuel + ' L');
   for (const [w, h] of [[412, 915], [360, 640], [915, 412], [740, 360]]) {
     await pg.setViewportSize({ width: w, height: h }); await pg.waitForTimeout(400);
-    const c = await pg.evaluate(() => { const k = ['ngBusca', 'ngVbox', 'ngFichas', 'ngPie', 'ngBotones', 'ngSalir', 'ngEsc', 'ngAtr'].map(i => [i, (i === 'ngAtr' ? document.querySelector('.maplibregl-ctrl-attrib') : $(i)).getBoundingClientRect()]).filter(x => x[1].width), mal = [], L = $('naveg').getBoundingClientRect();
+    const c = await pg.evaluate(() => { $('ngPildora').classList.add('on'); const k = ['ngBusca', 'ngVbox', 'ngFichas', 'ngPie', 'ngBotones', 'ngSalir', 'ngEsc', 'ngAtr', 'ngPildora'].map(i => [i, (i === 'ngAtr' ? document.querySelector('.maplibregl-ctrl-attrib') : $(i)).getBoundingClientRect()]).filter(x => x[1].width), mal = [], L = $('naveg').getBoundingClientRect();
       k.forEach(([a, r], i) => { if (r.left < -1 || r.right > L.right + 1 || r.top < -1 || r.bottom > L.bottom + 1) mal.push(a + ' fuera'); k.slice(i + 1).forEach(([b, q]) => { if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) mal.push(a + '+' + b); }); });
       document.querySelectorAll('#ngPie .n,#ngFichas .n,#ngVbox .n').forEach(e => { if (e.offsetWidth && e.scrollWidth > e.offsetWidth + 1) mal.push('corta ' + e.textContent); });
       return { mal, nav: innerWidth > innerHeight || $('nav').getBoundingClientRect().top >= L.bottom - 1 }; });
+    if (cap) { await pg.evaluate(() => { cur = { v: 72, rpm: 3100, g: 4, fuel: 50, ect: 88, lh: 4, hp: 27.2, nm: 62, t: performance.now() }; ngNumeros(); }); await pg.screenshot({ path: path.join(cap, 'mapa-' + w + '.png') }); }
     pr('nada se tapa en ' + w + '×' + h, !c.mal.length && c.nav, c.mal.join(', '));
   }
+
+  const fz = await pg.evaluate(() => { cur = { v: 40, rpm: 3000, g: 3, fuel: 50, ect: 88, lh: 2, hp: 23.5, nm: 56, t: performance.now() }; ngNumeros(); const a = [$('ngHp').textContent, $('ngNm').textContent, $('ngHpB').style.width], r = $('ngFz').getBoundingClientRect(), q = $('ngVbox').getBoundingClientRect(); cur = null; ngNumeros(); return { a, d: r.height > 0 && r.bottom <= q.bottom, b: [$('ngHp').textContent, $('ngHpB').style.width] }; });
+  pr('potencia y torque con su rayita, en el cuadro de la velocidad', fz.a.join() === '24,56,50%' && fz.d, fz.a.join(' · ')); pr('sin escáner no inventa potencia', fz.b[0] === '–' && parseFloat(fz.b[1]) === 0);
 
   console.log('\n■ las vueltas en barra (lo elegido)');
   const bar = await pg.evaluate(() => {

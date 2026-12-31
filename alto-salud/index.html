@@ -304,6 +304,9 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 #ngTacho{align-self:flex-start;width:104px;height:104px;border-radius:50%}#ngTacho svg{display:block;width:100%;height:100%}
 #naveg.rpm-arco #ngTacho{height:64px;border-radius:16px}#naveg.rpm-barra #ngTacho{display:none}
 #ngRpmBarra{display:none;margin-top:12px}#naveg.rpm-barra #ngRpmBarra{display:block}#ngRpmBarra svg{display:block;width:100%;height:auto}
+#ngFz{margin-top:9px;font-variant-numeric:tabular-nums}#ngFz b{display:flex;justify-content:space-between;font-size:20px;line-height:1.1;white-space:nowrap}#ngFz u{text-decoration:none;font-size:13px;font-weight:600;color:var(--ink2);margin-left:3px}
+.rayita{display:block;height:7px;margin-top:5px;border-radius:4px;background:rgba(128,138,146,.3);overflow:hidden}.rayita>i{display:block;height:100%;width:0;border-radius:4px;background:var(--ok);transition:width .2s linear}
+.fzDos{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:10px 0;font-variant-numeric:tabular-nums}.fzDos small{display:block;font-size:13px;color:var(--ink2)}.fzDos b{font-size:26px;line-height:1.15}.fzDos u{text-decoration:none;font-size:14px;font-weight:600;color:var(--ink2);margin-left:3px}
 #ngFichas{display:none;grid-template-columns:1fr 1fr;gap:8px}
 #naveg .f{padding:7px 13px 9px}#naveg .f .n{font-size:20px;font-weight:700;line-height:1.1;margin-top:2px;white-space:nowrap}
 #ngPie{position:absolute;z-index:4;right:12px;bottom:34px;width:calc(46% - 17px);padding:11px 14px 12px}
@@ -315,7 +318,7 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
 #ngBotones button,#ngSalir{width:50px;height:50px;padding:0;border-radius:15px;border:1px solid var(--line);background:rgba(48,51,53,.94);color:#fff;font:700 13px/1 system-ui,Roboto,sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer}
 #ngBotones svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#ngBotones button.on{background:#f5f8f5;color:#182024}
 #ngSalir{position:absolute;z-index:6;left:12px;bottom:12px;display:none;font-size:19px}
-#ngPildora{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:264px;display:none;align-items:center;gap:10px;height:52px;padding:0 24px;border:0;border-radius:26px;background:#3d87a9;color:#fff;font:700 17px system-ui,Roboto,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35)}#ngPildora.on{display:flex}
+#ngPildora{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:300px;display:none;align-items:center;gap:10px;height:52px;padding:0 24px;border:0;border-radius:26px;background:#3d87a9;color:#fff;font:700 17px system-ui,Roboto,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.35)}#ngPildora.on{display:flex}
 #ngPildora svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linejoin:round}
 #ngMenu{position:absolute;z-index:9;right:70px;top:calc(258px + env(safe-area-inset-top));display:none;background:#f5f8f5;color:#182024;border-radius:16px;overflow:hidden;box-shadow:0 3px 14px rgba(0,0,0,.4)}#ngMenu.on{display:block}
 #ngCamP{position:absolute;z-index:9;right:70px;top:calc(138px + env(safe-area-inset-top));display:none;width:236px;background:#f5f8f5;color:#182024;border-radius:16px;padding:10px;box-shadow:0 3px 14px rgba(0,0,0,.4)}#ngCamP.on{display:block}
@@ -334,8 +337,9 @@ nav button{flex-basis:42px;min-width:42px}nav button b{width:40px}
   #ngTacho{width:88px;height:88px}#ngFichas{display:grid;gap:7px}#naveg .f{padding:5px 12px 7px}#naveg .f .n{font-size:18px}#naveg .lab{font-size:12.5px}
   #ngPie{right:calc(12px + env(safe-area-inset-right));top:12px;bottom:auto;width:246px;padding:9px 13px 11px}#ngPie .fila{grid-template-columns:1fr 1fr;row-gap:12px}#ngPie .solo-h{display:block}#ngPie .solo-v{display:none}#ngPie .anillo{right:28px;bottom:8px}
   #ngBotones{top:auto;right:calc(12px + env(safe-area-inset-right));bottom:34px;flex-direction:row}#ngMenu{top:auto;right:calc(12px + env(safe-area-inset-right));bottom:92px}
-  #ngCamP{top:auto;right:calc(12px + env(safe-area-inset-right));bottom:92px}#ngSalir{display:flex;left:calc(12px + env(safe-area-inset-left))}#ngEsc{left:calc(74px + env(safe-area-inset-left));bottom:14px}#ngPildora{bottom:20px;height:48px}
+  #ngCamP{top:auto;right:calc(12px + env(safe-area-inset-right));bottom:92px}#ngSalir{display:flex;left:calc(12px + env(safe-area-inset-left))}#ngEsc{left:calc(74px + env(safe-area-inset-left));bottom:14px}#ngPildora{bottom:20px;height:48px}#ngFz{margin-top:6px}#ngFz b{font-size:17px}
 }
+@media (orientation:landscape) and (max-height:380px){#ngPildora{bottom:94px}#ngIzq{gap:5px}#ngVbox{padding:5px 13px 7px}#ngVbox .n{font-size:32px}#ngRpmBarra{margin-top:5px}#ngFz{margin-top:3px}#ngFz .rayita{height:5px;margin-top:3px}#ngBarra{margin-top:6px}#ngFichas{gap:5px}}
 
 /* ================= Inicio: todo de un vistazo ================= */
 #v-inicio{padding:0}
@@ -812,6 +816,7 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
     <h2>Viaje con GPS</h2>
     <div class="fila"><button class="btn pri" id="bViaje">Iniciar viaje</button><button class="btn" id="bNavegar">Mapa</button><span id="gpsEst" style="font-size:13px;color:var(--ink2);flex:1;min-width:0">GPS apagado</span></div>
     <div class="consejo" id="rutaConsejo" style="margin-top:10px">Inicia un viaje: la app guarda el recorrido junto con lo que gasta el auto en cada tramo.</div>
+    <div id="rutaFz"></div>
     <div class="resumen r6" id="viajeRes"></div>
     <p id="rutaInfo" style="font-size:13px;margin:4px 0"></p>
     <canvas id="cPerfil" height="140"></canvas>
@@ -1065,6 +1070,7 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
       <div class="n"><span id="ngVel">–</span><span class="u">km/h</span></div>
       <div id="ngBarra"><i id="ngBarraMk" style="left:50%"></i></div>
       <div id="ngRpmBarra"></div>
+      <div id="ngFz"><b><span><span id="ngHp">–</span><u>HP</u></span><span><span id="ngNm">–</span><u>Nm</u></span></b><i class="rayita"><i id="ngHpB"></i></i></div>
     </div>
     <div id="ngFichas">
       <div class="f pan"><div class="lab">Gasto</div><div class="n"><span id="ngGasto">–</span><span class="u">L/100</span></div></div>
@@ -1221,7 +1227,7 @@ function irA(v) {
   document.querySelectorAll('canvas').forEach(c => c._w = 0);
   if (vista === 'salud') { pintarSalud(); pintarMezcla(); pvPintar(); }
   if (vista === 'ahorro') { pintarAhorro(); precioEnLinea(false); cgPintar(); }
-  if (vista === 'ruta') { pintarViaje(); listarRutas(); listarViajes(); grabarListar(); }
+  if (vista === 'ruta') { fzRt = -1e4; fzRuta(); pintarViaje(); listarRutas(); listarViajes(); grabarListar(); }
   if (vista === 'acel') { pintarHistorial(); if (ultimoRes && $('cardRes').style.display !== 'none') grafRun(ultimoRes); }
   if (vista === 'bytes') armarBytes();
   if (vista === 'cruce') crPintar();
@@ -1764,6 +1770,12 @@ function fuerzaViaje(v) {
   const T = F.reduce((a, x) => a + (x.p.tt || 0), 0), cal = F.filter(x => !(x.p.ect < 60)), mx = k => cal.reduce((a, x) => Math.max(a, x.f[k]), 0);
   return { hpM: v.hpM || mx('hp'), nmM: v.nmM || mx('nm'), hp: T > 0 ? F.reduce((a, x) => a + x.f.hp * (x.p.tt || 0), 0) / T : null, F };
 }
+// Los dos números con su rayita, para la ficha del viaje
+const fzDos = (hp, nm, t1, t2) => { const c = (n, t, v, u, x, col) => '<div><small>' + t + '</small><b>' + (v == null ? '–' : Math.round(v)) + '<u>' + u + '</u></b><i class="rayita"><i style="width:' + (clamp((v || 0) / x, 0, 1) * 100).toFixed(0) + '%;background:' + col + '"></i></i></div>';
+  return '<div class="fzDos">' + c(0, t1, hp, 'HP', 47, fzColor(hp || 0)) + c(1, t2, nm, 'Nm', 69, 'var(--info)') + '</div>'; };
+let fzRt = 0;
+function fzRuta() { const t = performance.now(); if (vista !== 'ruta' || t - fzRt < 250) return; fzRt = t; const s = cur && t - cur.t < 2500 ? cur : null; $('rutaFz').innerHTML = fzDos(s ? s.hp : null, s ? s.nm : null, 'Potencia ahora', 'Torque ahora'); }
+setInterval(fzRuta, 1000);
 function consumoLh(s) { return s.pw * s.rpm * 3.0e-4 * ((aj('kcal') || 100) / 100); }
 
 function procesar(d, ahora = performance.now()) {
@@ -1791,7 +1803,7 @@ function procesar(d, ahora = performance.now()) {
   prueba.agregar(s);
   arrastre.agregar(s);
   crRefrescar();
-  bnRefrescar();
+  bnRefrescar(); fzRuta();
   bytesAgregar(d, ahora);
   dsAgregar(s, d);
   pintarVivo();
@@ -3345,7 +3357,7 @@ function verViaje(v) {
     if (L > 0.01 && R.pasadas >= 2) { const d = (v.km / v.L) / (km / L) - 1; comp = '<p>Comparado con tu promedio en «' + R.nombre + '»: <b>' + (d >= 0 ? '+' : '') + Math.round(d * 100) + ' %</b> de rendimiento.</p>'; }
   }
   const fz = fuerzaViaje(v);
-  $('mapaDet').innerHTML = '<table>' +
+  $('mapaDet').innerHTML = (fz ? fzDos(fz.hpM, fz.nmM, 'Potencia máxima', 'Torque máximo') : '') + '<table>' +
     '<tr><td>Distancia</td><td>' + v.km.toFixed(1) + ' km</td></tr>' +
     '<tr><td>Tiempo en movimiento</td><td>' + Math.round(v.movT / 60) + ' min</td></tr>' +
     (v.L > 0.01 ? '<tr><td>Bencina</td><td>' + v.L.toFixed(2) + ' L · ' + pesos(v.L * precio) + '</td></tr><tr><td>Rendimiento</td><td><b>' + (v.km / v.L).toFixed(1) + ' km/L</b></td></tr>' : '<tr><td>Bencina</td><td>sin datos del auto</td></tr>') +
@@ -3355,7 +3367,7 @@ function verViaje(v) {
     (v.bruscas != null ? '<tr><td>Acelerones / frenazos</td><td>' + v.bruscas + ' / ' + v.frenadas + '</td></tr><tr><td>Paradas</td><td>' + v.paradas + '</td></tr>' : '') +
     (v.ralT > 30 ? '<tr><td>Detenido en ralentí</td><td>' + Math.round(v.ralT / 60) + ' min' + (v.ralL > 0.005 ? ' · ' + v.ralL.toFixed(2) + ' L (' + pesos(v.ralL * precio) + ')' : '') + '</td></tr>' : '') +
     (v.velCorr ? '<tr><td>Velocímetro vs. GPS</td><td>' + ((v.velCorr - 1) * 100 >= 0 ? '+' : '') + ((v.velCorr - 1) * 100).toFixed(1) + ' %</td></tr>' : '') +
-    (fz ? '<tr><td>Potencia máxima / promedio</td><td><b>' + Math.round(fz.hpM) + ' HP</b> / ' + Math.round(fz.hp || 0) + ' HP</td></tr><tr><td>Torque máximo</td><td><b>' + Math.round(fz.nmM) + ' Nm</b></td></tr>' : '') +
+    (fz ? '<tr><td>Potencia promedio</td><td><b>' + Math.round(fz.hp || 0) + ' HP</b></td></tr>' : '') +
     '</table>' + comp + (fz ? '<h2 style="margin-top:12px">Potencia y torque del viaje</h2><canvas id="cFz" height="150"></canvas><div class="ley"><span style="color:#ff5a4e">Potencia (HP)</span><span style="color:#5ab4ff">Torque (Nm)</span><span style="color:var(--ink3)">De fábrica: 47 HP y 69 Nm</span></div><p style="font-size:12.5px">Calculado con la inyección y las rpm. Es aproximado, y con el motor frío marca de más.</p>' : '') + '<div id="planDet"></div>' +
     (v.L > 0.02 && v.pts && v.pts.length >= 20 ? '<div class="fila" style="margin-top:10px"><button class="btn" id="b3D" style="font-weight:800">🚗 Ver en 3D con el plan óptimo</button></div>' : '') +
     '<h2 style="margin-top:10px">Descargar el viaje</h2><p style="font-size:13px">Cada punto GPS (cada 25 m) con altura, pendiente y todos los datos del auto: velocidad, rpm, marcha, potencia, torque, admisión, temperatura, avance, carga, inyección, L/h, batería, combustible y la velocidad óptima del plan. El GPX los lleva juntos en cada punto.</p>' +
@@ -5656,6 +5668,7 @@ function ngNumeros() {
     const rpm = Math.round(s.rpm / 10) * 10;
     if (rpm !== ng.rpmUlt) { ng.rpmUlt = rpm; ngPintarRpm(s.rpm); }
   } else if (ng.rpmUlt !== -2) { ng.rpmUlt = -2; ngPintarRpm(0); }
+  $('ngHp').textContent = s ? Math.round(s.hp || 0) : '–'; $('ngNm').textContent = s ? Math.round(s.nm || 0) : '–'; $('ngHpB').style.width = s ? clamp((s.hp || 0) / 47, 0, 1) * 100 + '%' : '0'; $('ngHpB').style.background = fzColor(s && s.hp || 0);
   $('ngGasto').textContent = s && s.v > 4 && s.lh > 0 ? ngN(s.lh / s.v * 100, 1) : '–';
   $('ngAgua').innerHTML = (s && s.ect != null ? Math.round(s.ect) : '–') + '<span class="u">°C</span>';
   $('ngAgua').style.color = !s || s.ect == null ? '' : s.ect > 105 ? 'var(--bad)' : s.ect > 98 ? 'var(--warn)' : '';
