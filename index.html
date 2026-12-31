@@ -2839,6 +2839,7 @@ function cruzarAplicaciones(l, ev, todas) {
 if (typeof module !== 'undefined') module.exports = CAL;
 
 </script>
+<script src="agroclima/js/clave.js"></script>
 <script>
 // ================= APP AgroClima LP =================
 const SB_URL_DEF = 'https://gdrnstimuliiyxsmvujq.supabase.co';
@@ -2894,10 +2895,10 @@ function estadoNube(estado, txt) {
 async function sb(method, path, body, prefer) {
   if (!nubeLista()) throw new Error('Falta configurar la nube (Ajustes).');
   const r = await fetch(SB.url.replace(/\/$/, '') + '/rest/v1/' + path, {
-    method, headers: Object.assign({ apikey: SB.key, 'Content-Type': 'application/json', Prefer: prefer || '' }, SB.key.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + SB.key }),
+    method, headers: Object.assign({ apikey: SB.key, 'Content-Type': 'application/json', Prefer: prefer || '' }, LPClave.cabecera(), SB.key.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + SB.key }),
     body: body ? JSON.stringify(body) : undefined
   });
-  if (!r.ok) { const t = await r.text(); throw new Error(`Nube ${r.status}: ${t.slice(0, 200)}`); }
+  if (!r.ok) { const t = await r.text(); if (LPClave.rechazada(t)) throw new Error('Falta la clave de equipo'); throw new Error(`Nube ${r.status}: ${t.slice(0, 200)}`); }
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
 const limpio = o => { const x = {}; for (const k in o) if (k[0] !== '_') x[k] = o[k] === '' ? null : o[k]; return x; };
@@ -2931,7 +2932,7 @@ async function sincronizar(silencio) {
     if (fallas.length) { estadoNube('pend', 'Nube parcial'); if (!silencio) toast('No se pudo sincronizar ' + fallas.join(', ') + ': falta correr el SQL nuevo en Supabase.', 5000); }
     else { estadoNube('ok', 'En la nube'); if (!silencio) toast('Sincronizado con la nube'); }
   } catch (e) {
-    guardarDB(); estadoNube('err', 'Sin conexión'); if (!silencio) toast(e.message, 4000);
+    guardarDB(); estadoNube('err', /clave de equipo/.test(e.message) ? 'Falta la clave' : 'Sin conexión'); if (!silencio) toast(e.message, 4000);
   } finally { sincronizando = false; }
 }
 function guardarRegistro(col, obj) {
@@ -6013,6 +6014,8 @@ sincronizar(true).then(() => { if (ir._act && ir._act.fn === vInicio && DB.lotes
 if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.abrir === 'hoy') ir(vHoy, 'Hoy', true); if (e.data && e.data.abrir === 'mensajes') ir(vMensajes, 'Mensajes', true); });
 if (location.hash === '#mensajes') { history.replaceState(null, '', location.pathname); pila = [{ fn: vInicio, titulo: 'AgroClima LP' }]; ir._act = { fn: vMensajes, titulo: 'Mensajes' }; $('#titulo').textContent = 'Mensajes'; $('#btnAtras').style.display = ''; vMensajes(); }
 window.addEventListener('online', () => sincronizar(true));
+$('#estadoNube').onclick = () => { if (!LPClave.tiene()) LPClave.pedir(); };
+LPClave.iniciar(() => sincronizar());
 
 </script>
 </body>
