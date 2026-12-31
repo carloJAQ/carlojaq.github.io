@@ -1562,6 +1562,15 @@ function enCola(fn) {
 const INIT = ['ATZ', 'ATE0', 'ATL0', 'ATS1', 'ATH1', 'ATCAF1', 'ATSP6', 'ATSH7E0', 'ATFCSH7E0', 'ATFCSD300600', 'ATFCSM1', 'ATAT0', 'ATST10'];
 const MSG_DIAG = 'El escáner quedó en modo Ediag: desenchúfalo 10 s, enchúfalo y vuelve a conectar';
 const MSG_MUDO = 'El escáner no contesta: desenchúfalo 10 s y vuelve a enchufarlo';
+// La lectura larga trae la bencina, el sensor de oxígeno y el flujo de aire. Si falla, se espera y se vuelve a pedir (45 s, 90 s, 3 min, 5 min…):
+// antes no se pedía más hasta reabrir la app, y el 31-12 la bencina quedó pegada en 9 % mientras se cargaba. Si nunca ha contestado, a la tercera se deja.
+const LG = { base: 45000, hasta: 0, malas: 0, sirve: false };
+const largoToca = () => performance.now() >= LG.hasta;
+function largoReinicia(sirve) { LG.hasta = 0; LG.malas = 0; LG.sirve = !!sirve; }
+function largoFallo() {
+  LG.malas++; const seg = !LG.sirve && LG.malas >= 3 ? Infinity : Math.min(LG.base * 2 ** (LG.malas - 1), 300000); LG.hasta = performance.now() + seg;
+  logC('!', 'falló la lectura larga: ' + (seg === Infinity ? 'este escáner no la da, no la pido más' : 'la pido de nuevo en ' + Math.round(seg / 1000) + ' s'));
+}
 // Velocidad: 'normal' = configuración probada en el auto; 'rapida' = prueba ATS0, ATST08 y "2100 7" (cada una se apaga sola si falla)
 const VEL = { st: '10', s0: false, cnt: '', bs: 6 };
 async function iniciarElm(mi) {
@@ -1606,7 +1615,7 @@ async function bucle() {
   if (!sigue()) return;
   bucleVivo = true;
   estado('Leyendo la ECU…');
-  let fallos = 0, raros = 0, timeouts = 0, n = 0, largoOk = true, bsMal = false;
+  let fallos = 0, raros = 0, timeouts = 0, n = 0, bsMal = false; largoReinicia();
   const cadaLargo = $('vel').value === 'rapida' ? 40 : 10;   // lectura larga (combustible): normal = cada 10, como se probó
   let rapOk = 0, rapMal = 0;
   let eraLargo = false, nLargo = 0, nVolt = 0;
@@ -1623,7 +1632,7 @@ async function bucle() {
         nVolt = n;
         try { const v = parseFloat(limpia(await enviar('ATRV', 2000)).replace(/[^0-9.]/g, '')); if (v > 5 && v < 20) volt = v; } catch (e) {}
       }
-      const largo = eraLargo = largoOk && fallos === 0 && (snOye() ? !n || n - nLargo >= 80 && snCalmo(n - nLargo) : n % cadaLargo === 0); if (largo) nLargo = n;      // con sonido, lo que no es urgente espera a que el motor esté parejo
+      const largo = eraLargo = largoToca() && fallos === 0 && (snOye() ? !n || n - nLargo >= 80 && snCalmo(n - nLargo) : n % cadaLargo === 0); if (largo) nLargo = n;      // con sonido, lo que no es urgente espera a que el motor esté parejo
       n++;
       if (snOye() && !VEL.cnt && VEL.probe !== loopId && !fallos) {   // con sonido: que el escáner conteste apenas llega la última trama (gana ~60 ms); si no lo acepta, sigue como siempre
         VEL.probe = loopId; try { if (!VEL.s0 && /OK/.test(await enviar('ATS0', 1500))) VEL.s0 = true; } catch (e) {}      // sin espacios: un tercio menos de letras por Bluetooth
@@ -1637,7 +1646,7 @@ async function bucle() {
       const v = leer2100(r);
       if (!v.e) {
         if (fallos > 3) logC('*', 'la ECU volvió a contestar');
-        fallos = 0; raros = 0; EST.ok++;
+        fallos = 0; raros = 0; EST.ok++; if (largo) largoReinicia(true);
         if (EST.ok % 50 === 1) logC('<', '2100 ok ' + limpia(r).slice(0, 300) + '  (' + ultMs + ' ms)');
         procesar(v.d);
         if ($('vel').value === 'rapida' && ++rapOk === 200 && VEL.st === '10' && !rapMal) { try { await enviar('ATST08', 2000); VEL.st = '08'; rapOk = 0; logC('*', 'prueba ATST08'); } catch (e) {} }
@@ -1653,8 +1662,8 @@ async function bucle() {
         await sleep(Math.min(3000, 250 * fallos));   // motor apagado: pregunta cada vez más lento, máx. cada 3 s
         continue;
       }
-      if (v.e === 'buffer') { largoOk = largoOk && !largo; await sleep(300); continue; }
-      if (v.e === 'basura') { if (largo) largoOk = false; estado('Respuesta rara, recuperando…', ''); await sleep(1500); sucio = true; bsMal = true; continue; }
+      if (v.e === 'buffer') { if (largo) largoFallo(); await sleep(300); continue; }
+      if (v.e === 'basura') { if (largo) largoFallo(); estado('Respuesta rara, recuperando…', ''); await sleep(1500); sucio = true; bsMal = true; continue; }
       if (v.e === 'reinicio' || ++raros >= 8) {   // el escáner perdió la configuración, o 8 tramas malas seguidas
         logC('!', 'reinicio el escáner (' + v.e + ', raros=' + raros + ')'); EST.reinit++;
         estado('Reiniciando el escáner…', ''); raros = 0; bucleVivo = false;
@@ -1668,7 +1677,7 @@ async function bucle() {
       if (!sigue()) return;
       logC('!', 'error: ' + err.message);
       if (VEL.cnt && $('vel').value !== 'rapida') VEL.cnt = '';      // ante la duda, vuelve a la lectura probada
-      if (eraLargo && largoOk) { largoOk = false; logC('!', 'el escáner no contestó la lectura larga: no la pido más en esta sesión'); }
+      if (eraLargo) { eraLargo = false; largoFallo(); }
       if (++timeouts >= 3) {
         timeouts = 0;
         estado('El escáner no responde, revisando…', '');
@@ -4357,10 +4366,12 @@ try { CG.niv = JSON.parse(leerAj('nivelSes') || '{}'); } catch (e) {}
 const cgLeer = () => { try { return JSON.parse(leerAj('cargas') || '[]'); } catch (e) { return []; } };
 // Una grabación resumida: [hora, nivel, se detuvo antes] cada 30 segundos o más (el nivel llega cada 1 a 50 segundos)
 function cgResumir(id, filas) {
-  const O = [], t0 = filas[0].s.t; let caja = [], ini = null, para = false, ant = null;
+  const O = [], t0 = filas[0].s.t; let caja = [], ini = null, para = false, ant = null, quieto = null;
   const cierra = () => { if (caja.length >= 3) O.push([Math.round((id + ini - t0) / 1000), Math.round(med(caja) * 10) / 10, para ? 1 : 0]); if (caja.length >= 3) para = false; caja = []; ini = null; };
   for (const { s, raw } of filas) {
     if (ant && s.t - ant.t > 45000 || s.rpm < 300) { cierra(); para = true; }
+    // más de 40 s detenido cuenta como parada: también se puede cargar con el motor andando. Lo que marque ahí no se usa, porque está subiendo
+    if (s.v < 2) { if (quieto == null) quieto = s.t; if (s.t - quieto > 40000) { if (!para) { cierra(); para = true; } caja = []; ini = null; ant = s; continue; } } else quieto = null;
     ant = s; if (!raw || raw.length <= 99 || s.rpm < 300) continue;
     if (ini == null) ini = s.t; caja.push(raw[99] * 100 / 255); if (s.t - ini >= 30000 && caja.length >= 3) cierra();
   }
@@ -6006,9 +6017,9 @@ $('ngRpm').onchange = () => { guardarAj('ngRpm', $('ngRpm').value); if (ng.abier
 // Una pantalla que no hay que leer: recuadros grandes con lo que importa ahora.
 // Cada uno lleva a su pestaña.
 const bn = { t: 0, rpmUlt: -1 };
-// Litros que hay entre 0 y 100 % del medidor. El estanque es de 35 L, pero el medidor no calza con eso: en una carga real de 6,2 L
-// subió 24 %, o sea 0,26 L por cada 1 %. Al anotar una carga real (cuántos litros entraron y cuánto subió el medidor) manda esa medida.
-const tanqueL = () => { const x = +leerAj('tanqueL'); return x >= 15 && x <= 50 ? x : 26; }, litrosDe = pct => pct / 100 * tanqueL();
+// Litros que hay entre 0 y 100 % del medidor. El estanque es de 35 L y calza: en la carga del 31-12 entraron 6,2 L
+// y el medidor subió de 9 a 26,5 %, o sea 35,4 L. Al anotar una carga real (cuántos litros entraron y cuánto subió el medidor) manda esa medida.
+const tanqueL = () => { const x = +leerAj('tanqueL'); return x >= 15 && x <= 50 ? x : 35; }, litrosDe = pct => pct / 100 * tanqueL();
 
 function bnDtc() { try { return JSON.parse(leerAj('dtcUlt') || 'null'); } catch (e) { return null; } }
 function bnHace(ms) {

@@ -252,13 +252,13 @@ ESC.basura = async () => {
   const r = await recuperar(p, 8000);
   chk(E, 'se recupera en < 5 s', r.ok && r.ms < 5000, seg(r.ms));
   // basura justo en una lectura larga
-  await p.evaluate(() => { __ediag.falla.basura = 1; __ediag.falla.basuraSoloLargo = true; });
+  await p.evaluate(() => { LG.base = 2000; __ediag.falla.basura = 1; __ediag.falla.basuraSoloLargo = true; });
   await esperar(p, () => __ediag.falla.basura === 0, null, 5000);
   await recuperar(p, 8000);
   const l0 = await p.evaluate(() => __ediag.stats.largos);
   await p.waitForTimeout(6000);
   const l1 = await p.evaluate(() => __ediag.stats.largos);
-  info(E, 'tras basura en una lectura larga', l1 > l0 ? 'sigue pidiendo lecturas largas' : 'deja de pedir lecturas largas el resto de la sesión (combustible congelado)');
+  chk(E, 'tras basura en una lectura larga la bencina no queda congelada', l1 > l0, (l1 - l0) + ' lecturas largas en 6 s');
   const cr = await corruptas(p);
   chk(E, 'ninguna lectura con datos corridos', cr.n === 0, cr.n + ' de ' + cr.total);
   await p._ctx.close();
