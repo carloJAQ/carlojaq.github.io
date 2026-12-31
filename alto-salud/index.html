@@ -847,8 +847,15 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
   </div>
   <div class="card" id="grCaja">
     <h2>Grabado al conectar</h2>
-    <p style="font-size:13px">Una lectura por segundo de todos los sensores, desde que conecta. Quedan las últimas 40, solo en este teléfono.</p>
+    <p style="font-size:13px">Una lectura por segundo de todos los sensores, desde que conecta. Quedan las últimas 40 en este teléfono.</p>
     <div id="grLista"></div>
+  </div>
+  <div class="card" id="nbCaja">
+    <h2>Nube</h2>
+    <p style="font-size:13px">Sube solo cada viaje y cada grabación al terminar, para poder revisarlos y para que queden de respaldo. No sube la ubicación de los primeros ni de los últimos 500 metros. Con la clave se puede subir, pero no leer.</p>
+    <div class="campo" id="nbCampo"><label for="nbClave">Clave<small>se pone una vez en cada teléfono</small></label><input id="nbClave" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxx-xxxx-xxxx-xxxx" style="width:190px"></div>
+    <p id="nbEst" style="font-size:14px" role="status"></p>
+    <div class="fila" style="flex-wrap:wrap;gap:8px"><button class="btn pri" id="nbOk">Activar</button><button class="btn" id="nbOff">Apagar</button><button class="btn rojo" id="nbBor">Borrar lo subido</button></div>
   </div>
   <div class="card">
     <h2>Velocímetro vs. GPS</h2>
@@ -2875,7 +2882,7 @@ async function terminarViaje(silencio) {
   const v = await guardarViaje(false);
   await asignarRuta(v);
   if (!silencio) toast('Viaje guardado: ' + (v.km).toFixed(1) + ' km' + (v.L > 0 ? ' · ' + (v.km / v.L).toFixed(1) + ' km/L' : ''), 4000);
-  listarRutas(); listarViajes(); pintarViaje();
+  listarRutas(); listarViajes(); pintarViaje(); nbSubir();
 }
 $('bViaje').onclick = () => viaje.activo ? (confirm('¿Terminar y guardar el viaje?') && (viaje.noSolo = true, terminarViaje())) : iniciarViaje();
 
@@ -4235,7 +4242,7 @@ function pintarCand() {
 
 // ================= Grabación automática =================
 // Desde la primera lectura guarda una por segundo en el teléfono, sin apretar nada. Queda aunque se
-// cierre la app o se corte el Bluetooth. Se guardan las últimas 40 grabaciones; nada sale del celular.
+// cierre la app o se corte el Bluetooth. Se guardan las últimas 40 grabaciones. Solo salen del celular si se activa la nube.
 const GR = { id: 0, n: 0, buf: [], ult: 0, tG: 0, vUlt: null, km: 0, seg: 0, max: 40 };
 function grabarLectura(s, raw) {
   const t = Date.now();
@@ -4270,6 +4277,78 @@ $('grLista').onclick = async e => {
 addEventListener('pagehide', grabarBajar); document.addEventListener('visibilitychange', () => { if (document.hidden) grabarBajar(); });
 // El viaje que partió solo se cierra solo: 5 minutos con el motor apagado o sin escáner
 setInterval(() => { if (viaje.activo && viaje.solo && Date.now() - viaje.tMotor > 300000) terminarViaje(true); }, 20000);
+
+// ================= Nube =================
+// Al terminar, sube la grabación y el viaje a una tabla privada. La clave la pone la persona en cada teléfono y no está en este archivo;
+// sirve para subir y borrar lo de ese teléfono, no para leer. La ubicación cerca de la partida y la llegada se borra antes de salir de aquí.
+const NB = { url: 'https://gdrnstimuliiyxsmvujq.supabase.co/rest/v1/rpc/', pub: 'sb_publishable_3Ox4PASAN0vgxZdWrUWz9Q_Yt0akP5X', va: false, faltan: 0, error: '', hechos: {}, intento: 0 };
+try { NB.hechos = JSON.parse(leerAj('nubeHechos') || '{}'); } catch (e) {}
+const nbClave = () => leerAj('nubeClave') || '';
+function nbEquipo() { let e = leerAj('nubeEquipo'); if (!e) { e = 'tel-' + Array.from(crypto.getRandomValues(new Uint8Array(4)), b => b.toString(16).padStart(2, '0')).join(''); guardarAj('nubeEquipo', e); } return e; }
+async function nbPedir(fn, datos) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 60000);
+  try {
+    const q = await fetch(NB.url + fn, { method: 'POST', signal: c.signal, headers: { apikey: NB.pub, 'Content-Type': 'application/json' }, body: JSON.stringify(datos) });
+    if (!q.ok) { const e = await q.json().catch(() => ({})); throw Object.assign(new Error(e.message || 'error ' + q.status), { cod: e.code || String(q.status) }); }
+    return await q.json();
+  } finally { clearTimeout(t); }
+}
+// Quita la posición de todo punto a menos de 500 m de donde partió o llegó (aunque pase por ahí a mitad de camino)
+function nbRecortar(P) {
+  const G = P.filter(p => p.la != null && p.lo != null); if (!G.length) return P;
+  const m = 500 + Math.random() * 200, a = G[0], z = G[G.length - 1];
+  return P.map(p => { if (p.la == null || p.lo == null || (distM(p, a) > m && distM(p, z) > m)) return p; const q = { ...p }; delete q.la; delete q.lo; delete q.al; return q; });
+}
+async function nbComprimir(txt) {
+  if (typeof CompressionStream === 'undefined') return txt;
+  const u = new Uint8Array(await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); let s = '';
+  for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s);
+}
+async function nbPendientes() {
+  const L = [];
+  for (const x of await DB.todos('sesiones')) if (Date.now() - x.fin > 90000 && NB.hechos['g' + x.id] !== x.fin) L.push({ k: 'g' + x.id, marca: x.fin, tipo: 'grabacion', id: x.id, x });
+  for (const v of await DB.todos('viajes')) if (!v.enCurso && NB.hechos['v' + v.id] !== 1) L.push({ k: 'v' + v.id, marca: 1, tipo: 'viaje', id: v.id, x: v });
+  return L.sort((a, b) => b.id - a.id);
+}
+async function nbArmar({ tipo, id, x }) {
+  if (tipo === 'grabacion') {
+    const F = (await DB.op('lecturas', 'readonly', o => o.getAll(grRango(id)))).flatMap(y => y.filas); if (!F.length) return null;
+    const R = nbRecortar(F.map(y => y.s));
+    return { resumen: { fin: x.fin, km: +(x.km || 0).toFixed(2), seg: Math.round(x.seg || 0), filas: F.length }, txt: csvRegistro(F.map((y, i) => ({ s: R[i], raw: y.raw })), id) };
+  }
+  const v = {}; for (const k in x) if (['number', 'boolean'].includes(typeof x[k])) v[k] = x[k];      // solo números: ni nombres de ruta ni lugares
+  v.pts = nbRecortar(x.pts || []); return { resumen: { fin: x.f, km: +(x.km || 0).toFixed(2), L: +(x.L || 0).toFixed(2), puntos: v.pts.length }, txt: JSON.stringify(v) };
+}
+async function nbSubir() {
+  if (NB.va || !nbClave() || navigator.onLine === false) return; NB.va = true; NB.error = ''; let malos = 0;
+  try {
+    const L = await nbPendientes(); NB.faltan = L.length;
+    for (const it of L) {
+      if (!nbClave()) break; nbPintar(); let a = null;
+      try { a = await nbArmar(it); if (a) a.datos = await nbComprimir(a.txt); } catch (e) { malos++; NB.faltan--; logC('!', 'nube, ' + it.k + ': ' + e.message); continue; }
+      if (a) await nbPedir('alto_subir', { p_clave: nbClave(), p_equipo: nbEquipo(), p_tipo: it.tipo, p_id: it.id, p_resumen: a.resumen, p_datos: a.datos });
+      if (!nbClave()) break; NB.hechos[it.k] = it.marca; guardarAj('nubeHechos', JSON.stringify(NB.hechos)); NB.faltan--;
+    }
+    if (malos) NB.error = malos + ' no se pudieron preparar';
+  } catch (e) {
+    if (e.cod === '28000') { NB.error = 'La clave no es correcta'; guardarAj('nubeClave', ''); }
+    else NB.error = e.cod === '53100' ? 'La nube está llena' : 'No se pudo subir. Lo intento de nuevo solo';
+    logC('!', 'nube: ' + e.message);
+  }
+  NB.va = false; nbPintar();
+}
+function nbPintar() {
+  const on = !!nbClave(), n = Object.keys(NB.hechos).length; $('nbCampo').style.display = on ? 'none' : ''; $('nbOk').style.display = on ? 'none' : ''; $('nbOff').style.display = on ? '' : 'none'; $('nbBor').style.display = n ? '' : 'none';
+  $('nbEst').textContent = NB.va && NB.faltan ? 'Subiendo… faltan ' + NB.faltan : NB.error ? NB.error + '.' : on ? (n ? 'Activada. Todo al día: ' + n + ' subidos desde este teléfono.' : 'Activada. Todavía no hay viajes para subir.') : 'Apagada: nada sale de este teléfono.';
+}
+$('nbOk').onclick = () => { const k = $('nbClave').value.trim().toLowerCase().replace(/[\s-]+/g, '').replace(/(.{4})(?=.)/g, '$1-'); if (k.length !== 19) { NB.error = 'La clave tiene 16 letras y números'; nbPintar(); return; } NB.error = ''; guardarAj('nubeClave', k); nbPintar(); nbSubir(); };
+$('nbOff').onclick = () => { guardarAj('nubeClave', ''); $('nbClave').value = ''; NB.error = ''; nbPintar(); };
+$('nbBor').onclick = async () => {
+  if (!nbClave()) { NB.error = 'Para borrar, primero pon la clave y toca Activar'; nbPintar(); return; } if (NB.va) { toast('Espera a que termine de subir'); return; }
+  if (!confirm('¿Borrar de la nube todo lo que subió este teléfono? Los viajes siguen en el teléfono y la nube queda apagada.')) return;
+  try { const n = await nbPedir('alto_borrar', { p_clave: nbClave(), p_equipo: nbEquipo() }); NB.hechos = {}; guardarAj('nubeHechos', '{}'); guardarAj('nubeClave', ''); NB.error = ''; toast('Borrados de la nube: ' + n); } catch (e) { NB.error = 'No se pudo borrar: revisa el internet'; } nbPintar();
+};
+setInterval(nbSubir, 60000); addEventListener('online', nbSubir); setTimeout(nbSubir, 8000); nbPintar();
 
 // ================= Cargas de bencina =================
 // Busca en las grabaciones cuándo subió el medidor con el motor detenido, y con los litros del surtidor saca cuánto vale cada 1 %.
@@ -4327,19 +4406,23 @@ $('cgOk').onclick = () => { if (cgGuardar({ t: Date.now(), a: parseFloat($('cgA'
 $('bCsv').onclick = () => descargarRegistro(registro);
 $('bGpxReg').onclick = () => descargarGpxRegistro();
 // inicio = a qué hora partió de verdad: va en el nombre y en cada fila, para no confundirlo con la hora en que se descarga
-function descargarRegistro(registro, sufijo = '', inicio) {
-  if (!registro.length) { toast('Todavía no hay lecturas'); return; }
+const horaLocal = ms => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString();
+function csvRegistro(registro, ini) {
   const t0 = registro[0].s.t;
-  const ini = inicio || Date.now() - (performance.now() - t0), local = ms => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString();
   let csv = 'seg;hora;rpm;kmh;marcha;potencia_hp;torque_nm;temp_c;map_kpa;baro_kpa;purga;avance_grados;carga;iny_ms;bateria_v;combustible_pct;l_h;lat;lon;alt_m;bytes\n';
   registro.forEach(({ s, raw }) => {
     const f = s.hp != null ? s : fuerzaMotor(s.pw, s.rpm, s.v);
-    csv += [((s.t - t0) / 1000).toFixed(2), local(ini + s.t - t0).slice(0, 19).replace('T', ' '), s.rpm, s.v, s.g, f.hp.toFixed(1), f.nm.toFixed(0), s.ect.toFixed(0), s.map, s.baro, s.purga, s.adv.toFixed(1), s.load, s.pw.toFixed(3),
+    csv += [((s.t - t0) / 1000).toFixed(2), horaLocal(ini + s.t - t0).slice(0, 19).replace('T', ' '), s.rpm, s.v, s.g, f.hp.toFixed(1), f.nm.toFixed(0), s.ect.toFixed(0), s.map, s.baro, s.purga, s.adv.toFixed(1), s.load, s.pw.toFixed(3),
       s.volt != null ? s.volt.toFixed(2) : '', s.fuel != null ? s.fuel.toFixed(0) : '', s.lh.toFixed(2), s.la != null ? s.la.toFixed(6) : '', s.lo != null ? s.lo.toFixed(6) : '', s.al != null ? Math.round(s.al) : '', Array.from(raw, b => b.toString(16).padStart(2, '0')).join(' ')].join(';').replace(/\./g, ',') + '\n';
   });
+  return csv;
+}
+function descargarRegistro(registro, sufijo = '', inicio) {
+  if (!registro.length) { toast('Todavía no hay lecturas'); return; }
+  const ini = inicio || Date.now() - (performance.now() - registro[0].s.t), csv = csvRegistro(registro, ini);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  a.download = 'alto-' + sufijo + local(ini).slice(0, 16).replace(/[:T]/g, '-') + '.csv';
+  a.download = 'alto-' + sufijo + horaLocal(ini).slice(0, 16).replace(/[:T]/g, '-') + '.csv';
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 $('bBorrarReg').onclick = () => { if (confirm('¿Borrar el registro en memoria?')) { registro.length = 0; pintarVivo(); } };
