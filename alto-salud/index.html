@@ -1701,7 +1701,7 @@ function medirVoltSolo() { if (volt != null) { nuevaMuestraVolt(volt); } }
 // Confirmados en el Alto el 21-12-2026, con dos sesiones de 1,5 y 20 min (ver bytes 15,17,18,21,37,43,58,74,97-98).
 const ETIQ = { 15: 'lazo', 17: 'trim corto', 18: 'trim largo', 21: 'trim total', 23: 'iny hi', 24: 'iny lo', 27: 'avance', 34: 'carga',
   35: 'rpm hi', 36: 'rpm lo', 37: 'ralentí obj.', 40: 'km/h', 41: 'MAP', 42: 'temp', 43: 'aire adm.', 44: 'baro', 45: 'purga',
-  58: 'ralentí (IAC)', 74: 'oxígeno', 97: 'volt hi', 98: 'volt lo', 99: 'bencina (?)' };
+  58: 'ralentí (IAC)', 59: 'acelerador', 64: 'aceler. abre', 74: 'oxígeno', 97: 'volt hi', 98: 'volt lo', 99: 'bencina (?)' };
 let ultL = {};   // último valor de los datos que solo vienen en la lectura larga
 let volt = null, cur = null, ultD = null, ultLargo = null;
 const vivo = [];          // últimos 10 min (para gráficos)
@@ -1722,7 +1722,7 @@ function decodificar(d) {
     // 213 segundos después del arranque en frío, con el agua en 70 °C.
     purga: d[45],
     tps: d[45] * 100 / 255,             // se conserva sólo para los filtros de ralentí, donde la purga va en 0.
-    // Llenado: cuánto se acerca la admisión a la presión del aire. Es la medida real de mariposa abierta.
+    // Llenado: cuánto se acerca la admisión a la presión del aire. Sirve en todas las lecturas; la mariposa misma (bytes 59 y 64) sólo viene en la larga.
     llen: d[44] > 0 ? d[41] / d[44] : null,
     fondo: d[44] > 0 && (d[35] * 256 + d[36]) / 4 > 1200 && d[41] >= d[44] * 0.93,
     adv: d[27] / 2 - 64,
@@ -4044,7 +4044,7 @@ function dsAdivinar(a) {
     else if (a.vFondo < a.vMedio - a.rango * 0.15)
       ok('Válvula de purga del canister', base + ', sube a ' + a.vMedio.toFixed(0) + ' con carga media y se cierra a ' + a.vFondo.toFixed(0) + ' con el acelerador a fondo', 2);
     else
-      ok('Carga o par del motor', base + ', y sigue subiendo con la carga hasta ' + a.vFondo.toFixed(0) + ' con el acelerador a fondo', 2);
+      ok('Posición del acelerador', base + ' (el pie va afuera en los dos), y sigue subiendo hasta ' + a.vFondo.toFixed(0) + ' con el acelerador a fondo', 2);
   }
   // Sensor de oxígeno: 0 a 1 V, oscila cruzando el medio muchas veces por minuto
   if (a.max <= 205 && a.cruces > 25 && a.rango > 40) ok('Sensor de oxígeno', 'oscila cruzando su promedio ' + Math.round(a.cruces) + ' veces por minuto, entre ' + (a.min * 0.005).toFixed(2) + ' y ' + (a.max * 0.005).toFixed(2) + ' V', 2);
@@ -4199,11 +4199,11 @@ const CAND = [
         : ['no', 'no calza con el escáner (' + v.toFixed(2) + ' vs ' + volt.toFixed(1) + ' V)']; }
   },
   {
-    id: 'carga59', b: [59, 64], n: 'Carga o par del motor', f: d => d[59], u: '',
-    ayuda: 'Los dos son el mismo dato en dos escalas: byte 64 = (byte 59 − 43,6) × 1,49. Valen el piso en ralentí y en corte, donde pasa aire pero no bencina, y a fondo se van a 206 y 242. La escala todavía no está confirmada.',
+    id: 'acel', b: [59, 64], n: 'Acelerador', f: d => d[64] == null ? null : d[64] / 2.55, u: '%', dec: 0,
+    ayuda: 'Cuánto está abierta la mariposa. El 59 es la posición (44 con el pie afuera) y el 64 es lo que se abre desde ahí (0 con el pie afuera): byte 64 = (byte 59 − 43,6) × 1,49. No es la fuerza del motor: con el ventilador prendido entra más aire y no se mueven, y a 3.000 rpm en neutro suben aunque el motor haga menos carga que en ralentí.',
     ver: (s, c, d) => { if (d.length <= 64) return ['quizas', 'sólo viene en la lectura larga'];
       const esp = (d[59] - 43.6) * 1.4908, e = Math.abs(d[64] - esp);
-      if (d[59] <= 44 && d[64] === 0) return ['si', 'en el piso, como corresponde sin carga'];
+      if (d[59] <= 44 && d[64] === 0) return ['si', 'en reposo: pie fuera del acelerador'];
       return e < 4 ? ['si', 'el 64 calza con el 59 (' + d[64] + ' contra ' + esp.toFixed(0) + ' esperado)']
         : ['no', 'el 64 no calza con el 59 (' + d[64] + ' contra ' + esp.toFixed(0) + ' esperado)']; }
   }
@@ -4790,7 +4790,7 @@ const SN_LISTA = typeof MOTORES === 'undefined' ? [] : MOTORES;
 const snM = () => SN_LISTA.find(m => m.id === SN.id) || SN_LISTA[0];
 const snConAuto = () => (conectado || demo) && cur && performance.now() - cur.t < 4500;    // aguanta una pausa del escáner sin cortarse
 const snOye = () => SN.on && SN.modo === 'auto';
-// Qué tan a fondo va: el Alto no manda la mariposa, así que sale del llenado (admisión / presión del aire)
+// Qué tan a fondo va: la mariposa (bytes 59 y 64) sólo viene en la lectura larga, muy de vez en cuando para el sonido, así que sale del llenado (admisión / presión del aire)
 // y del corte de inyección, que avisa al tiro cuando sueltas.
 function snGas(s) { return s.pw < 0.05 ? 0 : s.llen == null ? 0.2 : clamp((s.llen - 0.36) / 0.56, 0, 1); }
 function snRpm(rpm, m) { return $('snEsc').value === 'igual' && m.max > 5000 ? Math.min(rpm, m.max) : m.idle + clamp((rpm - 850) / 5450, -0.12, 1) * (m.max - m.idle); }
