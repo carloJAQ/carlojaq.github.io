@@ -1,0 +1,2 @@
+{ "name": "Bytes del Alto", "short_name": "Bytes Alto", "description": "Pruebas guiadas para descubrir los datos que faltan del Suzuki Alto 800", "lang": "es-CL", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#e0e5e1", "theme_color": "#e0e5e1",
+  "icons": [ { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }, { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" } ] }

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es-CL"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bytes del Alto</title><meta name="description" content="Pruebas guiadas para descubrir los datos que faltan del Suzuki Alto 800">
+<meta name="theme-color" content="#e0e5e1"><link rel="manifest" href="manifest.json"><link rel="icon" href="icono-192.png">
+<style>
+:root{--bg:#e0e5e1;--card:#f5f8f5;--line:#cfd6d1;--ink:#182024;--ink2:#4d585c;--ok:#2f7d4c;--bad:#b3382f;--az:#2f6f95}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,Roboto,sans-serif;padding:calc(12px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:560px;margin:0 auto;display:grid;gap:12px}header{display:flex;align-items:center;gap:10px}h1{font-size:21px;margin:0;flex:1}h2{font-size:18px;margin:0 0 4px}p{margin:6px 0}small,.s{font-size:14px;color:var(--ink2)}
+.c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;min-width:0}
+button{font:700 16px system-ui,Roboto,sans-serif;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--line);background:#e3e9e4;color:var(--ink)}button.p{background:var(--ink);color:#fff;border-color:var(--ink)}button:disabled{opacity:.45}
+.v{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center;font-variant-numeric:tabular-nums}.v b{display:block;font-size:22px;line-height:1.2}
+.it{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line);padding:11px 0}.it:first-of-type{border-top:0}.it>div{flex:1;min-width:0}.it b{display:block}.ya{color:var(--ok);font-weight:700}
+#paso{font-size:23px;font-weight:800;line-height:1.25;margin:8px 0}.ba{height:12px;border-radius:6px;background:#d5dcd7;overflow:hidden}.ba i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}#dice{min-height:24px;font-weight:600;color:var(--az)}
+input{font:16px system-ui;height:48px;border:1px solid var(--line);border-radius:12px;padding:0 12px;width:100%;background:#fff;color:var(--ink)}table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:6px 4px;border-top:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
+.f{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}[hidden]{display:none!important}
+</style></head><body><main>
+<header><h1>Bytes del Alto</h1><button class="p" id="con">Conectar</button></header>
+<div class="c"><div id="est" role="status">Primero cierra Salud Alto: el escáner acepta una sola app a la vez.</div>
+<div class="v" id="vivo" hidden><div><b id="vR">–</b><small>rpm</small></div><div><b id="vV">–</b><small>km/h</small></div><div><b id="vT">–</b><small>°C</small></div><div><b id="vB">–</b><small id="vBn">byte 58</small></div></div></div>
+<section class="c" id="cor" hidden><small id="tit"></small><div id="paso"></div><div id="dice"></div><div class="ba"><i id="bar"></i></div><p class="s" id="cual"></p><div class="f"><button class="p" id="bot" hidden></button><button id="can">Cancelar</button></div></section>
+<section class="c" id="res" hidden></section>
+<section class="c" id="lis"><h2>Una prueba por byte</h2><p class="s">Haz las que quieras, en cualquier orden. Los pasos avanzan solos.</p><div id="pru"></div></section>
+<section class="c" id="blq"><h2>Buscar bloques nuevos</h2><p class="s">Pregunta al computador del auto por otros 255 bloques de datos. Solo lee, no cambia nada. Toma un par de minutos, con el auto detenido.</p><button class="p" id="bus">Buscar</button></section>
+<section class="c"><h2>Nube</h2><p id="nub" class="s"></p><div id="nubC" class="f" hidden><input id="cla" placeholder="xxxx-xxxx-xxxx-xxxx" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Clave de la nube"><button class="p" id="nubOk">Activar</button></div></section>
+</main><script src="escaner.js"></script><script src="app.js"></script></body></html>

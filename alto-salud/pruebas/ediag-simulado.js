@@ -186,6 +186,9 @@
       if (F.lenta > 0 && (!F.lentaSoloLargo || largo)) { F.lenta--; E.stats.lentas++; demora = F.lentaMs; }
       return responder(txt, demora, opc);
     }
+    if (E.bloques && /^21[0-9A-F]{2}$/.test(c)) {      // otros bloques: E.bloques = { 5: () => [bytes] }; los demás los rechaza, como una ECU de verdad
+      const i = parseInt(c.slice(2), 16), f = E.bloques[i]; return responder(f ? tramas([0x61, i, ...f()], fcBS).join('\r') : '7E8 03 7F 21 12 55 55 55 55', 30);
+    }
     if (c === '03') return responder('7E8 03 7F 03 11 55 55 55 55', lat());
     if (c === '1800FF00') {
       const p = [0x58, 0x02, 0x01, 0x71, 0xE0, 0x03, 0x00, 0x60];
