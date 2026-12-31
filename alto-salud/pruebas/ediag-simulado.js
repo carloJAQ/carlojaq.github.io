@@ -182,6 +182,7 @@
       const txt = (headers ? fr : fr.map(l => l.split(' ').slice(1).join(' '))).map(l => espacios ? l : l.replace(/ /g, '')).join('\r');
       const opc = {};
       if (F.perder > 0 && largo) { F.perder--; E.stats.perdidas++; opc.perderTrozo = F.perderTrozo; }
+      if ((E.cfg.maxTexto && txt.length > E.cfg.maxTexto) || (E.cfg.maxTramas && fr.length > E.cfg.maxTramas)) return responder('\u0001\u0002basura', lat());      // el escáner de verdad se atora con respuestas largas
       let demora = lat(); if (!largo && c !== '21007') opc.espera = 64;   // con BS=6 el ELM espera ATST (64 ms) a la trama que nunca llega
       if (F.lenta > 0 && (!F.lentaSoloLargo || largo)) { F.lenta--; E.stats.lentas++; demora = F.lentaMs; }
       return responder(txt, demora, opc);
