@@ -95,6 +95,7 @@
 
 <nav id="nav"></nav>
 
+<script src="agroclima/js/clave.js"></script>
 <script>
 // ===== Conexión a la nube (Supabase) =====
 const SB_URL = 'https://gdrnstimuliiyxsmvujq.supabase.co';
@@ -412,9 +413,9 @@ function mensaje(texto, tipo) {
 async function nube(ruta, opciones = {}) {
   const r = await fetch(SB_URL + '/rest/v1/' + ruta, {
     ...opciones,
-    headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...(opciones.headers || {}) }
+    headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...LPClave.cabecera(), ...(opciones.headers || {}) }
   });
-  if (!r.ok) { const t = await r.text(); const e = new Error(t || ('Error ' + r.status)); e.servidor = true; throw e; }
+  if (!r.ok) { const t = await r.text(); LPClave.rechazada(t); const e = new Error(t || ('Error ' + r.status)); e.servidor = true; throw e; }
   return r.status === 204 ? null : r.json().catch(() => null);
 }
 
@@ -707,6 +708,7 @@ async function sincronizarClima() {
 
 cambiarTabla(tablaActual);
 enviarPendientes();
+LPClave.iniciar(() => { cargarLista(); enviarPendientes(); sincronizarClima(); });
 sincronizarClima();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>

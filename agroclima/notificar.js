@@ -48,8 +48,13 @@ async function main() {
   const appJs = await leerApp('js/app.js');
   const KEY = (appJs.match(/sb_publishable_[A-Za-z0-9_-]+/) || [])[0];
   if (!KEY) throw new Error('No encontré la clave pública en js/app.js.');
+  // Entra a la nube con una clave propia, sacada del secreto que ya existe en GitHub: no hay que guardar otra.
+  // Se imprime sólo la huella (no sirve para entrar); esa huella es la que se registra en la nube.
+  const huella = t => require('crypto').createHash('sha256').update(t).digest('hex');
+  const CLAVE = VAPID_PRIV ? huella('lp-avisos:' + VAPID_PRIV) : '';
+  if (CLAVE) console.log('Huella de la clave de avisos: ' + huella(CLAVE));
   const sb = async (method, path, body) => {
-    const r = await traer(`${SB_URL}/rest/v1/${path}`, { method, headers: { apikey: KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: body ? JSON.stringify(body) : undefined });
+    const r = await traer(`${SB_URL}/rest/v1/${path}`, { method, headers: { apikey: KEY, 'Content-Type': 'application/json', 'x-lp-clave': CLAVE, Prefer: 'return=minimal' }, body: body ? JSON.stringify(body) : undefined });
     if (!r.ok) throw new Error(`Supabase ${r.status}: ${(await r.text()).slice(0, 200)}`);
     return method === 'GET' ? r.json() : null;
   };
