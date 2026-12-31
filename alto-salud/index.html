@@ -710,6 +710,18 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
 
 <!-- ================= AHORRO ================= -->
 <section class="vista" id="v-ahorro">
+  <div class="card" id="cgCaja">
+    <h2>Cargas de bencina</h2>
+    <p style="font-size:13px">Anota los litros que marcó el surtidor y la app ajusta el medidor a tu estanque. Sirve cualquier carga, y mientras más litros, más exacto queda.</p>
+    <div id="cgLista"></div>
+    <p id="cgEst" style="font-size:13px"></p>
+    <details><summary style="font-size:14px;padding:8px 0;cursor:pointer">Anotar una carga a mano</summary>
+      <div class="campo"><label>El medidor marcaba<small>% antes de cargar</small></label><input id="cgA" type="number" inputmode="decimal"></div>
+      <div class="campo"><label>Quedó en<small>% después de cargar</small></label><input id="cgB" type="number" inputmode="decimal"></div>
+      <div class="campo"><label>Litros cargados<small>los del surtidor</small></label><input id="cgL" type="text" inputmode="decimal"></div>
+      <div class="fila" style="margin-top:8px"><button class="btn" id="cgOk">Guardar carga</button></div>
+    </details>
+  </div>
   <div class="card" id="cardSim">
     <h2>Simulador: ¿qué pasa si…?</h2>
     <p>Mueve los cambios y mira cuántos km por litro ganas o pierdes en carretera plana, comparado con el Alto de fábrica a la misma velocidad.</p>
@@ -1208,7 +1220,7 @@ function irA(v) {
   document.querySelectorAll('.vista').forEach(x => x.classList.toggle('on', x.id === 'v-' + vista));
   document.querySelectorAll('canvas').forEach(c => c._w = 0);
   if (vista === 'salud') { pintarSalud(); pintarMezcla(); pvPintar(); }
-  if (vista === 'ahorro') { pintarAhorro(); precioEnLinea(false); }
+  if (vista === 'ahorro') { pintarAhorro(); precioEnLinea(false); cgPintar(); }
   if (vista === 'ruta') { pintarViaje(); listarRutas(); listarViajes(); grabarListar(); }
   if (vista === 'acel') { pintarHistorial(); if (ultimoRes && $('cardRes').style.display !== 'none') grafRun(ultimoRes); }
   if (vista === 'bytes') armarBytes();
@@ -1729,6 +1741,15 @@ function fuerzaMotor(pw, rpm, v) {
   if (!(rpm > 500) || !(pw > 0.05) || v === 0) return { nm: 0, hp: 0 };
   const nm = clamp(11.94 * pw - 23.9, 0, rpm <= 3500 ? 69 : 69 - (rpm - 3500) * 0.0052); return { nm, hp: nm * rpm / 7121 };
 }
+// El flotador del estanque se mueve en curvas, frenadas y subidas (±5 %): se muestra el promedio del último minuto y medio.
+// Si salta más de 12 % y se queda ahí 30 segundos, es que se cargó bencina: parte de nuevo desde el valor nuevo.
+const NV = { v: null, t: 0, n: 0, lejos: 0 };
+function nivelParejo(x, t) {
+  const dt = (t - NV.t) / 1000; NV.t = t;
+  if (NV.v == null || dt > 120 || dt < 0) { NV.n = 1; NV.lejos = 0; return NV.v = x; }
+  NV.lejos = Math.abs(x - NV.v) > 12 ? NV.lejos + dt : 0; if (NV.lejos > 30) { NV.n = 1; NV.lejos = 0; return NV.v = x; }
+  NV.n++; return NV.v += (x - NV.v) * Math.max(1 / NV.n, 1 - Math.exp(-dt / 90));
+}
 const fzColor = hp => hp > 38 ? 'var(--bad)' : hp > 24 ? 'var(--warn)' : 'var(--ok)';
 const FZ = { t: 0, nm: 0, hp: 0, nmM: 0, hpM: 0 };      // suavizado para mostrar, y los máximos desde que se abrió la app
 function fuerzaViva(s) {
@@ -1749,7 +1770,7 @@ function procesar(d, ahora = performance.now()) {
   const s = decodificar(d);
   s.t = ahora; s.volt = volt;
   if (viaje.activo && viaje.ult && Date.now() - viaje.ult.t < 3000) { s.la = viaje.ult.la; s.lo = viaje.ult.lo; s.al = viaje.ult.al; }
-  if (s.fuel != null) ultLargo = s.fuel; else s.fuel = ultLargo;
+  if (s.fuel != null) ultLargo = nivelParejo(s.fuel, ahora); s.fuel = ultLargo;
   ['iac', 'o2', 'vecu'].forEach(k => { if (s[k] != null) ultL[k] = s[k]; else s[k] = ultL[k] != null ? ultL[k] : null; });
   s.g = marchaDe(s.rpm, s.v, salud.relMed(), cur && cur.g);
   s.lh = consumoLh(s); fuerzaViva(s);
@@ -4238,6 +4259,58 @@ addEventListener('pagehide', grabarBajar); document.addEventListener('visibility
 // El viaje que partió solo se cierra solo: 5 minutos con el motor apagado o sin escáner
 setInterval(() => { if (viaje.activo && viaje.solo && Date.now() - viaje.tMotor > 300000) terminarViaje(true); }, 20000);
 
+// ================= Cargas de bencina =================
+// Busca en las grabaciones cuándo subió el medidor con el motor detenido, y con los litros del surtidor saca cuánto vale cada 1 %.
+const CG = { niv: {}, ocupado: null };
+try { CG.niv = JSON.parse(leerAj('nivelSes') || '{}'); } catch (e) {}
+const cgLeer = () => { try { return JSON.parse(leerAj('cargas') || '[]'); } catch (e) { return []; } };
+// Una grabación resumida: [hora, nivel, se detuvo antes] cada 30 segundos o más (el nivel llega cada 1 a 50 segundos)
+function cgResumir(id, filas) {
+  const O = [], t0 = filas[0].s.t; let caja = [], ini = null, para = false, ant = null;
+  const cierra = () => { if (caja.length >= 3) O.push([Math.round((id + ini - t0) / 1000), Math.round(med(caja) * 10) / 10, para ? 1 : 0]); if (caja.length >= 3) para = false; caja = []; ini = null; };
+  for (const { s, raw } of filas) {
+    if (ant && s.t - ant.t > 45000 || s.rpm < 300) { cierra(); para = true; }
+    ant = s; if (!raw || raw.length <= 99 || s.rpm < 300) continue;
+    if (ini == null) ini = s.t; caja.push(raw[99] * 100 / 255); if (s.t - ini >= 30000 && caja.length >= 3) cierra();
+  }
+  cierra(); return O;
+}
+async function cgBuscar() {
+  const S = (await DB.todos('sesiones')).sort((a, b) => a.id - b.id).slice(-12), N = {};
+  for (const x of S) {
+    if (CG.niv[x.id] && CG.niv[x.id].fin === x.fin) { N[x.id] = CG.niv[x.id]; continue; }
+    const t = await DB.op('lecturas', 'readonly', o => o.getAll(grRango(x.id))), F = t.flatMap(y => y.filas); if (F.length) N[x.id] = { fin: x.fin, m: cgResumir(x.id, F) };
+  }
+  CG.niv = N; guardarAj('nivelSes', JSON.stringify(N));
+  const M = S.flatMap(x => N[x.id] ? N[x.id].m.map((y, i) => i ? y : [y[0], y[1], 1]) : []), C = [];
+  for (let i = 1; i < M.length; i++) {
+    if (!M[i][2]) continue;                                   // sólo donde el motor se detuvo o empezó otra grabación
+    const A = [], B = []; for (let k = i - 1; k >= 0 && A.length < 8 && (k === i - 1 || !M[k + 1][2]); k--) A.push(M[k][1]); for (let k = i; k < M.length && B.length < 8 && (k === i || !M[k][2]); k++) B.push(M[k][1]);
+    if (A.length < 2 || B.length < 2) continue; const a = med(A), b = med(B);
+    if (b - a >= 7) C.push({ t: M[i][0] * 1000, a: Math.round(a), b: Math.round(b) });
+  }
+  return C;
+}
+function cgCalcular() {
+  const K = cgLeer(), L = K.reduce((s, x) => s + x.L, 0), P = K.reduce((s, x) => s + x.b - x.a, 0); if (P > 0) guardarAj('tanqueL', (L / P * 100).toFixed(2)); else guardarAj('tanqueL', '');
+  if (cur) bnRefrescar();
+}
+function cgGuardar(c, txt) {
+  const L = parseFloat(String(txt).replace(',', '.')), x = L / (c.b - c.a) * 100;
+  if (!(L > 0) || !(c.b > c.a)) { toast('Revisa los números: faltan los litros o el medidor no subió', 5000); return false; }
+  if (x < 15 || x > 50) { toast('No calza: subió ' + Math.round(c.b - c.a) + ' % con ' + L.toLocaleString('es-CL') + ' L. Revisa los litros', 6000); return false; }
+  const K = cgLeer().filter(y => y.t !== c.t); K.push({ t: c.t, a: c.a, b: c.b, L }); guardarAj('cargas', JSON.stringify(K.slice(-20))); cgCalcular(); toast('Medidor ajustado: cada 1 % son ' + (tanqueL() / 100).toLocaleString('es-CL', { maximumFractionDigits: 2 }) + ' L', 5000); cgPintar(); return true;
+}
+async function cgPintar() {
+  if (CG.ocupado) return; CG.ocupado = true; let D = []; try { D = await cgBuscar(); } catch (e) { logC('!', 'cargas: ' + e.message); } CG.ocupado = null;
+  const K = cgLeer(), T = K.map(x => ({ ...x })); D.forEach(d => { if (!T.some(x => Math.abs(x.t - d.t) < 60000)) T.push(d); }); T.sort((a, b) => b.t - a.t); CG.ver = T;
+  $('cgLista').innerHTML = T.slice(0, 6).map((c, i) => '<div class="fila" style="margin-top:8px;align-items:center"><span style="flex:1;min-width:0"><b>' + new Date(c.t).toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }) + '</b><small style="display:block;color:var(--ink2);font-size:13px">subió de ' + c.a + ' a ' + c.b + ' %</small></span>' +
+    (c.L ? '<b>' + c.L.toLocaleString('es-CL') + ' L</b><button class="btn" data-cgb="' + i + '" title="Borrar">✕</button>' : '<input data-cgl="' + i + '" class="sel" type="text" inputmode="decimal" placeholder="litros" aria-label="Litros cargados" style="width:84px"><button class="btn pri" data-cgg="' + i + '">Ajustar</button>') + '</div>').join('') || '<p style="font-size:13px">Todavía no veo ninguna en las grabaciones. Aparece sola después de cargar y volver a conectar.</p>';
+  $('cgEst').textContent = K.length ? 'Ajustado con ' + (K.length === 1 ? 'una carga' : K.length + ' cargas') + ': cada 10 % del medidor son ' + (tanqueL() / 10).toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' L.' : 'Por ahora cada 10 % son unos ' + (tanqueL() / 10).toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' L, según la carga de 6,2 L de diciembre.';
+}
+$('cgLista').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.cgg != null) cgGuardar(CG.ver[b.dataset.cgg], $('cgLista').querySelector('[data-cgl="' + b.dataset.cgg + '"]').value); else if (confirm('¿Borrar esta carga?')) { const t = CG.ver[b.dataset.cgb].t; guardarAj('cargas', JSON.stringify(cgLeer().filter(x => x.t !== t))); cgCalcular(); cgPintar(); } };
+$('cgOk').onclick = () => { if (cgGuardar({ t: Date.now(), a: parseFloat($('cgA').value), b: parseFloat($('cgB').value) }, $('cgL').value)) ['cgA', 'cgB', 'cgL'].forEach(k => $(k).value = ''); };
+
 // ================= Registro CSV =================
 $('bCsv').onclick = () => descargarRegistro(registro);
 $('bGpxReg').onclick = () => descargarGpxRegistro();
@@ -5586,7 +5659,7 @@ function ngNumeros() {
   $('ngGasto').textContent = s && s.v > 4 && s.lh > 0 ? ngN(s.lh / s.v * 100, 1) : '–';
   $('ngAgua').innerHTML = (s && s.ect != null ? Math.round(s.ect) : '–') + '<span class="u">°C</span>';
   $('ngAgua').style.color = !s || s.ect == null ? '' : s.ect > 105 ? 'var(--bad)' : s.ect > 98 ? 'var(--warn)' : '';
-  const L = s && s.fuel != null ? s.fuel / 100 * BN_TANQUE : null;
+  const L = s && s.fuel != null ? litrosDe(s.fuel) : null;
   document.querySelectorAll('[data-ng=fuel]').forEach(e => { e.textContent = L == null ? '–' : ngN(L, 0); e.style.color = L != null && L < 5 ? 'var(--warn)' : ''; });
   const r = resumenViaje(), hay = r.km > 0;
   $('ngKm').textContent = hay ? ngN(r.km, 1) : '–';
@@ -5688,7 +5761,7 @@ function ngSeguirDestino(ya) {
   const falta = D.L - D.va; if (falta < 35) { toast('Llegaste: ' + D.d.n, 4000); decirRuta('Llegaste a tu destino'); ngDejarDestino(); return; }
   const k = D.pasos.find(x => x.s > D.va + 8) || { s: D.L, t: 'Llegas a tu destino', f: 'fin' }, a = k.s - D.va, dist = x => x < 950 ? Math.max(10, Math.round(x / 10) * 10) + ' m' : ngN(x / 1000, x < 9950 ? 1 : 0) + ' km';
   $('ngGiro').classList.add('on'); $('ngBusca').style.display = 'none'; $('ngGiP').setAttribute('d', NG_FLECHAS[k.f]); $('ngGiT').textContent = 'En ' + dist(a) + ': ' + k.t;
-  const min = Math.round(D.dur * falta / D.L / 60), r = resumenViaje(), l = falta / 1000 / (r.km > 2 && r.kml ? r.kml : 16), s = cur && performance.now() - cur.t < 2500 ? cur : null, L = s && s.fuel != null ? s.fuel / 100 * BN_TANQUE : null;
+  const min = Math.round(D.dur * falta / D.L / 60), r = resumenViaje(), l = falta / 1000 / (r.km > 2 && r.kml ? r.kml : 16), s = cur && performance.now() - cur.t < 2500 ? cur : null, L = s && s.fuel != null ? litrosDe(s.fuel) : null;
   $('ngGiD').textContent = (min < 60 ? Math.max(1, min) + ' min' : Math.floor(min / 60) + ' h ' + min % 60 + ' min') + ' · ' + dist(falta) + ' · llegas ' + new Date(Date.now() + min * 60000).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false }) + (L != null && L < l + 2 ? ' · ojo: la bencina no alcanza' : ' · ' + ngN(Math.max(.1, l), 1) + ' L');
   const tramo = a < 70 ? 'ya' : a < 350 ? 'antes' : '', c = k.s.toFixed(0) + tramo; if (tramo && c !== D.dicho && !(tramo === 'antes' && D.dicho === k.s.toFixed(0) + 'ya')) { D.dicho = c; decirRuta(tramo === 'ya' ? k.t : 'En ' + Math.round(a / 50) * 50 + ' metros, ' + k.t.charAt(0).toLowerCase() + k.t.slice(1)); }
 }
@@ -5837,7 +5910,9 @@ $('ngRpm').onchange = () => { guardarAj('ngRpm', $('ngRpm').value); if (ng.abier
 // Una pantalla que no hay que leer: recuadros grandes con lo que importa ahora.
 // Cada uno lleva a su pestaña.
 const bn = { t: 0, rpmUlt: -1 };
-const BN_TANQUE = 35;              // litros del estanque del Alto 800
+// Litros que hay entre 0 y 100 % del medidor. El estanque es de 35 L, pero el medidor no calza con eso: en una carga real de 6,2 L
+// subió 24 %, o sea 0,26 L por cada 1 %. Al anotar una carga real (cuántos litros entraron y cuánto subió el medidor) manda esa medida.
+const tanqueL = () => { const x = +leerAj('tanqueL'); return x >= 15 && x <= 50 ? x : 26; }, litrosDe = pct => pct / 100 * tanqueL();
 
 function bnDtc() { try { return JSON.parse(leerAj('dtcUlt') || 'null'); } catch (e) { return null; } }
 function bnHace(ms) {
@@ -5899,9 +5974,9 @@ function bnPintar() {
     { const h = s.hp || 0; $('bnHp').textContent = Math.round(h); $('bnNm').textContent = Math.round(s.nm || 0); $('bnHpB').style.width = clamp(h / 47, 0, 1) * 100 + '%'; $('bnHpB').style.background = fzColor(h); }
     const r0 = resumenViaje();
     const kml = r0.kml || (s.v > 4 && s.lh > 0 ? s.v / s.lh : null);
-    $('mnAlc').textContent = s.fuel != null && kml ? Math.round(s.fuel / 100 * BN_TANQUE * kml / 10) * 10 : '–';
-    $('bnFuelP').textContent = s.fuel != null && kml ? 'Alcanza para unos ' + Math.round(s.fuel / 100 * BN_TANQUE * kml / 10) * 10 + ' km'
-      : s.fuel != null ? 'Del estanque de ' + BN_TANQUE + ' L' : 'El escáner da el nivel del estanque';
+    $('mnAlc').textContent = s.fuel != null && kml ? Math.round(litrosDe(s.fuel) * kml / 10) * 10 : '–';
+    $('bnFuelP').textContent = s.fuel != null && kml ? 'Unos ' + litrosDe(s.fuel).toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' L. Alcanza para unos ' + Math.round(litrosDe(s.fuel) * kml / 10) * 10 + ' km'
+      : s.fuel != null ? 'Quedan unos ' + litrosDe(s.fuel).toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' L' : 'El escáner da el nivel del estanque';
     const mez = (s.stft != null ? s.stft : 0) + (s.ltft != null ? s.ltft : 0);
     const mezOk = (s.stft != null || s.ltft != null) && Math.abs(mez) <= 60;   // fuera de eso la ECU no está dando los ajustes
     $('bnMez').textContent = mezOk ? (mez > 0 ? '+' : '') + mez.toLocaleString('es-CL', { maximumFractionDigits: 1 }) : '–';

@@ -214,7 +214,7 @@ const pr = (n, c, det) => { console.log('  ' + (c ? 'PASA' : 'FALLA') + '  ' + n
     $('ngPildora').click(); return { dx, a, b: $('ngPildora').classList.contains('on'), sig: ng.siguiendo, fuel: document.querySelector('#ngPie [data-ng=fuel]').textContent }; });
   pr('si mueves el mapa el Alto queda en su calle y aparece Centrar', mov.a && mov.dx < 40, mov.dx.toFixed(0) + ' px');
   pr('Centrar vuelve a seguirte', mov.sig && !mov.b);
-  pr('la bencina sale en litros (50 % de 35 L)', /^1[78]$/.test(mov.fuel), mov.fuel + ' L');
+  pr('la bencina sale en litros (50 % del medidor son 13 L)', /^13$/.test(mov.fuel), mov.fuel + ' L');
   for (const [w, h] of [[412, 915], [360, 640], [915, 412], [740, 360]]) {
     await pg.setViewportSize({ width: w, height: h }); await pg.waitForTimeout(400);
     const c = await pg.evaluate(() => { const k = ['ngBusca', 'ngVbox', 'ngFichas', 'ngPie', 'ngBotones', 'ngSalir', 'ngEsc', 'ngAtr'].map(i => [i, (i === 'ngAtr' ? document.querySelector('.maplibregl-ctrl-attrib') : $(i)).getBoundingClientRect()]).filter(x => x[1].width), mal = [], L = $('naveg').getBoundingClientRect();
