@@ -217,7 +217,7 @@ header h1{cursor:pointer}
 .tbCaja div{left:6%;right:6%;bottom:9%;height:44%;background:#18d21e;border:.35cqh solid #111}
 .tbCaja div.warn{background:#ffc21a}.tbCaja div.bad{background:#ff1a1a;animation:pulso .8s infinite}
 .tbCaja div span{left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#000;font:800 4.6cqh/1 TbF,system-ui}
-.tbP1,.tbP2{pointer-events:none}.tbP2{display:none}.pag2 .tbP1{display:none}.pag2 .tbP2{display:block}#cG{pointer-events:auto;cursor:pointer}
+.tbP1,.tbP2,.tbP3{pointer-events:none}.tbP2,.tbP3{display:none}.pag3 .tbP1{display:none}.pag3 .tbP3{display:block}.pag2 .tbP1{display:none}.pag2 .tbP2{display:block}#cG{pointer-events:auto;cursor:pointer}
 .alarma{color:#ff2a2a!important;animation:pulso .7s infinite}
 .tbScr.borde{box-shadow:inset 0 0 0 1.3cqh #ff1a1a}
 #tbEco{position:absolute;left:50%;transform:translateX(-50%);top:max(.4cqh,calc((100cqh - min(88cqh,50cqw)) / 2 - 6.8cqh));width:64cqh;pointer-events:none}
@@ -358,7 +358,7 @@ body.claro #mnArco{--cara:#f5f8f5;--aro:#b9c2bc;--lcd:#cdd6cd;--agu:#b3382f}
 #mnSvg .s{fill:var(--ink);opacity:.06}#mnSvg .s.on{opacity:1}
 #mnSvg .ag{transition:transform .4s linear}#mnSvg .ag path{stroke:var(--agu)}#mnSvg .eje{fill:var(--ink);stroke:var(--aro);stroke-width:1.5}#mnSvg .pal{stroke:var(--aro);stroke-width:3;stroke-linecap:round}
 #mnMar circle{fill:var(--cara);stroke:var(--aro);stroke-width:1.5}#mnSvg #mnMar text{fill:var(--ink2)}#mnMar .on circle{fill:var(--sel);stroke:var(--sel)}#mnSvg #mnMar .on text{fill:#fff}
-#mnRec{position:absolute;right:16px;top:11px;font:700 12.5px/1 system-ui,Roboto,sans-serif;color:var(--bad);font-variant-numeric:tabular-nums}
+#mnRec{position:absolute;right:4px;top:0;padding:11px 12px;cursor:pointer;font:700 12.5px/1 system-ui,Roboto,sans-serif;color:var(--bad);font-variant-numeric:tabular-nums}
 #mnRec.on::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-right:6px}
 #bnVelP{max-width:520px;margin:8px auto 4px;min-height:25px;text-align:center;font-size:18px;font-weight:700;line-height:1.3}
 #mnEsc{position:relative;height:270px;max-width:820px;margin:0 auto}
@@ -369,6 +369,7 @@ body.claro #mnArco{--cara:#f5f8f5;--aro:#b9c2bc;--lcd:#cdd6cd;--agu:#b3382f}
 #mnEsc.listo canvas{opacity:1}
 .mnF{position:absolute;top:0;z-index:1;background:var(--card);border-radius:12px;padding:6px 12px 7px;max-width:42%;pointer-events:none}
 .mnF small{display:block;font-size:13px;color:var(--ink2)}.mnF b{font-size:19px;line-height:1.1}.mnF u{text-decoration:none;font-size:13px;margin-left:3px;color:var(--ink2)}
+#mnFz{left:50%;transform:translateX(-50%);max-width:none;white-space:nowrap;text-align:center;font-variant-numeric:tabular-nums}#mnFz span{display:inline-block;min-width:1.2em;text-align:right}#mnFz>i{display:block;height:5px;margin-top:4px;border-radius:3px;background:var(--card2);overflow:hidden}#mnFz>i>i{display:block;height:100%;width:0;border-radius:3px;background:var(--ok);transition:width .2s linear}
 .mnF p{margin:2px 0 0;font-size:12px;line-height:1.2;color:var(--ink2)}.mnF p:empty,.mnF p.bien{display:none}
 .mnB{position:absolute;bottom:0;z-index:1;min-height:46px;padding:0 14px;border:0;border-radius:12px;background:var(--card);color:var(--ink);font-size:15px;font-weight:600;cursor:pointer}
 .seg{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:0 auto 10px;max-width:880px}
@@ -484,6 +485,20 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
     <span style="left:34%;top:90.8%;width:30%;height:.6cqh;background:linear-gradient(90deg,#ff1010 12%,transparent 12%)"></span>
     <span class="c" style="left:35%;top:92%;font-size:4.6cqh">0</span><span class="c" style="left:49%;top:92%;font-size:4.6cqh">50</span><span class="c" style="left:62%;top:92%;font-size:4.6cqh">100</span>
    </div>
+   <!-- Pantalla 3: potencia y torque -->
+   <div class="tbP3" style="inset:0">
+    <span class="tbO" style="left:2.5%;top:31%">Potencia</span><b class="tbW d" data-tb="hp" style="right:69%;top:37%;font-size:23cqh">--</b><span style="left:32%;top:50%;font-size:6cqh">HP</span>
+    <span class="tbO c" style="left:49.5%;top:31%">Marcha</span><b class="tbW c" data-tb="mar" style="left:49.5%;top:37%;font-size:23cqh">N</b>
+    <span class="tbO" style="left:62%;top:31%">Torque</span><b class="tbW d" data-tb="nm" style="right:9%;top:37%;font-size:23cqh">--</b><span style="left:92%;top:50%;font-size:6cqh">Nm</span>
+    <div class="tbH" style="left:2.5%;width:38%;top:63%;height:7%"><i data-tbh="hp" style="background:#18d21e"></i><em data-tbmx="hp" style="left:0;width:.8cqh;background:#fff"></em></div>
+    <div class="tbH" style="left:59.5%;width:38%;top:63%;height:7%"><i data-tbh="nm" style="background:#3aa0ff"></i><em data-tbmx="nm" style="left:0;width:.8cqh;background:#fff"></em></div>
+    <span style="left:2.5%;top:71.5%;font-size:4.6cqh">0</span><span class="d" style="right:59.5%;top:71.5%;font-size:4.6cqh">50</span><span style="left:59.5%;top:71.5%;font-size:4.6cqh">0</span><span class="d" style="right:2.5%;top:71.5%;font-size:4.6cqh">75</span>
+    <span class="tbO" style="left:2.5%;top:79%">Máx.</span><b class="tbW" data-tb="hpM" style="left:2.5%;top:85.5%;font-size:9.5cqh">--</b>
+    <span class="tbO c" style="left:28%;top:79%" data-tbal="ect">T.Motor</span><b class="tbW c" data-tb="ect" style="left:28%;top:85.5%;font-size:9.5cqh">--</b>
+    <span class="tbO c" style="left:49.5%;top:79%" data-tb="velL">Vel.</span><b class="tbW c" data-tb="vel" style="left:49.5%;top:85.5%;font-size:9.5cqh">0</b>
+    <span class="tbO c" style="left:71%;top:79%">Cons.</span><b class="tbW c" data-tb="kml" style="left:71%;top:85.5%;font-size:9.5cqh">--</b>
+    <span class="tbO d" style="right:2.5%;top:79%">Máx.</span><b class="tbW d" data-tb="nmM" style="right:2.5%;top:85.5%;font-size:9.5cqh">--</b>
+   </div>
    <div class="tbCaja" id="tbMotC" style="right:.8%;width:15.5%;top:81%;height:15%;display:none"><span class="tbO">Motor</span><div data-tbmot><span data-tb="mot">--</span></div></div>
   </div>
   <div id="tbEco">
@@ -531,6 +546,7 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
   <div id="bnVelP">Conecta el escáner para ver el auto en vivo</div>
   <div id="mnEsc">
     <div class="mnF" style="left:5%"><small>Motor</small><b><span id="bnAgua">–</span><u>°C</u></b><p id="bnAguaP"></p></div>
+    <div class="mnF" id="mnFz"><small>Potencia y torque</small><b><span id="bnHp">–</span><u>HP</u> <span id="bnNm">–</span><u>Nm</u></b><i><i id="bnHpB"></i></i></div>
     <div class="mnF" style="right:5%"><small>Batería</small><b><span id="bnVolt">–</span><u>V</u></b><p id="bnVoltP"></p></div>
     <button class="mnB" id="mnClima" style="left:0">Ver el clima</button>
     <button class="mnB" id="mnDentro" style="right:0">Por dentro</button>
@@ -600,6 +616,8 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
     <div class="t" id="tAdv"><div class="n">Avance encendido</div><div class="v"><span id="xAdv">--</span><small>°</small></div><div class="s" id="xAdvS">&nbsp;</div></div>
     <div class="t" id="tPw"><div class="n">Inyección</div><div class="v"><span id="xPw">--</span><small>ms</small></div><div class="s" id="xPwS">&nbsp;</div></div>
     <div class="t" id="tCons"><div class="n">Consumo</div><div class="v"><span id="xCons">--</span><small id="xConsU">km/L</small></div><div class="s" id="xConsS">&nbsp;</div></div>
+    <div class="t" id="tHp"><div class="n">Potencia</div><div class="v"><span id="xHp">--</span><small>HP</small></div><div class="s" id="xHpS">&nbsp;</div></div>
+    <div class="t" id="tNm"><div class="n">Torque</div><div class="v"><span id="xNm">--</span><small>Nm</small></div><div class="s" id="xNmS">&nbsp;</div></div>
     <div class="t" id="tLoad"><div class="n">Carga motor</div><div class="v"><span id="xLoad">--</span></div><div class="s">valor de la ECU</div></div>
     <div class="t" id="tFuel"><div class="n">Combustible</div><div class="v"><span id="xFuel">--</span><small>%</small></div><div class="s">sin confirmar</div></div>
     <div class="t" id="tMez"><div class="n">Mezcla</div><div class="v"><span id="xMez">--</span><small>%</small></div><div class="s" id="xMezS">corrección de la ECU</div></div>
@@ -810,7 +828,7 @@ body.claro #bnEstado{background:#dfece2;border-color:#bcd2c1}body.claro #bnEstad
     <h2>Viajes guardados</h2>
     <div id="viajesLista"><p style="font-size:13px">Aún no hay viajes.</p></div>
   </div>
-  <div class="card">
+  <div class="card" id="grCaja">
     <h2>Grabado al conectar</h2>
     <p style="font-size:13px">Una lectura por segundo de todos los sensores, desde que conecta. Quedan las últimas 40, solo en este teléfono.</p>
     <div id="grLista"></div>
@@ -1702,6 +1720,29 @@ function marchaDe(rpm, v, refs, gPrev) {
   if (err < 0.13) return mejor;
   return gPrev && Math.abs(x / ((refs && refs[gPrev]) || REL[gPrev]) - 1) < 0.2 ? gPrev : 0;
 }
+// Potencia y torque que está entregando el motor, por la bencina que quema en cada vuelta: torque = 11,9 × ms de inyección − 23,9 Nm
+// (lo que se resta es lo que el motor gasta en moverse a sí mismo). Sale de 230 km de viajes del propio auto contra la fuerza que pedía
+// el camino (peso, pendiente, aire y rodado): a fondo calza con el camino (18, 25, 32 y 36 HP medidos contra 18, 23, 32 y 39). Tope: la curva
+// de fábrica (69 Nm, y 47 HP a 6.000), porque arriba la ECU echa bencina de más para enfriar y esa no empuja.
+// Los bytes 59 y 64 de la ECU siguen la misma curva, pero llegan cada varios segundos. Con el motor frío entra bencina de más y marca de más.
+function fuerzaMotor(pw, rpm, v) {
+  if (!(rpm > 500) || !(pw > 0.05) || v === 0) return { nm: 0, hp: 0 };
+  const nm = clamp(11.94 * pw - 23.9, 0, rpm <= 3500 ? 69 : 69 - (rpm - 3500) * 0.0052); return { nm, hp: nm * rpm / 7121 };
+}
+const fzColor = hp => hp > 38 ? 'var(--bad)' : hp > 24 ? 'var(--warn)' : 'var(--ok)';
+const FZ = { t: 0, nm: 0, hp: 0, nmM: 0, hpM: 0 };      // suavizado para mostrar, y los máximos desde que se abrió la app
+function fuerzaViva(s) {
+  const f = fuerzaMotor(s.pw, s.rpm, s.v), dt = (s.t - FZ.t) / 1000, k = dt > 0 && dt < 2 ? 1 - Math.exp(-dt / 0.35) : 1; FZ.t = s.t;
+  FZ.nm += (f.nm - FZ.nm) * k; FZ.hp += (f.hp - FZ.hp) * k; s.nm = FZ.nm; s.hp = FZ.hp; s.fzFrio = s.ect < 60;
+  if (!s.fzFrio) { FZ.nmM = Math.max(FZ.nmM, s.nm); FZ.hpM = Math.max(FZ.hpM, s.hp); }
+}
+// La de un punto de viaje: los de antes de la v65 no la traen guardada y se calcula con su inyección y sus rpm
+const fuerzaPunto = p => p.hp != null ? { hp: p.hp, nm: p.nm } : p.pw != null && p.rpm != null ? fuerzaMotor(p.pw, p.rpm, p.v) : null;
+function fuerzaViaje(v) {
+  const F = (v.pts || []).map(p => ({ p, f: fuerzaPunto(p) })).filter(x => x.f); if (F.length < 5) return null;
+  const T = F.reduce((a, x) => a + (x.p.tt || 0), 0), cal = F.filter(x => !(x.p.ect < 60)), mx = k => cal.reduce((a, x) => Math.max(a, x.f[k]), 0);
+  return { hpM: v.hpM || mx('hp'), nmM: v.nmM || mx('nm'), hp: T > 0 ? F.reduce((a, x) => a + x.f.hp * (x.p.tt || 0), 0) / T : null, F };
+}
 function consumoLh(s) { return s.pw * s.rpm * 3.0e-4 * ((aj('kcal') || 100) / 100); }
 
 function procesar(d, ahora = performance.now()) {
@@ -1711,7 +1752,7 @@ function procesar(d, ahora = performance.now()) {
   if (s.fuel != null) ultLargo = s.fuel; else s.fuel = ultLargo;
   ['iac', 'o2', 'vecu'].forEach(k => { if (s[k] != null) ultL[k] = s[k]; else s[k] = ultL[k] != null ? ultL[k] : null; });
   s.g = marchaDe(s.rpm, s.v, salud.relMed(), cur && cur.g);
-  s.lh = consumoLh(s);
+  s.lh = consumoLh(s); fuerzaViva(s);
   if (tUlt) { const dt = ahora - tUlt; if (dt > 20 && dt < 3000) hz = hz ? hz * 0.85 + 1000 / dt * 0.15 : 1000 / dt; }
   tUlt = ahora;
   odometro(s, cur);
@@ -1795,6 +1836,8 @@ function pintarVivo() {
     const k = s.v / Math.max(0.05, s.lh); kmlF = kmlF == null ? k : kmlF + (k - kmlF) * 0.2;
     pon('xCons', kmlF > 99 ? '99' : kmlF.toFixed(1)); pon('xConsU', 'km/L'); pon('xConsS', s.lh.toFixed(2) + ' L/h');
   }
+  pon('xHp', Math.round(s.hp)); pon('xHpS', s.fzFrio ? 'motor frío: marca de más' : 'máx. ' + Math.round(FZ.hpM) + ' de 47');
+  pon('xNm', Math.round(s.nm)); pon('xNmS', s.fzFrio ? 'motor frío: marca de más' : 'máx. ' + Math.round(FZ.nmM) + ' de 69');
   // --- mezcla, oxígeno y aire de admisión ---
   const mez = s.stft + s.ltft;
   pon('xMez', (mez >= 0 ? '+' : '') + mez.toFixed(1));
@@ -2705,7 +2748,7 @@ const viaje = { activo: false };
 let rutas = [];
 function nuevoViaje(esDemo) {
   return { activo: true, demo: !!esDemo, id: Date.now(), watch: null, pts: [], ult: null, ultGuard: null, hdRef: null, hd: null,
-    dist: 0, distDet: 0, L: 0, cutT: 0, enrT: 0, movT: 0, pend: { L: 0, cut: 0, t: 0, d: 0 }, prevAuto: null, conAuto: false,
+    dist: 0, distDet: 0, hpM: 0, nmM: 0, hpT: 0, fzT: 0, L: 0, cutT: 0, enrT: 0, movT: 0, pend: { L: 0, cut: 0, t: 0, d: 0 }, prevAuto: null, conAuto: false,
     ruta: null, idx: -1, cand: {}, perdido: 0, altBuf: [], velCmp: [], fixes: 0, ultVoz: 0, ultClave: '', consejo: null, tGuard: 0,
     ralT: 0, ralL: 0, bruscas: 0, frenadas: 0, paradas: 0, sobreT: 0, vRef: null, tBr: 0, parado: true };
 }
@@ -2722,6 +2765,7 @@ function viajeAuto(s) {
   viaje.conAuto = true;
   const L = s.lh * dt / 3600;
   viaje.pend.L += L; viaje.L += L;
+  viaje.pend.hp = (viaje.pend.hp || 0) + s.hp; viaje.pend.nm = (viaje.pend.nm || 0) + s.nm; viaje.hpT += s.hp * dt; viaje.fzT += dt; if (!s.fzFrio) { viaje.hpM = Math.max(viaje.hpM, s.hp); viaje.nmM = Math.max(viaje.nmM, s.nm); }
   { const q = viaje.pend; q.n = (q.n || 0) + 1; q.rpm = (q.rpm || 0) + s.rpm; q.purga = (q.purga || 0) + s.purga; q.map = (q.map || 0) + (s.map || 0); q.ect = (q.ect || 0) + (s.ect || 0);
     q.adv = (q.adv || 0) + (s.adv || 0); q.load = (q.load || 0) + (s.load || 0); q.pw = (q.pw || 0) + (s.pw || 0); q.lh = (q.lh || 0) + (s.lh || 0);
     if (s.volt != null) { q.nv = (q.nv || 0) + 1; q.volt = (q.volt || 0) + s.volt; } if (s.fuel != null) q.fuel = s.fuel; if (s.baro) q.baro = s.baro; }
@@ -2846,7 +2890,8 @@ function guardarPunto(forzar) {
     g: cur ? cur.g : 0, t: p.t,
     rpm: q.n ? Math.round(q.rpm / q.n) : null, purga: q.n ? Math.round(q.purga / q.n) : null, map: q.n ? Math.round(q.map / q.n) : null, ect: q.n ? Math.round(q.ect / q.n) : null,
     adv: q.n ? Math.round(q.adv / q.n * 10) / 10 : null, load: q.n ? Math.round(q.load / q.n) : null, pw: q.n ? Math.round(q.pw / q.n * 1000) / 1000 : null, lh: q.n ? Math.round(q.lh / q.n * 100) / 100 : null,
-    volt: q.nv ? Math.round(q.volt / q.nv * 100) / 100 : null, fuel: q.fuel != null ? Math.round(q.fuel) : null, baro: q.baro ?? null });
+    volt: q.nv ? Math.round(q.volt / q.nv * 100) / 100 : null, fuel: q.fuel != null ? Math.round(q.fuel) : null, baro: q.baro ?? null,
+    hp: q.n ? Math.round(q.hp / q.n * 10) / 10 : null, nm: q.n ? Math.round(q.nm / q.n) : null });
   viaje.pend = { L: 0, cut: 0, t: 0, d: 0 };
   viaje.ultGuard = p;
 }
@@ -2857,7 +2902,7 @@ function resumenViaje() {
 }
 async function guardarViaje(enCurso) {
   const r = resumenViaje();
-  const v = { id: viaje.id, f: viaje.id, enCurso, km: r.km, L: r.L, conAuto: viaje.conAuto, movT: viaje.movT, cutT: viaje.cutT, enrT: viaje.enrT, min: r.min,
+  const v = { id: viaje.id, f: viaje.id, enCurso, km: r.km, L: r.L, conAuto: viaje.conAuto, hpM: +viaje.hpM.toFixed(1), nmM: Math.round(viaje.nmM), movT: viaje.movT, cutT: viaje.cutT, enrT: viaje.enrT, min: r.min,
     ruta: viaje.ruta ? viaje.ruta.id : null,
     ralT: viaje.ralT, ralL: viaje.ralL, bruscas: viaje.bruscas, frenadas: viaje.frenadas, paradas: viaje.paradas, sobreT: viaje.sobreT, velCorr: viaje.velCmp.length >= 20 ? med(viaje.velCmp) : null, pts: viaje.pts.slice() };
   await DB.poner('viajes', v);
@@ -3068,7 +3113,8 @@ function pintarViaje() {
   $('viajeRes').innerHTML = viaje.id ? cel(r.km.toFixed(1), 'km') + cel(Math.floor(r.min / 60) + ':' + String(Math.round(r.min % 60)).padStart(2, '0'), 'tiempo') +
     cel(r.vprom ? Math.round(r.vprom) : '--', 'km/h prom.') + cel(r.kml ? r.kml.toFixed(1) : '--', 'km/L') + cel(r.L ? r.L.toFixed(2) : '--', 'litros') +
     cel(r.cut != null ? Math.round(r.cut) + '%' : '--', 'sin inyectar') + cel(r.pts != null ? r.pts : '--', 'puntaje eco') +
-    cel(viaje.bruscas + ' / ' + viaje.frenadas, 'acelerones / frenazos') + cel(viaje.ralL > 0.005 ? viaje.ralL.toFixed(2) + ' L' : Math.round(viaje.ralT / 60) + ' min', 'en ralentí') : '';
+    cel(viaje.bruscas + ' / ' + viaje.frenadas, 'acelerones / frenazos') + cel(viaje.ralL > 0.005 ? viaje.ralL.toFixed(2) + ' L' : Math.round(viaje.ralT / 60) + ' min', 'en ralentí') +
+    cel(viaje.conAuto ? Math.round(viaje.hpM) + ' HP' : '--', 'potencia máx.') + cel(viaje.conAuto ? Math.round(viaje.nmM) + ' Nm' : '--', 'torque máx.') + cel(viaje.fzT > 5 ? Math.round(viaje.hpT / viaje.fzT) + ' HP' : '--', 'potencia prom.') : '';
   const R = viaje.ruta, pg = act ? pendienteViva() : null;
   $('rutaInfo').textContent = !act ? '' : (R ? 'Ruta: ' + R.nombre + ' · ' + R.pasadas + ' pasadas · tramo ' + (viaje.idx + 1) + ' de ' + R.segs.length : 'Ruta nueva (todavía no la conozco)') +
     (pg ? ' · pendiente ' + (pg.g > 0 ? '+' : '') + pg.g.toFixed(1) + '%' + (pg.fuente === 'gps' ? ' aprox.' : '') : '') + (viaje.conAuto ? '' : ' · sin datos del auto (conecta el escáner para medir la bencina)');
@@ -3277,6 +3323,7 @@ function verViaje(v) {
     const km = R.segs.reduce((a, sg) => a + sg.km, 0), L = R.segs.reduce((a, sg) => a + sg.L, 0);
     if (L > 0.01 && R.pasadas >= 2) { const d = (v.km / v.L) / (km / L) - 1; comp = '<p>Comparado con tu promedio en «' + R.nombre + '»: <b>' + (d >= 0 ? '+' : '') + Math.round(d * 100) + ' %</b> de rendimiento.</p>'; }
   }
+  const fz = fuerzaViaje(v);
   $('mapaDet').innerHTML = '<table>' +
     '<tr><td>Distancia</td><td>' + v.km.toFixed(1) + ' km</td></tr>' +
     '<tr><td>Tiempo en movimiento</td><td>' + Math.round(v.movT / 60) + ' min</td></tr>' +
@@ -3287,12 +3334,16 @@ function verViaje(v) {
     (v.bruscas != null ? '<tr><td>Acelerones / frenazos</td><td>' + v.bruscas + ' / ' + v.frenadas + '</td></tr><tr><td>Paradas</td><td>' + v.paradas + '</td></tr>' : '') +
     (v.ralT > 30 ? '<tr><td>Detenido en ralentí</td><td>' + Math.round(v.ralT / 60) + ' min' + (v.ralL > 0.005 ? ' · ' + v.ralL.toFixed(2) + ' L (' + pesos(v.ralL * precio) + ')' : '') + '</td></tr>' : '') +
     (v.velCorr ? '<tr><td>Velocímetro vs. GPS</td><td>' + ((v.velCorr - 1) * 100 >= 0 ? '+' : '') + ((v.velCorr - 1) * 100).toFixed(1) + ' %</td></tr>' : '') +
-    '</table>' + comp + '<div id="planDet"></div>' +
+    (fz ? '<tr><td>Potencia máxima / promedio</td><td><b>' + Math.round(fz.hpM) + ' HP</b> / ' + Math.round(fz.hp || 0) + ' HP</td></tr><tr><td>Torque máximo</td><td><b>' + Math.round(fz.nmM) + ' Nm</b></td></tr>' : '') +
+    '</table>' + comp + (fz ? '<h2 style="margin-top:12px">Potencia y torque del viaje</h2><canvas id="cFz" height="150"></canvas><div class="ley"><span style="color:#ff5a4e">Potencia (HP)</span><span style="color:#5ab4ff">Torque (Nm)</span><span style="color:var(--ink3)">De fábrica: 47 HP y 69 Nm</span></div><p style="font-size:12.5px">Calculado con la inyección y las rpm. Es aproximado, y con el motor frío marca de más.</p>' : '') + '<div id="planDet"></div>' +
     (v.L > 0.02 && v.pts && v.pts.length >= 20 ? '<div class="fila" style="margin-top:10px"><button class="btn" id="b3D" style="font-weight:800">🚗 Ver en 3D con el plan óptimo</button></div>' : '') +
-    '<h2 style="margin-top:10px">Descargar el viaje</h2><p style="font-size:13px">Cada punto GPS (cada 25 m) con altura, pendiente y todos los datos del auto: velocidad, rpm, marcha, acelerador, admisión, temperatura, avance, carga, inyección, L/h, batería, combustible y la velocidad óptima del plan. El GPX los lleva juntos en cada punto.</p>' +
+    '<h2 style="margin-top:10px">Descargar el viaje</h2><p style="font-size:13px">Cada punto GPS (cada 25 m) con altura, pendiente y todos los datos del auto: velocidad, rpm, marcha, potencia, torque, admisión, temperatura, avance, carga, inyección, L/h, batería, combustible y la velocidad óptima del plan. El GPX los lleva juntos en cada punto.</p>' +
     '<div class="fila" style="flex-wrap:wrap;gap:8px"><button class="btn" id="bCsvV">Tabla CSV (Excel)</button><button class="btn" id="bKml">Google Earth 3D</button><button class="btn" id="bGpx">GPX</button><button class="btn" id="bJsonV">JSON</button></div>' +
     '<div class="fila" style="margin-top:8px"><button class="btn rojo" id="bBorViaje">Borrar viaje</button></div>';
   $('mapaDet').innerHTML += consejosViaje(v);
+  if (fz) requestAnimationFrame(() => { let d = 0; const D = new Map(v.pts.map(p => [p, (d += p.d || 0) / 1000])), km = Math.max(.1, d / 1000), hx = Math.max(50, fz.hpM), nx = Math.max(75, fz.nmM);
+    if ($('cFz')) lineas($('cFz'), [{ pts: fz.F.map(x => [D.get(x.p), x.f.nm]), color: '#5ab4ff', min: 0, max: nx, ancho: 1.3 }, { pts: fz.F.map(x => [D.get(x.p), x.f.hp]), color: '#ff5a4e', min: 0, max: hx, ancho: 1.8 }], 0, km,
+      { pb: 18, ejeX: Array.from({ length: 5 }, (_, i) => km * i / 4), fmtX: v => v.toLocaleString('es-CL', { maximumFractionDigits: km < 8 ? 1 : 0 }) + ' km', ejeY: [{ txt: Math.round(hx) + ' HP', color: '#ff5a4e' }, { txt: Math.round(nx) + ' Nm', color: '#5ab4ff', fila: 1 }] }); });
   $('bGpx').onclick = () => descargarGpx(v);
   if ($('b3D')) $('b3D').onclick = () => { location.href = 'viaje3d.html?id=' + encodeURIComponent(v.id); };
   $('bCsvV').onclick = () => descargarCsvViaje(v);
@@ -3472,12 +3523,12 @@ function grafPlan(T, P) {
 }
 // Todo el viaje en un objeto: puntos GPS + datos del auto + pendiente + velocidad óptima
 function datosViaje(v) {
-  const T = tramosViaje(v), P = T.length >= 5 ? optimizarPlan(T, 'mismo') : null;
+  const T = tramosViaje(v), P = T.length >= 5 ? optimizarPlan(T, 'mismo') : null, fz = (p, k) => { const f = fuerzaPunto(p); return f ? +f[k].toFixed(1) : null; };
   const pts = (v.pts || []).map((p, i) => {
     const t = T[p._j] || {};
     return { n: i + 1, hora: new Date(p.t).toISOString(), lat: p.la, lon: p.lo, alt_m: p.al, alt_suave_m: t.alt != null ? +t.alt.toFixed(1) : null, dist_km: +(p._dc / 1000).toFixed(3),
       pendiente_pct: t.g != null ? +t.g.toFixed(2) : null, vel_kmh: p.v, rpm: p.rpm ?? null, marcha: p.g || null, purga: p.purga ?? null, map_kpa: p.map ?? null, temp_c: p.ect ?? null,
-      avance_grados: p.adv ?? null, carga: p.load ?? null, iny_ms: p.pw ?? null, l_h: p.lh ?? null, bateria_v: p.volt ?? null, combustible_pct: p.fuel ?? null, baro_kpa: p.baro ?? null,
+      avance_grados: p.adv ?? null, carga: p.load ?? null, iny_ms: p.pw ?? null, l_h: p.lh ?? null, bateria_v: p.volt ?? null, combustible_pct: p.fuel ?? null, baro_kpa: p.baro ?? null, potencia_hp: fz(p, 'hp'), torque_nm: fz(p, 'nm'),
       litros: p.L, km_l: p.L > 0.00001 && p.d > 0 ? +(p.d / 1000 / p.L).toFixed(1) : null, seg_sin_inyectar: p.cut, seg_en_movimiento: p.tt,
       vel_optima_kmh: P && P.vSeg[p._j] != null ? Math.round(P.vSeg[p._j]) : null };
   });
@@ -3525,7 +3576,7 @@ function gpxTexto(nombre, desc, pts) {
     '<metadata><name>' + escXml(nombre) + '</name><desc>' + escXml(desc) + '</desc></metadata>\n<trk><name>' + escXml(nombre) + '</name><trkseg>\n';
   const num = x => typeof x === 'number' && isFinite(x);
   pts.forEach(p => {
-    const d = p.datos, txt = [num(d.vel_kmh) && d.vel_kmh + ' km/h', num(d.rpm) && Math.round(d.rpm).toLocaleString('es-CL') + ' rpm', d.marcha && d.marcha + 'ª',
+    const d = p.datos, txt = [num(d.vel_kmh) && d.vel_kmh + ' km/h', num(d.rpm) && Math.round(d.rpm).toLocaleString('es-CL') + ' rpm', num(d.potencia_hp) && Math.round(d.potencia_hp) + ' HP', num(d.torque_nm) && Math.round(d.torque_nm) + ' Nm', d.marcha && d.marcha + 'ª',
       num(d.km_l) && d.km_l.toLocaleString('es-CL') + ' km/L', num(d.l_h) && d.l_h.toLocaleString('es-CL') + ' L/h', num(d.temp_c) && d.temp_c + ' °C', num(d.purga) && 'purga ' + d.purga].filter(Boolean).join(' · ');
     g += '<trkpt lat="' + p.lat + '" lon="' + p.lon + '">' + (num(p.ele) ? '<ele>' + p.ele + '</ele>' : '') + '<time>' + p.time + '</time>' + (txt ? '<desc>' + escXml(txt) + '</desc>' : '') +
       '<extensions>' + Object.entries(d).filter(([, x]) => x != null && x !== '').map(([k, x]) => '<alto:' + k + '>' + escXml(x) + '</alto:' + k + '>').join('') + '</extensions></trkpt>\n';
@@ -3535,7 +3586,7 @@ function gpxTexto(nombre, desc, pts) {
 function descargarGpx(v) {
   const D = datosViaje(v); if (!D.puntos.length) return toast('El viaje no tiene puntos');
   const pts = D.puntos.map(p => { const { lat, lon, alt_m, hora, n, ...datos } = p; return { lat, lon, ele: alt_m, time: hora, datos }; });
-  bajarArchivo(gpxTexto('Viaje ' + new Date(v.f).toLocaleString('es-CL'), D.km.toLocaleString('es-CL') + ' km · ' + (D.km_l ? D.km_l.toLocaleString('es-CL') : '--') + ' km/L · ' + D.litros.toLocaleString('es-CL') + ' L. Cada punto lleva velocidad, rpm, marcha, acelerador, admisión, temperatura, avance, carga, inyección, L/h, batería, combustible, km/L y la velocidad óptima del plan.', pts),
+  bajarArchivo(gpxTexto('Viaje ' + new Date(v.f).toLocaleString('es-CL'), D.km.toLocaleString('es-CL') + ' km · ' + (D.km_l ? D.km_l.toLocaleString('es-CL') : '--') + ' km/L · ' + D.litros.toLocaleString('es-CL') + ' L. Cada punto lleva velocidad, rpm, marcha, potencia, torque, admisión, temperatura, avance, carga, inyección, L/h, batería, combustible, km/L y la velocidad óptima del plan.', pts),
     'application/gpx+xml', nombreViaje(v) + '.gpx');
 }
 // El registro completo del escáner (todas las lecturas, máximo una por segundo) con su posición GPS, en GPX
@@ -4181,7 +4232,7 @@ $('grLista').onclick = async e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.gb) { if (confirm('¿Borrar esta grabación?')) { const id = +b.dataset.gb; if (id === GR.id) { GR.id = 0; GR.buf = []; } await grabarBorrar(id); grabarListar(); } return; }
   const id = +b.dataset.gr; if (id === GR.id) await grabarBajar();
-  const t = await DB.op('lecturas', 'readonly', o => o.getAll(grRango(id))); descargarRegistro(t.flatMap(x => x.filas), 'grabado-');
+  const t = await DB.op('lecturas', 'readonly', o => o.getAll(grRango(id))); descargarRegistro(t.flatMap(x => x.filas), 'grabado-', id);
 };
 addEventListener('pagehide', grabarBajar); document.addEventListener('visibilitychange', () => { if (document.hidden) grabarBajar(); });
 // El viaje que partió solo se cierra solo: 5 minutos con el motor apagado o sin escáner
@@ -4190,17 +4241,20 @@ setInterval(() => { if (viaje.activo && viaje.solo && Date.now() - viaje.tMotor 
 // ================= Registro CSV =================
 $('bCsv').onclick = () => descargarRegistro(registro);
 $('bGpxReg').onclick = () => descargarGpxRegistro();
-function descargarRegistro(registro, sufijo = '') {
+// inicio = a qué hora partió de verdad: va en el nombre y en cada fila, para no confundirlo con la hora en que se descarga
+function descargarRegistro(registro, sufijo = '', inicio) {
   if (!registro.length) { toast('Todavía no hay lecturas'); return; }
   const t0 = registro[0].s.t;
-  let csv = 'seg;rpm;kmh;marcha;temp_c;map_kpa;baro_kpa;purga;avance_grados;carga;iny_ms;bateria_v;combustible_pct;l_h;lat;lon;alt_m;bytes\n';
+  const ini = inicio || Date.now() - (performance.now() - t0), local = ms => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString();
+  let csv = 'seg;hora;rpm;kmh;marcha;potencia_hp;torque_nm;temp_c;map_kpa;baro_kpa;purga;avance_grados;carga;iny_ms;bateria_v;combustible_pct;l_h;lat;lon;alt_m;bytes\n';
   registro.forEach(({ s, raw }) => {
-    csv += [((s.t - t0) / 1000).toFixed(2), s.rpm, s.v, s.g, s.ect.toFixed(0), s.map, s.baro, s.purga, s.adv.toFixed(1), s.load, s.pw.toFixed(3),
+    const f = s.hp != null ? s : fuerzaMotor(s.pw, s.rpm, s.v);
+    csv += [((s.t - t0) / 1000).toFixed(2), local(ini + s.t - t0).slice(0, 19).replace('T', ' '), s.rpm, s.v, s.g, f.hp.toFixed(1), f.nm.toFixed(0), s.ect.toFixed(0), s.map, s.baro, s.purga, s.adv.toFixed(1), s.load, s.pw.toFixed(3),
       s.volt != null ? s.volt.toFixed(2) : '', s.fuel != null ? s.fuel.toFixed(0) : '', s.lh.toFixed(2), s.la != null ? s.la.toFixed(6) : '', s.lo != null ? s.lo.toFixed(6) : '', s.al != null ? Math.round(s.al) : '', Array.from(raw, b => b.toString(16).padStart(2, '0')).join(' ')].join(';').replace(/\./g, ',') + '\n';
   });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-  a.download = 'alto-' + sufijo + new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.csv';
+  a.download = 'alto-' + sufijo + local(ini).slice(0, 16).replace(/[:T]/g, '-') + '.csv';
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 $('bBorrarReg').onclick = () => { if (confirm('¿Borrar el registro en memoria?')) { registro.length = 0; pintarVivo(); } };
@@ -4316,7 +4370,7 @@ const tb = { r: { v: 0, t: 0, m: 0, d: 0, ecoX: null, ecoC: '', ecoCut: false },
 function abrirTablero() {
   if (tb.abierto) return;
   tb.abierto = true; $('tablero').classList.add('on'); history.pushState({ tb: 1 }, '');
-  $('tbScr').classList.toggle('pag2', tb.pag === 2); if (cur) pintarTablero(cur);
+  tbPagina(); if (cur) pintarTablero(cur);
   const el = document.documentElement;
   try { const f = el.requestFullscreen ? el.requestFullscreen({ navigationUI: 'hide' }) : null; Promise.resolve(f).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (e) {}
   if (typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent.requestPermission) DeviceMotionEvent.requestPermission().catch(() => {});
@@ -4336,7 +4390,8 @@ function cerrarTablero(desdeAtras) {
   if (!desdeAtras) history.back();
 }
 $('tbSalir').onclick = () => cerrarTablero(false);
-$('tbPag').onclick = () => { tb.pag = tb.pag === 1 ? 2 : 1; $('tbScr').classList.toggle('pag2', tb.pag === 2); if (cur) pintarTablero(cur); vibrar(10); };
+const tbPagina = () => [2, 3].forEach(n => $('tbScr').classList.toggle('pag' + n, tb.pag === n));
+$('tbPag').onclick = () => { tb.pag = tb.pag % 3 + 1; tbPagina(); if (cur) pintarTablero(cur); vibrar(10); };
 $('cG').onclick = () => { toast('G máxima: ' + tb.g.max.toFixed(2).replace('.', ',') + ' g (vuelve a cero)'); tb.g.max = 0; tb.g.hist = []; };
 document.querySelectorAll('#tablero [data-tb="odoP"]').forEach(e => { e.style.pointerEvents = 'auto'; e.onclick = () => { if (confirm('¿Poner en cero el odómetro parcial?')) { odo.p = 0; guardarAj('odoP', '0'); pintarOdo(); } }; });
 $('tbRpm').onclick = () => { tb.rpmMax = 0; };
@@ -4378,7 +4433,7 @@ function pintarTablero(s) {
   $('tbMotC').style.display = tb.pag === 2 ? 'block' : 'none';
   const fresco = s && performance.now() - s.t < 3000;
   if (!fresco) {
-    ['map', 'bat', 'ect', 'adv'].forEach(k => tbSet(k, '--')); tbSet('rpm', 0); tbSet('consL', 'Cons.');
+    ['map', 'bat', 'ect', 'adv', 'hp', 'nm', 'kml'].forEach(k => tbSet(k, '--')); tbH('hp', 0); tbH('nm', 0); tbSet('rpm', 0); tbSet('consL', 'Cons.');
     ['ect', 'carga', 'cons'].forEach(k => tbV(k, 0)); tbH('tps', 0); tbH('fuel', 0);
     tbEscala('ect', 50, 120); tbEscala('carga', 0, 100); tbEscala('cons', 0, 40);
     tbSet('mar', '-'); $('tbGris').setAttribute('x', 0);
@@ -4408,6 +4463,8 @@ function pintarTablero(s) {
   const batMal = s.volt != null && (s.rpm > 1200 ? (s.volt < 13.1 || s.volt > 15.1) : s.volt < 12.0);
   tbAlarma('bat', batMal); tbAlarma('ect', s.ect > 105);
   tbSet('ect', s.ect.toFixed(1)); tbSet('adv', s.adv.toFixed(1));
+  tbSet('hp', Math.round(s.hp)); tbSet('nm', Math.round(s.nm)); tbH('hp', s.hp / 50); tbH('nm', s.nm / 75); tbSet('hpM', Math.round(FZ.hpM)); tbSet('nmM', Math.round(FZ.nmM));
+  tbQ('data-tbmx', 'hp').forEach(e => e.style.left = clamp(FZ.hpM / 50, 0, .98) * 100 + '%'); tbQ('data-tbmx', 'nm').forEach(e => e.style.left = clamp(FZ.nmM / 75, 0, .98) * 100 + '%');
   tbH('tps', s.llen != null ? s.llen : 0);
   tbH('fuel', s.fuel != null ? s.fuel / 100 : 0);
   tbH('grab', registro.length / 60000); tbSet('grab', Math.round(registro.length / 600) + '%');
@@ -4421,7 +4478,7 @@ function pintarTablero(s) {
   tb.kml = kml == null ? null : tb.kml == null ? kml : tb.kml + (kml - tb.kml) * 0.25;
   if (parado) { tbSet('consL', 'L/h ' + s.lh.toFixed(1)); tbV('cons', fracV(s.lh, 0, 3), '#ff7a1a'); tbEscala('cons', 0, 3, [2.4, 1.6, 0.8]); }
   else { tbSet('consL', (tb.kml >= 39 ? '∞' : Math.round(tb.kml)) + ' km/L'); tbV('cons', fracV(tb.kml, 0, 40), tb.kml >= 39 ? '#3aa0ff' : tb.kml >= 25 ? '#18d21e' : '#ff7a1a'); tbEscala('cons', 0, 40, [30, 20, 10]); }
-  tbMarca('cons', 0, .08);
+  tbMarca('cons', 0, .08); tbSet('kml', parado ? s.lh.toFixed(1) + ' L/h' : tb.kml >= 39 ? '∞' : Math.round(tb.kml));
   // Estado del motor
   const graves = [], leves = [];
   if (s.ect > 105) graves.push('TEMP'); else if (s.ect > 100) leves.push('TEMP');
@@ -5839,6 +5896,7 @@ function bnPintar() {
     $('bnVoltP').textContent = s.volt == null ? '' : s.rpm > 400 ? (s.volt < 13 ? 'El alternador carga poco' : s.volt > 15 ? 'Carga de más: revisa el regulador' : 'Carga bien')
       : s.volt < 12.2 ? 'Baja: puede ser la batería' : 'Batería sana';
     $('bnFuel').textContent = s.fuel != null ? Math.round(s.fuel) : '–';
+    { const h = s.hp || 0; $('bnHp').textContent = Math.round(h); $('bnNm').textContent = Math.round(s.nm || 0); $('bnHpB').style.width = clamp(h / 47, 0, 1) * 100 + '%'; $('bnHpB').style.background = fzColor(h); }
     const r0 = resumenViaje();
     const kml = r0.kml || (s.v > 4 && s.lh > 0 ? s.v / s.lh : null);
     $('mnAlc').textContent = s.fuel != null && kml ? Math.round(s.fuel / 100 * BN_TANQUE * kml / 10) * 10 : '–';
@@ -5855,7 +5913,7 @@ function bnPintar() {
   } else {
     $('bnVelP').textContent = conectado ? 'Esperando datos del auto' : 'Conecta el escáner para ver el auto en vivo';
     $('bnRpmN').textContent = '–';
-    ['bnAgua', 'bnGasto', 'bnVolt', 'bnFuel', 'bnMez', 'mnAlc'].forEach(id => $(id).textContent = '–');
+    ['bnAgua', 'bnGasto', 'bnVolt', 'bnFuel', 'bnMez', 'mnAlc', 'bnHp', 'bnNm'].forEach(id => $(id).textContent = '–'); $('bnHpB').style.width = '0';
     ['bnAguaP', 'bnVoltP', 'bnMezP'].forEach(id => $(id).textContent = '');
     $('bnFuelP').textContent = 'El escáner da el nivel del estanque';
   }
@@ -5931,6 +5989,7 @@ async function pedirClima(aviso) {
   } catch (e) { if (aviso) toast('No pude ver el clima: revisa la ubicación y la señal'); }
   mnAmbiente(); ngRevisarCielo();
 }
+$('mnRec').onclick = () => { if (!$('mnRec').textContent) return; irA('ruta'); setTimeout(() => $('grCaja').scrollIntoView({ behavior: 'smooth', block: 'start' }), 250); };
 $('mnClima').onclick = () => { guardarAj('climaOk', 'si'); $('mnClima').textContent = 'Buscando…'; pedirClima(true); };
 $('mnDentro').onclick = () => { const E = window.escena3d; if (!E || !E.listo) return; E.porDentro(!E.dentro); $('mnDentro').textContent = E.dentro ? 'Por fuera' : 'Por dentro'; };
 function mnActivar() {

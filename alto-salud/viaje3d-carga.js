@@ -67,7 +67,7 @@ function aviso(html) { document.getElementById('pagina').hidden = true; const a 
 
 function leerViaje(id) {
   return new Promise((res, rej) => {
-    const r = indexedDB.open('salud-alto', 1);
+    const r = indexedDB.open('salud-alto');
     r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('viajes')) d.createObjectStore('viajes', { keyPath: 'id' }); if (!d.objectStoreNames.contains('rutas')) d.createObjectStore('rutas', { keyPath: 'id' }); };
     r.onerror = () => rej(r.error);
     r.onsuccess = () => { const q = r.result.transaction('viajes').objectStore('viajes').get(id); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); };
@@ -173,14 +173,16 @@ function aDatos(v) {
     for (let k = a + 1; k < b; k++) { alt[k] = alt[a] + (alt[b] - alt[a]) * (k - a) / (b - a); if (!pte[k]) pte[k] = 1; }
     i = j; }
   // Los primeros 14 campos van en este orden (el visor usa sus índices). Los del final pueden ser null en viajes viejos:
+  // potencia y torque: los viajes de antes no los traen y se calculan con la inyección, igual que fuerzaMotor() de index.html
+  pts.forEach(p => { if (p.hp == null && p.pw != null && p.rpm != null) { p.nm = p.rpm > 500 && p.pw > .05 && p.v ? Math.min(p.rpm <= 3500 ? 69 : 69 - (p.rpm - 3500) * .0052, Math.max(0, 11.94 * p.pw - 23.9)) : 0; p.hp = p.nm * p.rpm / 7121; } });
   // tt = s andando en el tramo, lh = L/h promedio, map = kPa, load = carga %, volt = V, adv = avance °, fuel = estanque %
-  CAMPOS = ['x', 'y', 'alt', 'km', 'v', 'rpm', 'g', 'acel', 'L', 'corte', 'vopt', 't', 'temp', 'pte', 'tt', 'lh', 'map', 'load', 'volt', 'adv', 'fuel'];
+  CAMPOS = ['x', 'y', 'alt', 'km', 'v', 'rpm', 'g', 'acel', 'L', 'corte', 'vopt', 't', 'temp', 'pte', 'tt', 'lh', 'map', 'load', 'volt', 'adv', 'fuel', 'hp', 'nm'];
   const num = x => (x == null || !isFinite(x)) ? null : +x;
   DATOS = pts.map((p, i) => {
     const x = (p.lo - p0.lo) * K, y = -(p.la - p0.la) * 111320;
     if (ant) km += Math.hypot(x - ant[0], y - ant[1]) / 1000; ant = [x, y];
     return [Math.round(x), Math.round(y), +alt[i].toFixed(1), +km.toFixed(3), p.v ?? 0, p.rpm ?? 0, p.g || 0, p.tps ?? 0, p.L || 0, p.cut || 0, 0, (p.t - p0.t) / 1000, p.ect ?? 0, pte[i],
-      num(p.tt), num(p.lh), num(p.map), num(p.load), num(p.volt), num(p.adv), num(p.fuel)];
+      num(p.tt), num(p.lh), num(p.map), num(p.load), num(p.volt), num(p.adv), num(p.fuel), num(p.hp), num(p.nm)];
   });
 }
 
