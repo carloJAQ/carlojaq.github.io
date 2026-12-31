@@ -8,7 +8,7 @@ const dec = new TextDecoder(), limpia = r => r.replace(/[\r\n>]+/g, ' ').replace
 function llega(e) { rx += dec.decode(e.target.value, { stream: true }); const k = rx.indexOf('>'); if (k < 0) { if (rx.length > 9000) rx = rx.slice(-4000); return; } const r = rx.slice(0, k + 1); rx = rx.slice(k + 1); if (pend) { const p = pend; pend = null; p(r); } else sucio = 0; }
 async function enviar(cmd, ms = 2500) {
   // Solo se pueden mandar ajustes del escáner y lecturas del servicio 21: nada que escriba o mueva algo del auto
-  if (!/^(AT(Z|E0|L0|S1|H1|CAF1|SP6|SH7E0|FCSH7E0|FCSD30[0-9A-F]{4}|FCSM1|AT0|ST[0-9A-F]{2}|I|RV)|21[0-9A-F]{2})$/.test(cmd)) throw new Error('comando no permitido: ' + cmd);
+  if (!/^(AT(Z|E0|L0|S[01]|H1|CAF1|SP6|SH7E0|FCSH7E0|FCSD30[0-9A-F]{4}|FCSM1|AT0|ST[0-9A-F]{2}|I|RV)|21[0-9A-F]{2})$/.test(cmd)) throw new Error('comando no permitido: ' + cmd);
   if (sucio) { const t = performance.now(); while (sucio && performance.now() - t < 1200) await sleep(30); sucio = 0; }
   if (!conectado && !chW) throw new Error('sin conexión');
   return new Promise((ok, mal) => {
@@ -43,6 +43,22 @@ let largo00 = 0;      // cuántos bytes dice el auto que tiene el bloque 00; con
 async function leerTodo() {
   await enviar('ATFCSD300F00', 2000); let r; try { r = await enviar('2100', 3000); } finally { try { await enviar('ATFCSD300600', 2000); } catch (e) {} }
   const m = mensajes(r).pop(); if (!m || !m.sano || m.d[0] !== 0x61 || m.d.length < 102) { reg('? ' + limpia(r)); return null; } largo00 = m.n - 2; const d = m.d.slice(2, 111), s = decodificar(d); return s.rpm > 8000 || s.v > 200 || s.map > 120 ? null : { d, s };
+}
+// Bloque 00 entero. Con espacios, 21 tramas pasan de 512 letras y el escáner se atora; sin espacios caben. Se prueban varios ritmos y queda anotado qué contestó cada uno
+const RITMOS = [['140A', '32'], ['1414', '32'], ['1400', '19'], ['0014', '32'], ['1432', '64']]; let ritmo = 0;
+async function leerEntero(veces) {
+  const L = [], C = []; let mejor = null;
+  try {
+    await enviar('ATS0');
+    for (let k = 0; k < RITMOS.length && L.length < veces; k++) {
+      const j = (ritmo + k) % RITMOS.length, [fc, st] = RITMOS[j];
+      try {
+        await enviar('ATFCSD30' + fc); await enviar('ATST' + st);
+        for (let v = 0; v < veces; v++) { const x = await enviar('2100', 6000), m = mensajes(x).pop(); if (!(m && m.ok && m.d[0] === 0x61)) { C.push({ fc, st, x: limpia(x).slice(0, 700) }); if (m && m.sano && (!mejor || m.d.length > mejor.length)) mejor = m.d; if (!L.length) break; continue; } ritmo = j; L.push(hex(m.d.slice(2))); }
+      } catch (e) { C.push({ fc, st, x: e.message }); await sleep(600); }
+    }
+  } finally { for (const c of ['ATS1', 'ATFCSD300600', 'ATST10']) try { await enviar(c); } catch (e) {} }
+  return { L, C, ritmo: L.length ? RITMOS[ritmo].join('/') : null, parcial: mejor && !L.length ? hex(mejor.slice(2)) : null };
 }
 async function bucle() {
   const mi = ++vuelta; let mal = 0;
