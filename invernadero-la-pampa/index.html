@@ -404,7 +404,7 @@ async function apagarAvisos() {
 function avisosLinea() {
   if (!pushSirve) return `<p class="hint"><b>Avisos de temperatura:</b> aquí no se pueden recibir. Abre en Chrome carlojaq.github.io/invernadero-la-pampa y actívalos ahí.</p>`;
   return `<div class="bar"><button class="btn sm" data-avisos="${avisos.on?'off':'on'}">${avisos.on?'Apagar avisos de temperatura':'Activar avisos de temperatura'}</button></div>
-  <p class="hint" role="status">${esc(avisos.msg || (avisos.on ? 'Avisos activos en este equipo: 7:15 y 14:15, todos los días.' : 'Te avisa a las 7:15 y 14:15 la temperatura de Purranque y la estimada del invernadero.'))}</p>`;
+  <p class="hint" role="status">${esc(avisos.msg || (avisos.on ? 'Avisos activos en este equipo: 8:00, 11:00, 14:00 y 16:30, todos los días.' : 'Te avisa a las 8:00, 11:00, 14:00 y 16:30 la temperatura de Purranque y la estimada del invernadero.'))}</p>`;
 }
 function vUbics(tipo) {
   const list = S.ubic.filter(u => u.tipo===tipo), iv = tipo==='invitro';
