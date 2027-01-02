@@ -411,11 +411,12 @@ function mensaje(texto, tipo) {
 
 // ===== Nube =====
 async function nube(ruta, opciones = {}) {
+  const cab = LPClave.cabecera();
   const r = await fetch(SB_URL + '/rest/v1/' + ruta, {
     ...opciones,
-    headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...LPClave.cabecera(), ...(opciones.headers || {}) }
+    headers: { apikey: SB_KEY, 'Content-Type': 'application/json', ...cab, ...(opciones.headers || {}) }
   });
-  if (!r.ok) { const t = await r.text(); LPClave.rechazada(t); const e = new Error(t || ('Error ' + r.status)); e.servidor = true; throw e; }
+  if (!r.ok) { const t = await r.text(); LPClave.rechazada(t, cab); const e = new Error(t || ('Error ' + r.status)); e.servidor = true; throw e; }
   return r.status === 204 ? null : r.json().catch(() => null);
 }
 

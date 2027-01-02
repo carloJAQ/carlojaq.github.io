@@ -1,15 +1,34 @@
 // Clave de equipo de INIA La Pampa: se escribe una vez por teléfono y viaja en el encabezado x-lp-clave.
+// También entra sola con el enlace de activación (…/agroclima/#clave=xxxx-xxxx-xxxx), que se manda en privado al equipo.
+// El control lo hace la nube en cada consulta: aquí no hay ninguna clave escrita, porque este archivo es público.
 // La usan AgroClima y Registro La Pampa. En la nube sólo está guardada su huella, nunca la clave.
 const LPClave = (() => {
   const RPC = 'https://gdrnstimuliiyxsmvujq.supabase.co/rest/v1/rpc/lp_clave_ok', PUB = 'sb_publishable_3Ox4PASAN0vgxZdWrUWz9Q_Yt0akP5X';
-  let caja = null, alEntrar = () => {}, pospuesta = false;
+  let caja = null, tira = null, alEntrar = () => {}, pospuesta = false;
   const leer = () => { try { return localStorage.getItem('lp_clave') || ''; } catch (e) { return ''; } };
   const poner = v => { try { v ? localStorage.setItem('lp_clave', v) : localStorage.removeItem('lp_clave'); } catch (e) { } };
   const cabecera = () => { const c = leer(); return c ? { 'x-lp-clave': c } : {}; };
   const ordenar = t => t.trim().toLowerCase().replace(/[^a-z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-');
   async function vale(c) { const r = await fetch(RPC, { method: 'POST', headers: { apikey: PUB, 'Content-Type': 'application/json', 'x-lp-clave': c }, body: '{}' }); if (!r.ok) throw new Error('nube'); return (await r.json()) === true; }
+  // Aviso chico en vez de tapar la app al abrirla; la clave se escribe sólo si la persona toca Conectar
+  function avisar(nota) {
+    if (tira || caja) return;
+    tira = document.createElement('div'); tira.id = 'lpTira'; tira.setAttribute('role', 'status');
+    tira.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9999;max-width:460px;margin:auto;background:#182024;color:#fff;border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;font:500 14px/1.35 system-ui,Roboto,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.35)';
+    tira.innerHTML = '<span style="flex:1"></span><button type="button" style="min-height:44px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#182024;font:700 14px system-ui">Conectar</button>';
+    tira.firstChild.textContent = nota || 'Este teléfono no está conectado a la nube.';
+    tira.lastChild.onclick = () => pedir();
+    document.body.appendChild(tira);
+  }
+  const quitarTira = () => { if (tira) { tira.remove(); tira = null; } };
+  // Saca la clave del enlace y la borra de la barra de direcciones y del historial antes de usarla
+  function delEnlace() {
+    const m = /^#clave=([a-zA-Z0-9-]{12,20})$/.exec(location.hash); if (!m) return '';
+    history.replaceState(null, '', location.pathname + location.search); return ordenar(m[1]);
+  }
+  const nueva = delEnlace();
   function pedir(nota) {
-    if (caja) return;
+    if (caja) return; quitarTira();
     caja = document.createElement('div'); caja.id = 'lpClave';
     caja.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(12,20,16,.72);display:flex;align-items:center;justify-content:center;padding:18px;font-family:system-ui,Roboto,sans-serif';
     caja.innerHTML = '<form role="dialog" aria-label="Clave de equipo" style="background:#fff;color:#182024;border-radius:18px;padding:20px;width:100%;max-width:380px;box-sizing:border-box">' +
@@ -29,6 +48,14 @@ const LPClave = (() => {
     };
   }
   // La nube contestó que falta la clave o que cambió: se pide de nuevo, sin tocar los datos del teléfono
-  function rechazada(texto) { if (!/clave de equipo/.test(texto || '')) return false; const habia = leer(); poner(''); if (!pospuesta) pedir(habia ? 'La clave cambió. Escribe la nueva.' : ''); return true; }
-  return { cabecera, rechazada, pedir, tiene: () => !!leer(), iniciar(f) { alEntrar = f || alEntrar; if (!leer()) pedir(); } };
+  // enviada = los encabezados de esa consulta: si salió con otra clave (o sin ella) antes de guardar la actual, no se borra la actual
+  function rechazada(texto, enviada) { if (!/clave de equipo/.test(texto || '')) return false; const habia = leer(); if (enviada && habia && (enviada['x-lp-clave'] || '') !== habia) return true; poner(''); if (!pospuesta) avisar(habia ? 'La clave cambió. Toca Conectar y escribe la nueva.' : ''); return true; }
+  return { cabecera, rechazada, pedir, tiene: () => !!leer(), async iniciar(f) {
+      alEntrar = f || alEntrar;
+      if (nueva && nueva !== leer()) {
+        try { if (await vale(nueva)) { poner(nueva); location.reload(); return; } if (!leer()) return avisar('El enlace ya no sirve. Pide uno nuevo.'); }
+        catch (e) { if (!leer()) return avisar('Sin conexión. Abre el enlace de nuevo con internet.'); }
+      }
+      if (!leer()) avisar();
+    } };
 })();

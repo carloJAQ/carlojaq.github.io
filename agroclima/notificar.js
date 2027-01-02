@@ -69,7 +69,7 @@ async function main() {
   for (const m of VAPID_PRIV ? pend : []) {
     const r = await enviar(subsM, { title: m.titulo || 'INIA La Pampa', body: m.texto || '', url: './#mensajes', tag: 'msg-' + m.id }, 24 * 3600, sb);
     await sb('PATCH', `ac_mensajes?id=eq.${m.id}`, { enviado_en: new Date().toISOString(), enviados: r.ok });
-    console.log(`Mensaje "${(m.titulo || '').slice(0, 40)}" enviado a ${r.ok} de ${subsM.length} teléfonos.`);
+    console.log(`Mensaje enviado a ${r.ok} de ${subsM.length} teléfonos.`);
   }
   const CRON = process.env.CRON || '';
   if (CRON && CRON !== '13 10 * * *') { console.log('Pasada de mensajes lista.'); return; }
@@ -113,7 +113,7 @@ async function main() {
   const res = []; let refH = null;
   for (const k in grupos) {
     const g = grupos[k], desde = g.map(l => l.fecha_plantacion).sort()[0];
-    let h; try { h = await clima(g[0].lat, g[0].lon, desde); } catch (e) { console.log('Clima falló en', k, e.message); continue; }
+    let h; try { h = await clima(g[0].lat, g[0].lon, desde); } catch (e) { console.log('Clima falló en un grupo de lotes:', e.message); continue; }
     if (!refH) refH = h;
     const dias = M.diario(h, CFG);
     for (const l of g) {
@@ -199,7 +199,7 @@ async function main() {
   if (ins.length) lin.push(`🔍 Inspección SAG esta semana: ${ins.map(r => ctl(r.l)).join(', ')}`);
   const cuerpo = lin.join('\n');
   const msg = { title: `AgroClima · ${fCorta(hoy)}`, body: cuerpo.length > 1800 ? cuerpo.slice(0, 1797) + '…' : cuerpo, url: './#hoy', tag: 'agroclima-' + hoy };
-  console.log('Aviso:', JSON.stringify(msg));
+  console.log(`Aviso armado: ${cuerpo.length} letras.`); // el registro de GitHub es público: no se escribe el contenido
 
   const r = await enviar(subs, msg, 6 * 3600, sb);
   console.log(`Enviado a ${r.ok} de ${subs.length} teléfonos.`);

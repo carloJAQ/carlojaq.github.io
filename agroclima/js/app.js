@@ -51,11 +51,12 @@ function estadoNube(estado, txt) {
 }
 async function sb(method, path, body, prefer) {
   if (!nubeLista()) throw new Error('Falta configurar la nube (Ajustes).');
+  const cab = LPClave.cabecera();
   const r = await fetch(SB.url.replace(/\/$/, '') + '/rest/v1/' + path, {
-    method, headers: Object.assign({ apikey: SB.key, 'Content-Type': 'application/json', Prefer: prefer || '' }, LPClave.cabecera(), SB.key.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + SB.key }),
+    method, headers: Object.assign({ apikey: SB.key, 'Content-Type': 'application/json', Prefer: prefer || '' }, cab, SB.key.startsWith('sb_') ? {} : { Authorization: 'Bearer ' + SB.key }),
     body: body ? JSON.stringify(body) : undefined
   });
-  if (!r.ok) { const t = await r.text(); if (LPClave.rechazada(t)) throw new Error('Falta la clave de equipo'); throw new Error(`Nube ${r.status}: ${t.slice(0, 200)}`); }
+  if (!r.ok) { const t = await r.text(); if (LPClave.rechazada(t, cab)) throw new Error('Falta la clave de equipo'); throw new Error(`Nube ${r.status}: ${t.slice(0, 200)}`); }
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
 const limpio = o => { const x = {}; for (const k in o) if (k[0] !== '_') x[k] = o[k] === '' ? null : o[k]; return x; };
@@ -2432,7 +2433,7 @@ function htmlVisitas(l, A) {
   let h = `<div class="card"><div class="row"><h2 class="grow" style="margin:0">Terreno</h2><button class="btn" id="l_vis">Registrar lo que veo</button></div>`;
   if (!ult) h += `<div class="aviso" style="margin-top:8px">Aún no confirmas el estado en terreno. Cuando vayas al potrero, marca lo que ves y la proyección se ajusta a la realidad.</div>`;
   else if (dias > 10) h += `<div class="aviso" style="margin-top:8px">Tu última visita fue hace ${dias} días. ¿Fuiste al potrero? Confirma el estado para mantener ajustada la proyección.</div>`;
-  vs.slice(0, 4).forEach(v => { h += `<div class="vent" style="align-items:flex-start"><span>${v.foto ? `<img src="${v.foto}" style="width:64px;height:64px;object-fit:cover;border-radius:6px;float:left;margin-right:8px">` : ''}<b>${fFechaL(v.fecha)}</b> · ${esc(v.etapa)}<br><span class="tiny">${v.ajuste_gd ? `Ajuste ${v.ajuste_gd > 0 ? '+' : ''}${v.ajuste_gd} GD (modelo ${n0(v.gd_modelo)} GD)` : 'Coincidió con el modelo'}${v.altura_cm ? ` · ${v.altura_cm} cm` : ''}${v.cobertura != null ? ` · ${v.cobertura} % cobertura` : ''}</span>${v.notas ? `<br><span class="small">${esc(v.notas)}</span>` : ''}${v.ia ? `<br><span class="tiny">IA: ${esc(String(v.ia).slice(0, 220))}${String(v.ia).length > 220 ? '…' : ''}</span>` : ''}</span><button class="btn sec noRes" data-bv="${v.id}" style="padding:4px 8px">✕</button></div>`; });
+  vs.slice(0, 4).forEach(v => { h += `<div class="vent" style="align-items:flex-start"><span>${v.foto ? `<img src="${esc(v.foto)}" style="width:64px;height:64px;object-fit:cover;border-radius:6px;float:left;margin-right:8px">` : ''}<b>${fFechaL(v.fecha)}</b> · ${esc(v.etapa)}<br><span class="tiny">${v.ajuste_gd ? `Ajuste ${v.ajuste_gd > 0 ? '+' : ''}${v.ajuste_gd} GD (modelo ${n0(v.gd_modelo)} GD)` : 'Coincidió con el modelo'}${v.altura_cm ? ` · ${v.altura_cm} cm` : ''}${v.cobertura != null ? ` · ${v.cobertura} % cobertura` : ''}</span>${v.notas ? `<br><span class="small">${esc(v.notas)}</span>` : ''}${v.ia ? `<br><span class="tiny">IA: ${esc(String(v.ia).slice(0, 220))}${String(v.ia).length > 220 ? '…' : ''}</span>` : ''}</span><button class="btn sec noRes" data-bv="${v.id}" style="padding:4px 8px">✕</button></div>`; });
   return h + '</div>';
 }
 

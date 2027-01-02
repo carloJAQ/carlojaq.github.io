@@ -1,5 +1,5 @@
 // Permite abrir la app sin señal. Siempre busca la versión más nueva cuando hay internet.
-const CACHE = 'registro-lp-v6';
+const CACHE = 'registro-lp-v7';
 const ARCHIVOS = ['./', './index.html', './agroclima/js/clave.js', './manifest.json', './icono-192.png', './icono-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS.map(u => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('registro-lp') && k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });

@@ -1,5 +1,5 @@
 // AgroClima LP — service worker: guarda la app para abrirla sin señal
-const CACHE = 'agroclima-v16';
+const CACHE = 'agroclima-v17';
 const ARCHIVOS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './css/leaflet.css', './css/app.css', './js/leaflet.js', './js/modelos.js', './js/guia.js', './js/revisar.js', './js/indicadores.js', './js/clave.js', './js/app.js', './js/asistente.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('agroclima') && k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
